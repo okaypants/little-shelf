@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Little Shelf</title>
-<meta name="description" content="A personal library catalogue">
+<meta name="description" content="A calm personal library">
 <meta name="theme-color" content="#eceff1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -316,6 +316,16 @@ button.yb{all:unset;cursor:pointer;display:block}.yb .cv2>span{display:none}
 button.award,div.award{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;padding:12px;border:1px solid var(--line);background:var(--card);box-shadow:2px 2px 0 var(--sh)}
 .award .mono{font-size:10px;text-transform:uppercase;color:var(--acc-text)}
 .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chain .mono{font-size:10px;text-transform:uppercase;color:var(--mute)}
+/* more about */
+.morepart{display:grid;gap:6px;padding:4px 0 8px}
+.morepart h4{margin:6px 0 0;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}
+.morepart p{margin:0;line-height:1.55}
+.morepart a{color:var(--ink);font-size:14px}
+button.link{all:unset;cursor:pointer;display:grid;gap:1px;padding:8px 0;border-bottom:1px solid #d3d8dc}
+button.link:not([data-open]){cursor:default}
+button.link:focus-visible{outline:2px solid var(--acc)}
+.sugrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #d3d8dc}
+.sugrow button{min-height:36px;padding:4px 10px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">

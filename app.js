@@ -389,6 +389,61 @@ document.getElementById('q').oninput=r;document.getElementById('fs').onclick=e=>
  const file=new File([html],'shelf.html',{type:'text/html'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e&&e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='shelf.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Shelf page saved. Send it to a friend.')}
+// ---- more about this book (fetched only when a book is opened) ----
+const WP='https://en.wikipedia.org',WD='https://www.wikidata.org/w/api.php';
+const rcache=(()=>{try{return JSON.parse(localStorage.getItem(LK+'.rich')||'{}')}catch(e){return{}}})();
+function rsave(){try{const k=Object.keys(rcache);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete rcache[x]);localStorage.setItem(LK+'.rich',JSON.stringify(rcache))}catch(e){}}
+async function jget(u,ms=8000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(t)}}
+async function wpFind(q,want){const key='wp:'+q.toLowerCase();if(key in rcache)return rcache[key];
+ const s=await jget(`${WP}/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=5`);if(!s)return undefined;
+ const pages=s.pages||[];const hit=pages.find(p=>want.test(p.description||''))||null;
+ let out=null;if(hit){const m=await jget(`${WP}/api/rest_v1/page/summary/${encodeURIComponent(hit.key)}`);if(m&&m.type!=='disambiguation')out={title:m.title,text:m.extract||'',url:(m.content_urls&&m.content_urls.mobile&&m.content_urls.mobile.page)||`${WP}/wiki/${encodeURIComponent(hit.key)}`,qid:m.wikibase_item||''}}
+ rcache[key]=out;rsave();return out}
+const BOOKY=/novel|novella|book|story|stories|collection|poem|poetry|memoir|essay|non-?fiction|play\b/i,PERSONY=/writer|author|novelist|poet|essayist|playwright|journalist|critic|translator/i;
+const sent=(t,n)=>{const m=String(t).match(/[^.!?]+[.!?]+(\s|$)/g)||[t];return m.slice(0,n).join('').trim()};
+const WDP={P737:'was influenced by',P1066:'studied with',P26:'was married to',P135:'movement',P69:'school',P166:'award',P463:'member of',P106:'occupation'};
+async function wdClaims(qids){const need=qids.filter(q=>q&&!(('wd:'+q) in rcache));
+ for(let i=0;i<need.length;i+=40){const r=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+40).join('|')}&props=claims|labels&languages=en&format=json&origin=*`);if(!r||!r.entities)return;
+  for(const [q,e] of Object.entries(r.entities)){const c={};for(const p of Object.keys(WDP))c[p]=((e.claims||{})[p]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value&&x.mainsnak.datavalue.value.id).filter(Boolean);rcache['wd:'+q]={label:(e.labels&&e.labels.en&&e.labels.en.value)||'',c}}}
+ rsave()}
+async function wdLabels(ids){const need=ids.filter(q=>!(('lb:'+q) in rcache));for(let i=0;i<need.length;i+=45){const r=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+45).join('|')}&props=labels&languages=en&format=json&origin=*`);if(!r||!r.entities)return;for(const [q,e] of Object.entries(r.entities))rcache['lb:'+q]=(e.labels&&e.labels.en&&e.labels.en.value)||''}rsave()}
+async function moreAbout(b){
+ const box=$('#more');if(!box)return;const same=()=>$('#more')===box&&box.isConnected;
+ // local links first: same author, shared tags
+ const tg=new Set(Object.values(b.tags||{}).flat());
+ const sameA=b.author?[...books.values()].filter(x=>x.id!==b.id&&x.type!=='journal'&&x.author&&x.author===b.author):[];
+ const near=[...books.values()].filter(x=>x.id!==b.id&&!sameA.includes(x)).map(x=>({x,s:Object.values(x.tags||{}).flat().filter(t=>tg.has(t))})).filter(o=>o.s.length>=2).sort((a,c)=>c.s.length-a.s.length).slice(0,4);
+ let local='';if(sameA.length||near.length)local=`<div class="morepart"><h4 class="mono">On your shelf</h4>${sameA.map(x=>`<button class="link" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span class="au">also by ${esc(b.author)}</span></button>`).join('')}${near.map(o=>`<button class="link" data-open="${esc(o.x.id)}"><b>${esc(o.x.title)}</b><span class="au">both ${esc(o.s.slice(0,3).join(', '))}</span></button>`).join('')}</div>`;
+ box.innerHTML=`<h3>More about this book</h3>${local}<p class="hint" id="moreNote" style="margin:0">${navigator.onLine===false?'Connect to the internet for facts and connections.':'Looking things up…'}</p>`;
+ if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();if(!local)box.innerHTML='';return}
+ const [bk,au]=await Promise.all([wpFind(`${b.title} ${b.author||''}`.trim(),BOOKY),b.author?wpFind(b.author,PERSONY):null]);
+ if(!same())return;
+ let html='';
+ if(bk&&bk.text)html+=`<div class="morepart"><h4 class="mono">About the book</h4><p>${esc(sent(bk.text,3))}</p><a href="${esc(bk.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a></div>`;
+ if(au&&au.text)html+=`<div class="morepart"><h4 class="mono">About ${esc(b.author)}</h4><p>${esc(sent(au.text,2))}</p><a href="${esc(au.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a></div>`;
+ // people connections between this author and other authors on the shelf
+ if(au&&au.qid){const others=[...new Set([...books.values()].filter(x=>x.type!=='journal'&&x.author&&x.author!==b.author).map(x=>x.author))].slice(0,15);
+  const found=(await Promise.all(others.map(a=>wpFind(a,PERSONY)))).map((r,i)=>r&&r.qid?{name:others[i],qid:r.qid}:null).filter(Boolean);
+  await wdClaims([au.qid,...found.map(f=>f.qid)]);const me=rcache['wd:'+au.qid];const links=[];
+  if(me)for(const o of found){const them=rcache['wd:'+o.qid];if(!them)continue;
+   for(const p of ['P737','P1066','P26'])if(me.c[p].includes(o.qid))links.push({o,t:`${b.author} ${WDP[p]} ${o.name}`});else if(them.c[p].includes(au.qid))links.push({o,t:`${o.name} ${WDP[p]} ${b.author}`});
+   for(const p of ['P135','P69','P166','P463']){const sh=me.c[p].find(v=>them.c[p].includes(v));if(sh)links.push({o,p,v:sh})}}
+  const ids=[...new Set(links.filter(l=>l.v).map(l=>l.v))];if(ids.length)await wdLabels(ids);
+  const phr={P135:v=>`were both part of ${v}`,P69:v=>`both studied at ${v}`,P166:v=>`both won the ${v}`,P463:v=>`were both members of ${v}`};
+  const lines=links.map(l=>l.t||(rcache['lb:'+l.v]?`${b.author} and ${l.o.name} ${phr[l.p](rcache['lb:'+l.v])}`:'')).filter(Boolean);
+  const uniq=[...new Set(lines)].slice(0,5);
+  if(uniq.length)html+=`<div class="morepart"><h4 class="mono">Connections</h4>${uniq.map(t=>{const o=links.find(l=>(l.t||'').includes(t)||t.includes(l.o.name)).o;const bk2=[...books.values()].find(x=>x.author===o.name);return`<button class="link" ${bk2?`data-open="${esc(bk2.id)}"`:''}><b>${esc(t)}</b>${bk2?`<span class="au">${esc(bk2.title)} is on your shelf</span>`:''}</button>`}).join('')}</div>`}
+ if(!same())return;
+ // suggestions from Open Library, by subject
+ const skey='ol:'+b.title.toLowerCase();let sug=rcache[skey];
+ if(sug===undefined){sug=null;const w=await jget(`https://openlibrary.org/search.json?title=${encodeURIComponent(b.title)}${b.author?'&author='+encodeURIComponent(b.author):''}&fields=key,subject&limit=1`);
+  const subj=w&&w.docs&&w.docs[0]&&(w.docs[0].subject||[]).find(s=>s.length<40&&!/fiction$|^accessible|^protected|^in library|^large type/i.test(s));
+  if(subj){const r=await jget(`https://openlibrary.org/search.json?subject=${encodeURIComponent(subj.toLowerCase())}&fields=title,author_name&limit=20`);if(r&&r.docs)sug={subj,list:r.docs.map(d=>({t:d.title,a:(d.author_name||[])[0]||''})).filter(d=>d.t)}}
+  if(w)rcache[skey]=sug;rsave()}
+ if(!same())return;
+ if(sug&&sug.list){const have=new Set([...books.values()].map(x=>x.title.toLowerCase()));const pick=sug.list.filter(d=>!have.has(d.t.toLowerCase())&&d.t.toLowerCase()!==b.title.toLowerCase()).slice(0,4);
+  if(pick.length)html+=`<div class="morepart"><h4 class="mono">You might also like · ${esc(sug.subj)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.a?`<span class="au">${esc(d.a)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(d.a)}">Want</button></div>`).join('')}</div>`}
+ box.innerHTML=`<h3>More about this book</h3>${local}${html}${html?'':'<p class="hint" style="margin:0">Nothing more to show for this one.</p>'}`}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
@@ -480,6 +535,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.look){st.look=d.look;prefs();render();return}
  if(d.kind){st.kind=d.kind;render();return}
  if(d.go){location.hash=d.go;return}
+ if(d.want){const[ti,au]=d.want.split('|');if([...books.values()].some(x=>x.title.toLowerCase()===ti.toLowerCase())){toast('Already on your shelf');return}putBook({id:mkid('b'),added:Date.now(),title:ti,author:au,status:'want',tags:{},flaws:[],history:[]});render();t.textContent='Added';t.disabled=true;toast('Added to your wants');return}
  if(d.calm){st.calM=+d.calm;render();return}
  if(d.wave){const k=new Date().getFullYear()+'-'+(st.calM??new Date().getMonth());st.waved={[k]:[...((st.waved||{})[k]||[]),d.wave]};prefs();render();return}
  if(d.edittheme!==undefined){themeEditor(+d.edittheme);return}
