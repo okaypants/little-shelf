@@ -600,24 +600,33 @@ async function lookup(isbn){
  return o}
 function probe(url){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i.naturalWidth>20);i.onerror=()=>ok(false);i.src=url;setTimeout(()=>ok(false),8000)})}
 async function coverOptions(q){
- const out=[],seen=new Set(),add=(url,label,thumb)=>{if(url&&!seen.has(url)&&out.length<30){seen.add(url);out.push({url,label,thumb:thumb||url})}};
+ const out=[],seen=new Set(),add=(url,label,thumb,other)=>{if(url&&!seen.has(url)&&out.length<40){seen.add(url);out.push({url,label,thumb:thumb||url,other:!!other})}};
+ const LN={fre:'French',ger:'German',spa:'Spanish',ita:'Italian',por:'Portuguese',rus:'Russian',jpn:'Japanese',chi:'Chinese',kor:'Korean',dut:'Dutch',swe:'Swedish',nor:'Norwegian',dan:'Danish',pol:'Polish',tur:'Turkish',gre:'Greek',heb:'Hebrew',ara:'Arabic',fin:'Finnish',cze:'Czech',hun:'Hungarian',cat:'Catalan',gle:'Irish'};
  const jobs=[];
  if(q.isbn)jobs.push(probe(`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg?default=false`).then(ok=>{if(ok)out.unshift({url:`https://covers.openlibrary.org/b/isbn/${q.isbn}-L.jpg`,label:'Your scanned edition',thumb:`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg`,mine:true})}));
  if(q.title){
-  jobs.push((async()=>{const s=await J(`https://openlibrary.org/search.json?title=${encodeURIComponent(q.title)}${q.author?'&author='+encodeURIComponent(q.author):''}&fields=key&limit=1`);const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;const e=await J(`https://openlibrary.org${k}/editions.json?limit=60`);(e.entries||[]).forEach(x=>{const id=(x.covers||[]).find(c=>c>0);if(id)add(`https://covers.openlibrary.org/b/id/${id}-L.jpg`,[(x.publishers||[])[0],yr(x.publish_date),x.physical_format].filter(Boolean).join(' · ')||'Edition',`https://covers.openlibrary.org/b/id/${id}-M.jpg`)})})().catch(()=>{}));
-  jobs.push((async()=>{const g=await J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent('intitle:'+q.title+(q.author?' inauthor:'+q.author.split(',')[0]:''))}&maxResults=20`);(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','');add(u,[v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition')}})})().catch(()=>{}));
+  jobs.push((async()=>{const s=await J(q.free?`https://openlibrary.org/search.json?q=${encodeURIComponent(q.free)}&fields=key&limit=1`:`https://openlibrary.org/search.json?title=${encodeURIComponent(q.title)}${q.author?'&author='+encodeURIComponent(q.author):''}&fields=key&limit=1`);const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;const e=await J(`https://openlibrary.org${k}/editions.json?limit=60`);(e.entries||[]).forEach(x=>{const id=(x.covers||[]).find(c=>c>0);const ls=(x.languages||[]).map(l=>String(l.key||'').split('/').pop());const oth=ls.length&&!ls.includes('eng');if(id)add(`https://covers.openlibrary.org/b/id/${id}-L.jpg`,[oth?(LN[ls[0]]||ls[0].toUpperCase()):'',(x.publishers||[])[0],yr(x.publish_date),x.physical_format].filter(Boolean).join(' · ')||'Edition',`https://covers.openlibrary.org/b/id/${id}-M.jpg`,oth)})})().catch(()=>{}));
+  jobs.push((async()=>{const g=await J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q.free||('intitle:'+q.title+(q.author?' inauthor:'+q.author.split(',')[0]:'')))}&maxResults=30`);(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);const oth=v.language&&v.language!=='en';if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','').replace('zoom=1','zoom=2');add(u,[oth?String(v.language).toUpperCase():'',v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition',u.replace('zoom=2','zoom=1'),oth)}})})().catch(()=>{}));
  }
  await Promise.all(jobs);return out}
 let coverCb=null;
 async function pickCover(q,cb){
  coverCb=cb;const d=$('#cdlg');
- d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${q.chg?'Change cover':'Pick a cover'}</h2><button type="button" data-act="coverskip">${q.chg?'Cancel':'Skip'}</button></div><div class="db"><div class="loan" style="background:var(--card)"><span>${q.title?`<b>${esc(q.title)}</b>${q.author?' · '+esc(q.author):''}`:'No details found online, so you can fill them in by hand.'}${q.isbn?`<br><span class="hint">ISBN ${esc(q.isbn)}</span>`:''}</span></div><p class="hint" id="cmsg" style="margin:0">Finding covers from online editions…</p><div class="cgrid" id="cgrid"></div><div class="btns"><label class="btn sun" style="justify-self:start">${q.chg?'Take or choose a photo':'Snap my own copy'}<input type="file" id="coverFile" accept="image/*" class="sr"></label>${q.chg?'<button type="button" class="plain" data-act="coverplain">Use a plain cover</button>':''}</div></div>`;
+ d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${q.chg?'Change cover':'Pick a cover'}</h2><button type="button" data-act="coverskip">${q.chg?'Cancel':'Skip'}</button></div><div class="db"><div class="loan" style="background:var(--card)"><span>${q.title?`<b>${esc(q.title)}</b>${q.author?' · '+esc(q.author):''}`:'No details found online, so you can fill them in by hand.'}${q.isbn?`<br><span class="hint">ISBN ${esc(q.isbn)}</span>`:''}</span></div><p class="hint" id="cmsg" style="margin:0">Finding covers from online editions…</p><div class="cgrid" id="cgrid"></div><div class="cfoot"><h3 class="mono">Can't find yours?</h3>
+ <label class="btn sun" style="justify-self:start">Take or choose a photo<input type="file" id="coverFile" accept="image/*" class="sr"></label>
+ <form id="cagain" class="crow"><label class="sr" for="cq">Search again</label><input id="cq" placeholder="Try a different title, author or ISBN" value="${esc([q.title,q.author].filter(Boolean).join(' '))}"><button>Search</button></form>
+ <form id="clink" class="crow"><label class="sr" for="cl">Image link</label><input id="cl" inputmode="url" placeholder="Paste an image link from a bookshop site"><button>Use</button></form>
+ <button type="button" class="plain" data-act="coverplain" style="justify-self:start;padding:0">Use a plain cover for now</button></div></div>`;
+ d.dataset.q=JSON.stringify(q);
  if(!d.open)d.showModal();
  const opts=await coverOptions(q).catch(()=>[]);
  if(!d.open||coverCb!==cb)return;
- $('#cmsg').textContent=opts.length?'Pick the one that matches your copy. You can change it later.':'No covers found online. You can snap your own copy instead.';
- $('#cgrid').innerHTML=opts.map(o=>`<button class="cpick" data-cover="${esc(o.url)}"><img src="${esc(o.thumb)}" alt="" loading="lazy"><span>${esc(o.label)}</span></button>`).join('');
- $('#cgrid').querySelectorAll('img').forEach(i=>{i.onerror=()=>i.closest('button').remove();i.onload=()=>{if(i.naturalWidth<20)i.closest('button').remove()}});
+ showCovers(opts);}
+function showCovers(opts){const en=opts.filter(o=>!o.other),ot=opts.filter(o=>o.other);const cell=o=>`<button class="cpick" data-cover="${esc(o.url)}"><img src="${esc(o.thumb)}" alt="" loading="lazy"><span>${esc(o.label)}</span></button>`;
+ $('#cmsg').textContent=en.length?'Pick the one that matches your copy. You can change it later.':ot.length?'No English editions found. Other languages are below, or try the options at the bottom.':'No covers found online. Try the options below.';
+ $('#cgrid').innerHTML=en.map(cell).join('')+(ot.length?`<details class="cother"><summary>Other languages (${ot.length})</summary><div class="cgrid">${ot.map(cell).join('')}</div></details>`:'');
+ const tidy=()=>{const g=$('#cgrid');if(!g)return;const o=g.querySelector('details.cother');if(o&&!o.querySelector('.cpick'))o.remove();if(!g.querySelector('.cpick'))$('#cmsg').textContent='No covers found online. Try the options below.'};
+ $('#cgrid').querySelectorAll('img').forEach(i=>{const rm=()=>{i.closest('button').remove();tidy()};i.onerror=rm;i.onload=()=>{if(i.naturalWidth<20)rm()}});
 }
 async function keepCover(url){try{const r=await fetch(url,{mode:'cors'});if(!r.ok)throw 0;return await toCover(await r.blob())}catch(e){return url}}
 async function handleIsbn(n,dupOk){
@@ -643,7 +652,9 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='sort'){st.sort=t.value;prefs();render()}
  if((t.id==='lname'||t.id==='lnote')&&st.open){const l=clone(lists.get(st.open));if(t.id==='lname')l.name=t.value.trim()||l.name;else l.note=t.value.trim();putList(l);toast('Saved ✓')}});
 document.addEventListener('input',e=>{if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
+document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
+ if(e.target.id==='cagain'){const v=$('#cq').value.trim();if(!v)return;const n=v.replace(/[^0-9Xx]/g,'');const q=/^[0-9Xx\s-]+$/.test(v)&&(n.length===10||n.length===13)?{isbn:n}:{title:v,free:v};$('#cmsg').textContent='Searching…';$('#cgrid').innerHTML='';showCovers(await coverOptions(q).catch(()=>[]));return}
+ if(e.target.id==='clink'){const v=$('#cl').value.trim();if(!/^https:\/\/\S+$/.test(v)){toast('That needs to be a link starting with https://');return}$('#cdlg').close();toast('Saving cover…');const u=await keepCover(v);coverCb&&coverCb(u);return}
  if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;st.themes={...st.themes,[m]:{name:String(v.get('name')||'').trim()||THEMES[m].name,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast('Saved ✓')}
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
