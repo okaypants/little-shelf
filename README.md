@@ -1,4 +1,4 @@
-# Little Shelf
+# Ex Libris
 
 A personal library for your phone. Catalogue books and literary journals, tag them any way you like, record editions and condition, and keep lists, a reading calendar, a personal ranking and a year in review.
 

@@ -295,7 +295,7 @@ function backup(){
  const days=lastBackup?Math.round((Date.now()-lastBackup)/864e5):null;
  $('#dlg').innerHTML=`<div class="dh"><h2 id="dt" style="font-size:24px">Backup</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db"><p style="margin:0">Your shelf lives on this phone. Save a backup file now and then (to Files, iCloud Drive or Google Drive) so you never lose it. ${days===null?'You haven\'t made one yet.':`Last backup: ${days===0?'today':days+' day'+(days===1?'':'s')+' ago'}.`}</p>
  <div class="btns"><button class="pri" data-act="savefile">Save backup file</button><button data-act="copyb">Copy as text</button></div>
- <fieldset><legend>Restore</legend><p class="hint" style="margin:0">Books already here stay, and matching ones are updated. This also brings over books from the first version of Little Shelf: use its Backup button, copy, and paste here.</p><label class="btn" style="justify-self:start">Open a backup file<input type="file" id="impFile" accept="application/json,.json,text/plain" class="sr"></label><label>Or paste a backup<textarea id="imp" rows="4"></textarea></label><div><button data-act="import">Restore from pasted text</button></div></fieldset></div>`;
+ <fieldset><legend>Restore</legend><p class="hint" style="margin:0">Books already here stay, and matching ones are updated. This also brings over books from the first version of the app: use its Backup button, copy, and paste here.</p><label class="btn" style="justify-self:start">Open a backup file<input type="file" id="impFile" accept="application/json,.json,text/plain" class="sr"></label><label>Or paste a backup<textarea id="imp" rows="4"></textarea></label><div><button data-act="import">Restore from pasted text</button></div></fieldset></div>`;
  if(!$('#dlg').open)$('#dlg').showModal()}
 const dump=()=>JSON.stringify({app:'little-shelf',saved:new Date().toISOString(),books:[...books.values()],lists:[...lists.values()]});
 function restore(text){try{const o=JSON.parse(text);let n=0;(o.books||[]).forEach(b=>{if(b&&b.id&&b.title){const c=clone(b);tidyFlaws(c);putBook(c);n++}});(o.lists||[]).forEach(l=>{if(l&&l.id&&l.name)putList({...clone(l),books:Array.isArray(l.books)?l.books:[]})});$('#dlg').close();render();toast(n+' books restored')}catch(x){toast('That doesn\'t look like a backup')}}
@@ -580,7 +580,7 @@ async function yearCard(y){
  const fav=rd.find(b=>stkOf(b).has('♥'))||[...rd].filter(b=>b.rk!=null).sort((a,b)=>b.rk-a.rk)[0];
  const lines=[['FAVOURITE',fav&&fav.title],['MOSTLY',cnt(b=>(b.tags||{}).mood||[]).join(', ')],['WHERE YOU WENT',cnt(b=>(b.tags||{}).setting||[]).join(', ')]].filter(l=>l[1]);
  for(const [k,v] of lines){if(ty>H-170)break;x.fillStyle='#5b49c4';x.font='500 22px "IBM Plex Mono",monospace';x.fillText(k,80,ty);x.fillStyle='#14171a';x.font='600 38px "Inter Tight",Inter,sans-serif';x.fillText(String(v).slice(0,40),80,ty+46);ty+=100}
- x.fillStyle='#7c6ad6';x.fillRect(80,H-110,24,24);x.fillStyle='#14171a';x.font='500 26px "IBM Plex Mono",monospace';x.fillText('LITTLE SHELF',118,H-90);
+ x.fillStyle='#7c6ad6';x.fillRect(80,H-110,24,24);x.fillStyle='#14171a';x.font='500 26px "IBM Plex Mono",monospace';x.fillText(W.appName.toUpperCase(),118,H-90);
  let blob;try{blob=await new Promise(ok=>c.toBlob(ok,'image/png'))}catch(e){}
  if(!blob){toast('Couldn\'t make the card');return}
  const f=new File([blob],`year-in-books-${y}.png`,{type:'image/png'});
@@ -613,7 +613,7 @@ main{padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap
 .s.o{background:#7c6ad6;color:#fff}.s.h{background:#14171a;color:#f7f8f9}
 footer{padding:24px 18px 40px}</style></head><body>
 <header><span class="m" id="n"></span><h1>${esc(title)}</h1><input id="q" type="search" placeholder="Search titles, authors, tags…" aria-label="Search"><div class="f" id="fs"></div></header><main id="g"></main>
-<footer class="m">Made with Little Shelf · a snapshot from ${new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'})}</footer>
+<footer class="m">${esc(W.appName)} · a snapshot from ${new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'})}</footer>
 <script>const D=${data};const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let F='';
 const FS=['Ask to borrow','Free to a good home'];document.getElementById('fs').innerHTML=FS.map(x=>'<button data-f="'+x+'" aria-pressed="false">'+x+'</button>').join('');
 function r(){const q=document.getElementById('q').value.toLowerCase().trim();const v=D.filter(b=>(!F||b.f===F)&&(!q||(b.t+' '+b.a+' '+b.g.join(' ')).toLowerCase().includes(q)));
@@ -878,7 +878,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'dellist':if(st.del===st.open){drop(st.open);st.open=null;st.del=null}else st.del=st.open;render();break;
  case'copylist':{const l=lists.get(st.open);const txt=l.name+(l.note?'\n'+l.note:'')+'\n\n'+(l.books||[]).map(id=>books.get(id)).filter(Boolean).map((b,i)=>`${i+1}. ${b.title}${b.author?' by '+b.author:''}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(x){toast('Copy didn\'t work here')}break}
  case'copyb':try{await navigator.clipboard.writeText(dump());marked();toast('Backup copied')}catch(x){toast('Copy didn\'t work here. Try Save backup file.')}break;
- case'savefile':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='little-shelf-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);marked();toast('Backup saved');break}
+ case'savefile':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='ex-libris-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);marked();toast('Backup saved');break}
  case'findcover':{const f=$('#bf'),q={isbn:isbnNorm(f.isbn.value),title:f.title.value.trim(),author:f.author.value.trim()};if(!q.title&&!q.isbn){toast('Add a title first');break}pickCover(q,u=>{if(u===undefined)return;pend=u;$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false});break}
  case'scanclose':stopScan();$('#sdlg').close();break;
  case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}stopScan();$('#sdlg').close();handleIsbn(v);break}

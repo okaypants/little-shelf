@@ -1,6 +1,6 @@
 {
-  "name": "Little Shelf",
-  "short_name": "Little Shelf",
+  "name": "Ex Libris",
+  "short_name": "Ex Libris",
   "description": "A personal library catalogue",
   "start_url": "./",
   "scope": "./",

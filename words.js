@@ -1,8 +1,9 @@
-// All the wording in Little Shelf, grouped by screen.
+// All the wording in Ex Libris, grouped by screen.
 // Change the text between the quotes. Leave a line as '' to show nothing there.
 // Theme names and notes are at the bottom.
 
 const W = {
+  appName: "Ex Libris",
 
   // ---- Shelf (front page) ----
   tagline: "A library catalogue",
