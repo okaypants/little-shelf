@@ -25,9 +25,9 @@ const isbnNorm=s=>String(s||'').replace(/[^0-9Xx]/g,'').toUpperCase();
 
 let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
-const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'gallery',open:null,fOpen:innerWidth>820,del:null};
+const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'gallery',list:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
 const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -79,18 +79,19 @@ function shelfView(){
  <section aria-label="Books"><div class="bar"><span class="n">${res.length} of ${all.length} book${all.length===1?'':'s'}</span>${anyF?'<button class="plain" data-act="clear">Clear filters</button>':''}
  <button data-act="pick" title="Pick a random book from what's showing">Pick one for me</button>
  <label class="sr" for="sort">Sort</label><select id="sort">${[['added','Recently added'],['title','Title'],['author','Author'],['rating','Rating'],['year','Year']].map(([k,n])=>`<option value="${k}" ${st.sort===k?'selected':''}>${n}</option>`).join('')}</select>
- </div><div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n])=>`<button data-look="${k}" aria-pressed="${st.look===k}">${n}</button>`).join('')}</div>
+ </div><div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n,i])=>`<button data-look="${k}" aria-pressed="${st.look===k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>
  ${res.length?layoutHTML(res):`<div class="box empty"><h3>Nothing matches</h3><p>Try fewer filters or a shorter search.</p><button data-act="clear">Clear filters</button></div>`}
  </section></div>`}
 function nook(all){
  const rd=all.filter(b=>b.status==='reading').slice(0,2),out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since))),ls=[...lists.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3);
  return`<div class="nook"><div class="tile" style="background:var(--lilac)"><h3>Reading now</h3>${rd.length?rd.map(b=>`<div class="now">${cardHTML(b).replace(/<span class="meta">[\s\S]*<\/span><\/button>$/,'</button>')}<div><div class="f" style="font-size:22px">${esc(b.title)}</div><div class="hint">${esc(b.author)}</div></div></div>`).join(''):'<p class="hint" style="margin:0">Nothing on the go. Set a book to Reading and it shows up here.</p>'}</div>
  <div class="tile" style="background:var(--mint)"><h3>Lists</h3>${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="plain" style="justify-content:flex-start;text-decoration:none;padding:0" data-list-go="${esc(l.id)}"><span class="stack">${bs.slice(0,5).map(b=>mini(b)).join('')}</span><b>${esc(l.name)}</b></button>`}).join('')||'<p class="hint" style="margin:0">Make little stacks like winter novellas.</p>'}<a href="#playlists">All lists</a></div></div>`}
-const LOOKS=[['cards','Cards'],['tiles','Tiles'],['ledger','Rows'],['gallery','Gallery']];
+const IC=(d)=>`<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">${d}</svg>`;
+const LOOKS=[['gallery','Big covers',IC('<rect x="2" y="2" width="8" height="12"/><rect x="12" y="2" width="8" height="12"/><rect x="2" y="16" width="8" height="4"/><rect x="12" y="16" width="8" height="4"/>')],['tiles','Small covers',IC('<rect x="2" y="2" width="5" height="7"/><rect x="8.5" y="2" width="5" height="7"/><rect x="15" y="2" width="5" height="7"/><rect x="2" y="12" width="5" height="7"/><rect x="8.5" y="12" width="5" height="7"/><rect x="15" y="12" width="5" height="7"/>')],['ledger','List',IC('<rect x="2" y="3" width="3" height="4"/><rect x="7" y="4" width="13" height="2"/><rect x="2" y="9" width="3" height="4"/><rect x="7" y="10" width="13" height="2"/><rect x="2" y="15" width="3" height="4"/><rect x="7" y="16" width="13" height="2"/>')]];
 function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.added||0)||String(x.id).localeCompare(String(y.id)));return String(all.indexOf(b)+1).padStart(4,'0')}
 function stTag(b){return b.loan?`<span class="lentk">Lent · ${esc(b.loan.to)}</span>`:`<span>${esc(stName(b.status))}</span>`}
 function cov(b,cls){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt=""></span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span></span>`}
-function layoutHTML(res){const L=LOOKS.some(x=>x[0]===st.look)?st.look:'gallery',lab=b=>`${esc(b.title)}${b.author?' by '+esc(b.author):''}`;
+function layoutHTML(res){const L=LOOKS.some(x=>x[0]===st.look)?st.look:'tiles',lab=b=>`${esc(b.title)}${b.author?' by '+esc(b.author):''}`;
  if(L==='cards')return`<div class="L-cards">${res.map(b=>`<button class="icard" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="ib"><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="mono r">${stTag(b)}</span></button>`).join('')}</div>`;
  if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span>${b.loan?`<span class="mono">${stTag(b)}</span>`:''}</button>`).join('')}</div>`;
  if(L==='ledger')return`<div class="L-ledger"><div class="lhd mono"><span></span><span>Title / Author</span><span>Status</span></div>${res.map(b=>`<button class="lrow" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'lth')}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?', '+esc(b.year):''}${b.loan?` · <span class="lentk">with ${esc(b.loan.to)}</span>`:''}</span></span><span class="mono st">${esc(stName(b.status))}</span></button>`).join('')}</div>`;
