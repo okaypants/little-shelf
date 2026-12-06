@@ -45,7 +45,7 @@ function drop(id){books.delete(id);lists.delete(id);tx(s=>s.delete(id)).catch(()
 async function loadAll(){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('items').objectStore('items').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-function hay(b){return[b.title,b.author,b.series,b.isbn,b.publisher,b.binding,b.edition,b.grade,b.jacket,b.where,b.notes,b.cnotes,b.loan&&b.loan.to,...(b.flaws||[]),...stkOf(b),...Object.values(b.tags||{}).flat()].join(' \u0001 ').toLowerCase()}
+function hay(b){return[b.title,b.author,b.series,b.isbn,b.publisher,b.binding,b.edition,b.grade,b.jacket,b.where,b.notes,b.cnotes,b.loan&&b.loan.to,...(b.flaws||[]),...stkOf(b),b.issue,b.season,...(b.contents||[]).flatMap(c=>[c.kind,c.title,c.by]),...Object.values(b.tags||{}).flat()].join(' \u0001 ').toLowerCase()}
 function matches(b){
  if(st.status&&b.status!==st.status)return false;
  if(st.lent&&!b.loan)return false;
@@ -75,17 +75,18 @@ function shelfView(){
  all.forEach(b=>{stkOf(b).forEach(t=>bump('stk',t));GROUPS.forEach(([g])=>((b.tags||{})[g]||[]).forEach(t=>bump(g,t)));(b.flaws||[]).forEach(t=>bump('cond',t));if(b.grade)bump('cond',b.grade);if(b.binding)bump('bind',b.binding);(b.edition||'').split(', ').filter(Boolean).forEach(t=>bump('bind',t))});
  const grp=(g,name)=>{const ks=Object.keys(counts).filter(k=>k.startsWith(g+':')).sort((a,b)=>counts[b]-counts[a]||a.localeCompare(b));return ks.length?`<div class="grp"><h3>${name}</h3><div class="chips">${ks.map(k=>chip(k,k.slice(g.length+1),counts[k])).join('')}</div></div>`:''};
  const sc=s=>all.filter(b=>b.status===s).length;
- const res=sorted(all.filter(matches));
+ const isJ=st.kind==='journals',kindOk=b=>st.q||isJ===(b.type==='journal');
+ const res=sorted(all.filter(b=>kindOk(b)&&matches(b)));
  const anyF=st.f.size||st.status||st.lent||st.q;
  return`${anyF?'':nook(all)}<div class="cols"><details class="box filters" ${st.fOpen?'open':''}><summary>Filters${st.f.size+(st.status?1:0)+(st.lent?1:0)?` · ${st.f.size+(st.status?1:0)+(st.lent?1:0)} on`:''}</summary>
  <div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button></div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
  ${grp('stk','Stickers')}${GROUPS.map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
  <p class="hint" style="margin:14px 0 0">Pick as many as you like. A book has to match all of them.</p></details>
- <section aria-label="Books"><div class="bar"><span class="n">${res.length} of ${all.length} book${all.length===1?'':'s'}</span>${anyF?'<button class="plain" data-act="clear">Clear filters</button>':''}
+ <section aria-label="Books"><div class="bar"><span class="n">${(()=>{const tot=st.q?all.length:all.filter(kindOk).length,w=isJ&&!st.q?'issue':'book';return`${res.length} of ${tot} ${w}${tot===1?'':'s'}`})()}</span>${anyF?'<button class="plain" data-act="clear">Clear filters</button>':''}
  <button data-act="pick" title="Pick a random book from what's showing">Pick one for me</button>
  <label class="sr" for="sort">Sort</label><select id="sort">${[['added','Recently added'],['title','Title'],['author','Author'],['rating','Rating'],['year','Year']].map(([k,n])=>`<option value="${k}" ${st.sort===k?'selected':''}>${n}</option>`).join('')}</select>
- </div><div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n,i])=>`<button data-look="${k}" aria-pressed="${st.look===k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>
- ${res.length?layoutHTML(res):`<div class="box empty"><h3>Nothing matches</h3><p>Try fewer filters or a shorter search.</p><button data-act="clear">Clear filters</button></div>`}
+ </div><div class="seg kinds" role="group" aria-label="Books or journals"><button data-kind="books" aria-pressed="${!isJ}">Books</button><button data-kind="journals" aria-pressed="${isJ}">Journals</button></div>${isJ&&!st.q?'':`<div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n,i])=>`<button data-look="${k}" aria-pressed="${st.look===k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>`}
+ ${res.length?(isJ&&!st.q?journalWall(res):layoutHTML(res)):`<div class="box empty"><h3>Nothing matches</h3><p>Try fewer filters or a shorter search.</p><button data-act="clear">Clear filters</button></div>`}
  </section></div>`}
 function nook(all){
  const rd=all.filter(b=>b.status==='reading').slice(0,2),out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since))),ls=[...lists.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3);
@@ -97,11 +98,19 @@ function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.add
 function stTag(b){return b.loan?`<span class="lentk">Lent · ${esc(b.loan.to)}</span>`:`<span>${esc(stName(b.status))}</span>`}
 function stk(b){const m=stkOf(b);const t=b.loan?'with '+b.loan.to:STK_ORDER.find(x=>m.has(x))||'';return t?`<i class="stk${b.loan?' lent':''}${t==='♥'?' heart':''}">${esc(t)}</i>`:''}
 function cov(b,cls,st2){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt="">${st2?stk(b):''}</span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span>${st2?stk(b):''}</span>`}
+function jlabel(b){return[b.issue&&'No. '+b.issue,b.season].filter(Boolean).join(' · ')}
+function journalWall(res){const g=new Map();res.forEach(b=>{const k=b.title.trim();g.set(k,[...(g.get(k)||[]),b])});
+ return`<div class="jwalls">${[...g.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name,is])=>{
+  const nums=is.map(b=>parseInt(b.issue,10)).filter(n=>n>0),have=new Set(nums);
+  const lo=Math.min(...nums),hi=Math.max(...nums),gaps=[];if(nums.length)for(let n=lo;n<=hi&&gaps.length<60;n++)if(!have.has(n))gaps.push(n);
+  const items=[...is.map(b=>({b,n:parseInt(b.issue,10)||1e9})),...gaps.map(n=>({n}))].sort((a,b)=>a.n-b.n);
+  return`<section class="jw"><div class="jwh"><h3>${esc(name)}</h3><span class="mono">${is.length} issue${is.length===1?'':'s'}${gaps.length?` · ${gaps.length} to find`:''}</span></div><div class="jgrid">${items.map(({b,n})=>b?`<button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(name)} ${esc(jlabel(b))}">${cov(b,'',1)}<span class="mono">${esc(jlabel(b))}</span></button>`:`<button class="gcell jgap" data-addissue="${esc(name)}|${n}" aria-label="Add ${esc(name)} No. ${n}"><span class="cv2 gapc"><span>No. ${n}</span></span><span class="mono">To find</span></button>`).join('')}</div></section>`}).join('')}</div>`}
+const auOf=b=>b.type==='journal'?jlabel(b):b.author;
 function layoutHTML(res){const L=LOOKS.some(x=>x[0]===st.look)?st.look:'tiles',lab=b=>`${esc(b.title)}${b.author?' by '+esc(b.author):''}`;
- if(L==='cards')return`<div class="L-cards">${res.map(b=>`<button class="icard" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="ib"><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="mono r">${stTag(b)}</span></button>`).join('')}</div>`;
- if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`;
- if(L==='ledger')return`<div class="L-ledger"><div class="lhd mono"><span></span><span>Title / Author</span><span>Status</span></div>${res.map(b=>`<button class="lrow" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'lth')}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?', '+esc(b.year):''}${b.loan?` · <span class="lentk">with ${esc(b.loan.to)}</span>`:''}</span></span><span class="mono st">${esc(stName(b.status))}${(()=>{const t=STK_ORDER.find(x=>stkOf(b).has(x));return t?`<br><i class="stk2">${esc(t)}</i>`:''})()}</span></button>`).join('')}</div>`;
- return`<div class="L-gallery">${res.map(b=>`<button class="gal" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<span class="mono gl"><span>${esc(b.year||'')}</span><span>${esc(stName(b.status))}</span></span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`}
+ if(L==='cards')return`<div class="L-cards">${res.map(b=>`<button class="icard" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="ib"><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.year?' · '+esc(b.year):''}</span></span><span class="mono r">${stTag(b)}</span></button>`).join('')}</div>`;
+ if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></button>`).join('')}</div>`;
+ if(L==='ledger')return`<div class="L-ledger"><div class="lhd mono"><span></span><span>Title / Author</span><span>Status</span></div>${res.map(b=>`<button class="lrow" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'lth')}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.year?', '+esc(b.year):''}${b.loan?` · <span class="lentk">with ${esc(b.loan.to)}</span>`:''}</span></span><span class="mono st">${esc(stName(b.status))}${(()=>{const t=STK_ORDER.find(x=>stkOf(b).has(x));return t?`<br><i class="stk2">${esc(t)}</i>`:''})()}</span></button>`).join('')}</div>`;
+ return`<div class="L-gallery">${res.map(b=>`<button class="gal" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<span class="mono gl"><span>${esc(b.year||'')}</span><span>${esc(stName(b.status))}</span></span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></button>`).join('')}</div>`}
 function cardHTML(b){return`<button class="bk" data-open="${esc(b.id)}" aria-label="${esc(b.title)}${b.author?' by '+esc(b.author):''}">${b.loan?`<span class="sticker">with ${esc(b.loan.to)}</span>`:''}${img(b)?`<span class="cv pic"><img src="${img(b)}" alt=""></span><span class="ptitle">${esc(b.title)}</span>`:`<span class="cv" style="background:${col(b)}"><span class="f t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span></span>`}<span class="meta"><span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span>${stars(b.rating)}</span></button>`}
 function rowHTML(b){const tg=[...Object.values(b.tags||{}).flat(),b.grade,b.binding].filter(Boolean);return`<button class="row" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="tg">${esc(tg.join(' · '))}</span><span style="display:flex;gap:6px;align-items:center">${b.loan?`<span class="pill" style="background:var(--peach)">with ${esc(b.loan.to)}</span>`:''}<span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span></span></button>`}
 
@@ -131,6 +140,30 @@ function listDetail(l){
  <div><button class="warn" data-act="dellist">${st.del===l.id?'Tap again to delete this list':'Delete list'}</button></div></div>`}
 
 function tagSugs(g){const c={};books.forEach(b=>((b.tags||{})[g]||[]).forEach(t=>c[t]=(c[t]||0)+1));return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,14)}
+function viewBook(id){
+ const b=books.get(id);if(!b)return;editing=null;
+ const m=[...stkOf(b)];const ed=(b.edition||'').split(', ').filter(Boolean);
+ const tags=GROUPS.flatMap(([g])=>((b.tags||{})[g]||[]).map(t=>[g,t]));
+ const inLists=[...lists.values()].filter(l=>(l.books||[]).includes(b.id));
+ const row=(k,v)=>v?`<div class="kv"><span class="mono">${k}</span><span>${v}</span></div>`:'';
+ const nextSt=b.status==='reading'?['read','Mark as read']:b.status==='read'?null:['reading','Start reading'];
+ $('#dlg').innerHTML=`<div class="dh"><span class="mono" style="font-size:11px;text-transform:uppercase;color:var(--mute)">${esc(stName(b.status))}${b.rating?' · '+stars(b.rating):''}</span><span style="display:flex;gap:8px"><button type="button" data-edit="${esc(b.id)}">Edit</button><button type="button" data-act="close" aria-label="Close">✕</button></span></div>
+ <div class="db bp">
+  <div class="bphead">${cov(b,'bpc')}<div class="bpt"><h2>${esc(b.title)}</h2>${auOf(b)?`<p class="au" style="font-size:16px;margin:4px 0 0">${esc(auOf(b))}</p>`:''}<p class="mono" style="font-size:11px;color:var(--mute);margin:10px 0 0;text-transform:uppercase">${[b.year,b.pages&&b.pages+' pages',b.series].filter(Boolean).map(esc).join(' · ')}</p></div></div>
+  ${m.length?`<div class="stks">${m.map(t=>`<i class="stk3${t==='♥'?' heart':''}">${esc(t)}</i>`).join('')}</div>`:''}
+  ${b.loan?`<div class="loan"><span>With <b>${esc(b.loan.to)}</b> since ${fd(b.loan.since)}</span><button class="pri" data-ret="${esc(b.id)}">Returned</button></div>`:''}
+  <div class="btns">${nextSt?`<button class="pri" data-qst="${nextSt[0]}" data-id="${esc(b.id)}">${nextSt[1]}</button>`:''}<button data-edit="${esc(b.id)}">Add a note or sticker</button></div>
+  ${b.type==='journal'&&(b.contents||[]).length?`<section class="bsec"><h3>What's inside</h3>${b.contents.map(c=>{const own=c.by&&[...books.values()].filter(x=>x.type!=='journal'&&x.author&&x.author.toLowerCase()===c.by.toLowerCase());return`<div class="piece">${c.kind?`<span class="mono">${esc(c.kind)}</span>`:''}<b>${esc(c.title)}</b>${c.by?`<span class="au">${esc(c.by)}</span>`:''}${own&&own.length?`<span class="chips">${own.slice(0,3).map(x=>`<button class="chip" data-open="${esc(x.id)}">On your shelf: ${esc(x.title)}</button>`).join('')}</span>`:''}</div>`}).join('')}</section>`:''}
+  ${(()=>{if(b.type==='journal'||!b.author)return'';const a=b.author.toLowerCase(),hits=[...books.values()].filter(x=>x.type==='journal'&&(x.contents||[]).some(c=>(c.by||'').toLowerCase()===a));return hits.length?`<section class="bsec"><h3>Also in your journals</h3><div class="chips">${hits.map(x=>`<button class="chip" data-open="${esc(x.id)}">${esc(x.title)} ${esc(jlabel(x))}</button>`).join('')}</div></section>`:''})()}
+  ${b.notes?`<section class="bsec"><h3>Notes</h3><p class="note-text">${esc(b.notes)}</p></section>`:''}
+  ${tags.length?`<section class="bsec"><h3>Tags</h3><div class="chips">${tags.map(([g,t])=>`<button class="chip" data-tagjump="${esc(g+':'+t)}">${esc(t)}</button>`).join('')}</div></section>`:''}
+  ${(b.binding||ed.length||b.grade||(b.flaws||[]).length||b.cnotes)?`<section class="bsec"><h3>This copy</h3>${row('Binding',esc(b.binding))}${row('Edition',esc(ed.join(', ')))}${row('Condition',esc([b.grade,b.jacket&&'Jacket: '+b.jacket].filter(Boolean).join(' · ')))}${row('Wear',esc((b.flaws||[]).join(', ')))}${row('Notes',esc(b.cnotes))}${row('Publisher',esc([b.publisher,b.eyear].filter(Boolean).join(', ')))}${row('ISBN',esc(b.isbn))}${row('Lives',esc(b.where))}</section>`:''}
+  ${inLists.length?`<section class="bsec"><h3>In your lists</h3><div class="chips">${inLists.map(l=>`<button class="chip" data-list-go="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div></section>`:''}
+  <section class="bsec" id="more"></section>
+  ${(b.history||[]).length?`<section class="bsec"><h3>Lending history</h3><ul class="hist">${b.history.map(h=>`<li>${esc(h.to)}, ${fd(h.since)} to ${fd(h.back)}</li>`).join('')}</ul></section>`:''}
+ </div>`;
+ const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0;
+ if(typeof moreAbout==='function')moreAbout(b)}
 function openBook(id,preset){
  editing=id||null;st.del=null;pend=preset&&preset.pend||undefined;if(preset)delete preset.pend;
  const b=id?books.get(id):Object.assign({status:'tbr',rating:0,tags:{},flaws:[]},preset||{});
@@ -139,12 +172,16 @@ function openBook(id,preset){
  const ed=(b.edition||'').split(', ').filter(Boolean);
  const ls=[...lists.values()];
  const dupe=!id&&b.isbn&&[...books.values()].find(x=>isbnNorm(x.isbn)===isbnNorm(b.isbn));
- $('#dlg').innerHTML=`<form id="bf" novalidate><div class="dh"><h2 id="dt" style="font-size:24px">${id?'Edit book':'Add a book'}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
+ $('#dlg').innerHTML=`<form id="bf" novalidate><div class="dh"><h2 id="dt" style="font-size:24px">${id?(b.type==='journal'?'Edit issue':'Edit book'):'Add to your shelf'}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
  ${dupe?`<div class="loan" style="background:var(--butter)"><b>You already have this one: ${esc(dupe.title)}</b><button type="button" data-open="${esc(dupe.id)}">Open it</button></div>`:''}
- <div class="fg"><label style="grid-column:1/-1">Title<input name="title" required value="${esc(b.title)}" autocomplete="off"></label>
- <label>Author<input name="author" value="${esc(b.author)}" autocomplete="off"></label>
- <label>Year<input name="year" inputmode="numeric" value="${esc(b.year)}"></label>
- <label>Series<input name="series" value="${esc(b.series)}"></label>
+ <div class="kindpick" role="radiogroup" aria-label="What is it"><label><input type="radio" name="kind" value="book" ${b.type!=='journal'?'checked':''}><span>Book</span></label><label><input type="radio" name="kind" value="journal" ${b.type==='journal'?'checked':''}><span>Journal issue</span></label></div>
+ <div class="fg"><label style="grid-column:1/-1"><span class="bonly">Title</span><span class="jonly">Journal name</span><input name="title" required value="${esc(b.title)}" autocomplete="off" list="jnames"></label><datalist id="jnames">${[...new Set([...books.values()].filter(x=>x.type==='journal').map(x=>x.title))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <label class="jonly">Issue number<input name="issue" inputmode="numeric" value="${esc(b.issue)}" placeholder="247"></label>
+ <label class="jonly">Season or date<input name="season" value="${esc(b.season)}" placeholder="Winter 2024"></label>
+ <label class="jonly" style="grid-column:1/-1">What's inside<textarea name="contents" placeholder="One per line, like:&#10;Interview: The Art of Fiction — Annie Ernaux&#10;Essay: On Rent — Jane Doe">${esc((b.contents||[]).map(c=>(c.kind?c.kind+': ':'')+c.title+(c.by?' — '+c.by:'')).join('\n'))}</textarea><span class="hint">Pieces become searchable, and authors link to their books on your shelf.</span></label>
+ <label class="bonly">Author<input name="author" value="${esc(b.author)}" autocomplete="off"></label>
+ <label class="bonly">Year<input name="year" inputmode="numeric" value="${esc(b.year)}"></label>
+ <label class="bonly">Series<input name="series" value="${esc(b.series)}"></label>
  <label>Reading<select name="status">${STATUS.map(([k,n])=>`<option value="${k}" ${b.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
  <label>Rating<select name="rating">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${(b.rating||0)===n?'selected':''}>${n?'★'.repeat(n):'No rating'}</option>`).join('')}</select></label>
  <label>Finished<input type="date" name="finished" value="${esc(b.finished)}"></label>
@@ -174,11 +211,12 @@ function pxCanvas(src,sw,sh){const c=document.createElement('canvas');c.width=PX
 function pxData(c){const w=c.toDataURL('image/webp',1);return w.startsWith('data:image/webp')&&w.length<c.toDataURL('image/png').length?w:c.toDataURL('image/png')}
 async function toCover(file){const bm=await createImageBitmap(file),{c,x}=pxCanvas(bm,bm.width,bm.height);quant(x,PXW,PXH);return pxData(c)}
 async function oldToCover(file){const bm=await createImageBitmap(file),W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/bm.width,H/bm.height),w=bm.width*r,h=bm.height*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}
+function parseContents(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,200).map(l=>{let kind='',by='';const k=l.match(/^([A-Za-z ]{2,20}):\s*(.*)$/);if(k){kind=k[1].trim();l=k[2]}const d=l.split(/\s+[—–-]\s+/);if(d.length>1){by=d.pop().trim();l=d.join(' — ')}return{kind,title:l.trim(),by}})}
 function saveForm(mode){
  const f=$('#bf'),v=new FormData(f),g=k=>String(v.get(k)||'').trim();
  const title=g('title');if(!title){f.title.focus();toast('A title, please!');return}
- const b=editing&&books.get(editing)?clone(books.get(editing)):{id:mkid('b'),added:Date.now(),history:[]};const wasRead=b.status==='read';
- Object.assign(b,{title,author:g('author'),year:g('year'),series:g('series'),status:g('status'),rating:+g('rating')||0,finished:g('finished'),where:g('where'),pages:g('pages'),binding:g('binding'),publisher:g('publisher'),eyear:g('eyear'),isbn:g('isbn'),printing:g('printing'),paid:g('paid'),edition:v.getAll('edition').join(', '),grade:g('grade'),jacket:g('jacket'),flaws:v.getAll('flaws'),stickers:v.getAll('stickers').filter(x=>STK.includes(x)),cnotes:g('cnotes'),notes:g('notes'),cover:+g('cover')});
+ const b=editing&&books.get(editing)?clone(books.get(editing)):{id:mkid('b'),added:Date.now(),history:[]};const wasRead=b.status==='read',wasExisting=!!(editing&&books.get(editing));
+ Object.assign(b,{title,author:g('author'),year:g('year'),series:g('series'),status:g('status'),rating:+g('rating')||0,finished:g('finished'),where:g('where'),pages:g('pages'),binding:g('binding'),publisher:g('publisher'),eyear:g('eyear'),isbn:g('isbn'),printing:g('printing'),paid:g('paid'),edition:v.getAll('edition').join(', '),grade:g('grade'),jacket:g('jacket'),type:g('kind')==='journal'?'journal':'book',issue:g('issue'),season:g('season'),contents:parseContents(g('contents')),flaws:v.getAll('flaws'),stickers:v.getAll('stickers').filter(x=>STK.includes(x)),cnotes:g('cnotes'),notes:g('notes'),cover:+g('cover')});
  if(!Number.isInteger(b.cover))delete b.cover;
  if(pend===null){delete b.img;delete b.coverUrl}else if(pend&&pend.startsWith('data:')){b.img=pend;delete b.coverUrl}else if(pend){b.coverUrl=pend;delete b.img}
  b.tags={};GROUPS.forEach(([k])=>b.tags[k]=tagsOf(v.get('t_'+k)));
@@ -190,9 +228,9 @@ function saveForm(mode){
  lists.forEach(l=>{const has=(l.books||[]).includes(b.id),want=chosen.has(l.id);if(has!==want){const n=clone(l);n.books=want?[...(n.books||[]),b.id]:n.books.filter(x=>x!==b.id);putList(n)}});
  if(g('newList'))putList({id:mkid('l'),name:g('newList'),note:'',books:[b.id],added:Date.now()});
  editing=b.id;render();
- if(mode)openBook(b.id);else{$('#dlg').close();if(b.status==='read'&&!wasRead)sticker('Read · '+new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}));else toast(mode===undefined?'Saved ✓':'')}
+ if(mode)openBook(b.id);else{if(editing&&wasExisting)viewBook(b.id);else $('#dlg').close();if(b.status==='read'&&!wasRead)sticker('Read · '+new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}));else toast(mode===undefined?'Saved ✓':'')}
 }
-function returnBook(id){const b=books.get(id);if(!b||!b.loan)return;const n=clone(b);(n.history=n.history||[]).unshift({to:n.loan.to,since:n.loan.since,back:today()});delete n.loan;putBook(n);render();toast('Welcome home, '+n.title+'!')}
+function returnBook(id){const b=books.get(id);if(!b||!b.loan)return;const n=clone(b);(n.history=n.history||[]).unshift({to:n.loan.to,since:n.loan.since,back:today()});delete n.loan;putBook(n);render();if($('#dlg').open)viewBook(id);toast('Welcome home, '+n.title+'!')}
 
 function backup(){
  const days=lastBackup?Math.round((Date.now()-lastBackup)/864e5):null;
@@ -307,10 +345,15 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
- if(d.open){openBook(d.open);return}
+ if(d.open){viewBook(d.open);return}
+ if(d.edit){openBook(d.edit);return}
+ if(d.qst){const b=clone(books.get(d.id));const was=b.status;b.status=d.qst;if(d.qst==='read'&&!b.finished)b.finished=today();putBook(b);render();viewBook(b.id);if(d.qst==='read'&&was!=='read')sticker('Read · '+new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}));return}
+ if(d.tagjump){$('#dlg').close();st.f.clear();st.f.add(d.tagjump);location.hash='shelf';render();return}
  if(d.f){st.f.has(d.f)?st.f.delete(d.f):st.f.add(d.f);render();return}
  if(d.st){st.status=st.status===d.st?'':d.st;render();return}
  if(d.look){st.look=d.look;prefs();render();return}
+ if(d.kind){st.kind=d.kind;render();return}
+ if(d.addissue){const[t,n]=d.addissue.split('|');openBook(null,{type:'journal',title:t,issue:n,status:'tbr'});return}
  if(d.ret){returnBook(d.ret);return}
  if(d.listGo){st.open=d.listGo;st.lq='';location.hash='playlists';render();return}
  if(d.list){st.open=d.list;st.lq='';st.del=null;render();scrollTo(0,0);return}
