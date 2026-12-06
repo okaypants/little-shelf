@@ -110,7 +110,7 @@ function listsView(){
  const l=st.open&&lists.get(st.open);
  if(l)return listDetail(l);
  const ls=[...lists.values()].sort((a,b)=>(b.added||0)-(a.added||0));
- return`<div style="display:grid;gap:24px"><div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Lists</h2></div>
+ return`<div style="display:grid;gap:24px"><div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Lists</h2></div><div class="box" style="padding:16px 18px;border-style:dashed;display:grid;gap:4px"><span class="mono" style="font-size:11px;text-transform:uppercase;color:var(--mute)">Coming later</span><b>Reading calendar &amp; year in review</b><span class="hint">Gentle monthly themes and a fun look back at your year. No pressure, ever.</span></div>
  <form class="box" id="newList" style="padding:16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>New list<input name="name" placeholder="Winter novellas, books to teach, banned & brilliant…" required></label><button class="pri">Make it</button></form>
  ${ls.length?`<div class="lcards">${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="lc" data-list="${esc(l.id)}"><span class="stack">${bs.slice(0,7).map(b=>`${mini(b)}`).join('')||'<span class="hint">No books yet</span>'}</span><span class="f" style="font-size:22px">${esc(l.name)}</span><span class="hint">${bs.length} book${bs.length===1?'':'s'}${l.note?' · '+esc(l.note):''}</span></button>`}).join('')}</div>`:'<div class="box empty"><h3>No lists yet</h3><p>Lists are little ordered stacks, like a winter novella run or a unit you teach.</p></div>'}</div>`}
 function listDetail(l){
