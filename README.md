@@ -1,6 +1,6 @@
 # Little Shelf
 
-A calm personal library for your phone. Catalogue books and literary journals, tag them any way you like, record editions and condition, and keep small lists, a gentle reading calendar and a look back at your year.
+A personal library for your phone. Catalogue books and literary journals, tag them any way you like, record editions and condition, and keep lists, a reading calendar, a personal ranking and a year in review.
 
 ## Use it
 
@@ -19,13 +19,14 @@ Everything is saved on your phone. Use **Backup & restore** now and then to keep
 - Free-form tags, filters you can combine, and stickers (♥, Reread me, Partway, Duplicate, Donor, Short read, Signed, 1st edition)
 - Edition and condition notes for each copy
 - Literary journals: issues, contents and the issues you're still looking for
-- Lists, a reading calendar with seasons, months, weeks and lead-ups to reading events (never any pressure), and a year in review you can save as an image
+- Lists, a reading calendar with seasons, months, weeks and lead-ups to reading events, and a year in review you can save as an image
 - Share my shelf: a read-only page friends can open to see what they can borrow
 - More about a book, fetched only when you open it
 
 ## What's inside
 
 - `index.html`: layout and styles
+- `words.js`: all the wording, grouped by screen, including theme names
 - `app.js`: everything the app does
 - `sw.js`: lets the app open offline and keeps cover images
 - `vendor/zxing.min.js`: barcode reader ([ZXing](https://github.com/zxing-js/library), Apache 2.0, see `vendor/ZXING-LICENSE`)

@@ -1,0 +1,186 @@
+// All the wording in Little Shelf, grouped by screen.
+// Change the text between the quotes. Leave a line as '' to show nothing there.
+// Theme names and notes are at the bottom.
+
+const W = {
+
+  // ---- Shelf (front page) ----
+  tagline: "A library catalogue",
+  emptyTitle: "Your shelf is empty",
+  emptyText: "Add a book, scan a barcode, or load sample books. You can remove the samples later.",
+  emptyAdd: "+ Add a book",
+  emptySamples: "Load sample books",
+  sampleOne: "sample book",
+  sampleMany: "sample books",
+  removeSamples: "Remove samples",
+  filtersHint: "A book must match every filter you choose.",
+  noMatchTitle: "Nothing matches",
+  noMatchText: "Try fewer filters or a shorter search.",
+  goneFilter: "Gone from the shelf",
+
+  savedPhone: "Saved on this phone",
+  savedBackupDue: "Saved on this phone. Last backup over a month ago.",
+
+  // ---- Book page and edit form ----
+  dupe: "Already on your shelf",
+  needTitle: "Add a title",
+  returnedBtn: "Returned",
+  returnedToast: "Returned: ",
+  saved: "Saved",
+  moreNone: "",
+  notesPh: "Notes",
+  lendNotePh: "",
+  stickersHint: "Short read, Signed and 1st edition are added automatically.",
+  contentsHint: "Contents are searchable.",
+  wherePh: "e.g. hall shelf",
+  boughtAtPh: "Shop, place or person",
+  condNotesPh: "",
+
+  // ---- Removing a book ----
+  leaveHint: "It stays in your history and ranking.",
+  leaveNote: "To whom, or where (optional)",
+  leaveNotePh: "",
+
+  // ---- Covers ----
+  coverHint: "Choose a cover or take a photo.",
+  coverPlain: "Use a plain cover",
+  coverSnap: "Take a photo",
+
+  // ---- Lists ----
+  listsNone: "No lists yet.",
+  listsEmptyText: "A list keeps books in the order you choose.",
+  listEmpty: "No books in this list yet.",
+  listNotePh: "Note",
+
+  // ---- Calendar ----
+  stackTitle: "From your shelf",
+  stackNone: "Nothing on your shelf matches yet. Tags for this theme:",
+  themeTagsHint: "Books with any of these tags show up here.",
+  calTagline: "Monthly themes and your year in books",
+  calFoot: "",
+  allThemesHint: "Tap a theme to see matching books.",
+  goalChange: "Change goal",
+  goalSet: "Set a yearly goal",
+  goalHint: "Optional.",
+  goalMet: "Goal reached.",
+  goalNotYet: "",
+
+  // ---- Year in review ----
+  yirCardKicker: "Year in review",
+  yirCardSub: "",
+  yirPopTitle: "Year in review",
+  yirPopAsk: " last year.",
+  yirEmpty: "Books marked read with a finished date appear here.",
+  yirBooks: "Books read",
+  yirMoods: "Moods by month",
+  yirAwards: "Highlights",
+  yirTheme: "Most common theme",
+  yirPlaces: "Settings",
+
+  // ---- Ranking ----
+  rankIntro: "Top: books you loved and still think about. Middle: books that faded. Bottom: least favourites you still think about. Books no longer on your shelf stay here.",
+  rankNone: "Nothing ranked yet. Finished books can be placed here.",
+  rankRest: "Place them",
+  rankRestTail: ".",
+  rankAskTitle: "Which did you love more?",
+  rankAskHint: "Higher: loved and still on your mind. Lower: disliked but still on your mind.",
+  rankSame: "About the same",
+  rankToScroll: "Place by scrolling",
+  rankScrollTitle: "Where does it go?",
+  rankToAsk: "Compare two at a time",
+  rankPut: "Put it here",
+  rankFirst: "No. 1",
+  rankBands: ["Loved", "Middle", "Least favourite"],
+
+  // ---- Share my shelf ----
+  shareTitleDefault: "My shelf",
+  shareHint: "Makes a page friends can open on a phone to browse your books and see what they can borrow. They can't change anything. It's a snapshot, so make a new one to update it.",
+  shareSaved: "Shelf page saved.",
+};
+
+// ---- Calendar: the theme for each month (January first): [name, note] ----
+const MONTH_THEME_WORDS = [
+  ["Long books for long nights", ""],  // January
+  ["Love and letters", ""],  // February
+  ["Unfinished books", ""],  // March
+  ["Poetry month", ""],  // April
+  ["Short stories", ""],  // May
+  ["Pride month", ""],  // June
+  ["Travel", ""],  // July
+  ["In translation", ""],  // August
+  ["Back to school", ""],  // September
+  ["Spooky season", ""],  // October
+  ["Novellas in November", ""],  // November
+  ["Winter novellas", ""],  // December
+];
+
+// ---- Calendar: the theme library: id: [name, note] ----
+const THEME_WORDS = {
+  "winter": ["Winter", ""],
+  "spring": ["Spring", ""],
+  "summer": ["Summer", ""],
+  "autumn": ["Autumn", ""],
+  "longnights": ["Long books for long nights", ""],
+  "cabin": ["Late winter", ""],
+  "tidy": ["Shelf clear-out", ""],
+  "twenty": ["20 Books of Summer", ""],
+  "bigsummer": ["A long summer book", ""],
+  "darkac": ["Dark academia", ""],
+  "rip": ["Readers Imbibing Peril", ""],
+  "prize": ["Prize season", ""],
+  "japanuary": ["Japanuary", ""],
+  "bhm": ["Black History Month", ""],
+  "whm": ["Women’s History Month", ""],
+  "ireland": ["Reading Ireland Month", ""],
+  "poetrymonth": ["National Poetry Month", ""],
+  "shortstory": ["Short Story Month", ""],
+  "aapi": ["Asian American and Pacific Islander Heritage Month", ""],
+  "pride": ["Pride Month", ""],
+  "paris": ["Paris in July", ""],
+  "wit": ["Women in Translation Month", ""],
+  "hhm": ["Hispanic Heritage Month", ""],
+  "bhmuk": ["Black History Month (UK)", ""],
+  "spooky": ["Spooky season", ""],
+  "novnov": ["Novellas in November", ""],
+  "nonfic": ["Nonfiction November", ""],
+  "german": ["German Literature Month", ""],
+  "scifi": ["Sci-Fi Month", ""],
+  "aus": ["AusReading Month", ""],
+  "nahm": ["Native American Heritage Month", ""],
+  "winternov": ["Winter novellas", ""],
+  "newyear": ["New year rereads", ""],
+  "valentine": ["Valentine’s Day", ""],
+  "wbd": ["World Book Day (UK and Ireland)", ""],
+  "iwd": ["International Women’s Day", ""],
+  "poetryday": ["World Poetry Day", ""],
+  "earth": ["Earth Day", ""],
+  "shakes": ["Shakespeare week", ""],
+  "indie": ["Independent Bookstore Day", ""],
+  "mayday": ["May Day", ""],
+  "bloomsday": ["Bloomsday", ""],
+  "juneteenth": ["Juneteenth", ""],
+  "midsummer": ["Midsummer", ""],
+  "banned": ["Banned Books Week", ""],
+  "nobel": ["Nobel week", ""],
+  "halloween": ["Halloween week", ""],
+  "solstice": ["Winter solstice", ""],
+  "ghosts": ["Christmas ghost stories", ""],
+  "twixt": ["Between Christmas and New Year", ""],
+  "pre-bloom": ["Before Bloomsday", ""],
+  "pre-hall": ["Countdown to Halloween", ""],
+  "pre-xmas": ["Advent reading", ""],
+  "pre-school": ["Before term starts", ""],
+  "pre-booker": ["Before the Booker shortlist", ""],
+  "pre-holiday": ["Holiday reading", ""],
+  "pre-shakes": ["Before Shakespeare’s birthday", ""],
+  "pre-novnov": ["Before Novellas in November", ""],
+  "pre-val": ["Before Valentine’s", ""],
+  "short": ["Short books", ""],
+  "comfort": ["Comfort rereads", ""],
+  "finish": ["Unfinished books", ""],
+  "passon": ["Pass it on", ""],
+  "doorstop": ["Doorstoppers", ""],
+  "translated": ["In translation", ""],
+  "rainy": ["Rainy day", ""],
+  "teach": ["Teach this", ""],
+};
