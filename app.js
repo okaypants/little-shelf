@@ -203,13 +203,10 @@ function openBook(id,preset){
  if(!id)setTimeout(()=>{const t=d.querySelector('[name=title]');if(!t.value)t.focus()},30);
 }
 function coverPrev(b){const i=pend===null?'':pend?esc(pend):img(b);return i?`<span class="mini pic" style="width:90px;height:135px;box-shadow:4px 4px 0 var(--sh)"><img src="${i}" alt="Cover photo"></span>`:`<span class="mini" style="width:90px;height:135px;background:${col(b)};box-shadow:4px 4px 0 var(--sh)"></span>`}
-const PXW=96,PXH=144,PXN=32;
-function quant(x,W,H){try{const d=x.getImageData(0,0,W,H),q=d.data,h=new Map();for(let i=0;i<q.length;i+=4){const k=(q[i]>>3)<<10|(q[i+1]>>3)<<5|(q[i+2]>>3);h.set(k,(h.get(k)||0)+1)}
- const top=[...h.entries()].sort((a,b)=>b[1]-a[1]),pal=[];for(const [k] of top){const c=[(k>>10&31)*8+4,(k>>5&31)*8+4,(k&31)*8+4];if(pal.every(p=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2>500))pal.push(c);if(pal.length>=PXN)break}
- for(let i=0;i<q.length;i+=4){let bi=0,bd=1e9;for(let j=0;j<pal.length;j++){const p=pal[j],dd=(p[0]-q[i])**2+(p[1]-q[i+1])**2+(p[2]-q[i+2])**2;if(dd<bd){bd=dd;bi=j}}q[i]=pal[bi][0];q[i+1]=pal[bi][1];q[i+2]=pal[bi][2];q[i+3]=255}x.putImageData(d,0,0);return true}catch(e){return false}}
+const PXW=96,PXH=144;
 function pxCanvas(src,sw,sh){const c=document.createElement('canvas');c.width=PXW;c.height=PXH;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,PXW,PXH);const r=Math.max(PXW/sw,PXH/sh),w=sw*r,h=sh*r;x.drawImage(src,(PXW-w)/2,(PXH-h)/2,w,h);return{c,x}}
-function pxData(c){const w=c.toDataURL('image/webp',1);return w.startsWith('data:image/webp')&&w.length<c.toDataURL('image/png').length?w:c.toDataURL('image/png')}
-async function toCover(file){const bm=await createImageBitmap(file),{c,x}=pxCanvas(bm,bm.width,bm.height);quant(x,PXW,PXH);return pxData(c)}
+function pxData(c){const w=c.toDataURL('image/webp',.85);return w.startsWith('data:image/webp')?w:c.toDataURL('image/jpeg',.85)}
+async function toCover(file){const bm=await createImageBitmap(file),{c,x}=pxCanvas(bm,bm.width,bm.height);return pxData(c)}
 async function oldToCover(file){const bm=await createImageBitmap(file),W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/bm.width,H/bm.height),w=bm.width*r,h=bm.height*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}
 function parseContents(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,200).map(l=>{let kind='',by='';const k=l.match(/^([A-Za-z ]{2,20}):\s*(.*)$/);if(k){kind=k[1].trim();l=k[2]}const d=l.split(/\s+[—–-]\s+/);if(d.length>1){by=d.pop().trim();l=d.join(' — ')}return{kind,title:l.trim(),by}})}
 function saveForm(mode){
@@ -261,11 +258,11 @@ function samples(){
 
 function pixelate(){
  document.querySelectorAll('.pic img:not([data-px]),.cpick img:not([data-px])').forEach(im=>{im.dataset.px='1';
-  const go=()=>{if(!im.isConnected||!im.naturalWidth)return;if(im.naturalWidth<=PXW){im.classList.add('pxi');return}const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);quant(x,PXW,PXH);
+  const go=()=>{if(!im.isConnected||!im.naturalWidth)return;if(im.naturalWidth<=PXW){im.classList.add('pxi');return}const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);
    c.className='pxc';c.setAttribute('aria-hidden','true');im.style.display='none';im.after(c)};
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
-async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='string'&&b.img.startsWith('data:image/jpeg')){try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth<=PXW)continue;const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);quant(x,PXW,PXH);b.img=pxData(c);putBook(b)}catch(e){}}}}
+async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='string'&&b.img.startsWith('data:image/jpeg')){try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth<=PXW)continue;const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);b.img=pxData(c);putBook(b)}catch(e){}}}}
 // ---- reading calendar & year in review ----
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const THEMES=[
