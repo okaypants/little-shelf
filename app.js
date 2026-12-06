@@ -254,7 +254,7 @@ function samples(){
  ['Convenience Store Woman','Sayaka Murata','2016','read',4,T(['literary fiction','translated'],['work','conformity'],['tokyo'],['funny','odd'],['book club']),'Trade paperback','Good',['Dog-eared','Underlining / highlighting'],{}],
  ['The Snow Child','Eowyn Ivey','2012','tbr',0,T(['literary fiction','magical realism'],['grief','longing','parenthood'],['alaska','1920s','winter'],['wintry','fairytale']),'Trade paperback','Very Good',['Remainder mark'],{}]];
  const ids={};let t=Date.now();
- S.forEach(([title,author,year,status,rating,tags,binding,grade,flaws,x],i)=>{const b={id:mkid('b'),added:t-i*1000,title,author,year,status,rating,tags,binding,grade,flaws,history:[],...x};ids[title]=b.id;putBook(b)});
+ S.forEach(([title,author,year,status,rating,tags,binding,grade,flaws,x],i)=>{const b={id:mkid('b'),added:t-i*1000,title,author,year,status,rating,tags,binding,grade,flaws,history:[],...x};if(status==='read'&&!b.finished){const d=new Date();d.setMonth(Math.max(0,d.getMonth()-((i*3)%11)));d.setDate(5+i);b.finished=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(Math.min(28,d.getDate()))}ids[title]=b.id;putBook(b)});
  putList({id:mkid('l'),name:'Winter novellas',note:'Short and snowy, for December evenings',books:['Small Things Like These','Ethan Frome','Winter in Sokcho','A Christmas Carol','Train Dreams'].map(n=>ids[n]),added:t});
  putList({id:mkid('l'),name:'Comfort rereads',note:'',books:['Piranesi','Foster','A Christmas Carol'].map(n=>ids[n]),added:t-1});
  render();toast('Sample books added')}

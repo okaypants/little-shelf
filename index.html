@@ -291,6 +291,31 @@ table.stack{display:table;padding:0}
 .piece{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid #d3d8dc}
 .piece .mono{font-size:10px;text-transform:uppercase;color:var(--mute)}
 .piece .chips{margin-top:6px}
+/* calendar + review */
+button.calentry{all:unset;cursor:pointer;display:grid;gap:4px;padding:16px 18px;border:1px solid var(--line);box-shadow:3px 3px 0 var(--sh);background:var(--card)}
+.calentry .mono{font-size:11px;text-transform:uppercase;color:var(--acc-text)}.calentry b{font-size:20px}
+.calentry:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.calhero{display:grid;gap:10px}.calhero>.mono{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}
+.calhero h2{font-size:34px;line-height:1.05}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px}
+.pick{display:grid;gap:4px;align-content:start}.pick .wave{justify-content:flex-start;padding:0;min-height:32px;font-size:13px;color:var(--mute)}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button.mcard{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:3px;align-content:start;padding:10px;border:1px solid #b9bfc5;background:var(--card);min-height:84px;font-size:13px;line-height:1.25}
+.mcard .mono{font-size:10px;text-transform:uppercase;color:var(--mute)}
+.mcard.now .mono:first-child{color:var(--acc-text)}
+.mcard.on{border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.mcard:focus-visible{outline:2px solid var(--acc)}
+.revhero{display:grid;gap:4px}.revhero>.mono{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}
+.revhero h2{font-size:96px;line-height:.9;letter-spacing:-.04em}.revhero .big{font-size:22px;font-weight:600;margin:6px 0 0}
+.ybook{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+button.yb{all:unset;cursor:pointer;display:block}.yb .cv2>span{display:none}
+.mstrip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.ms{aspect-ratio:1/2;border:1px solid #b9bfc5;display:flex;align-items:flex-end;justify-content:center}
+.ms i{font:500 9px 'IBM Plex Mono',monospace;font-style:normal;color:var(--mute);background:var(--bg);width:100%;text-align:center}
+.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+button.award,div.award{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;padding:12px;border:1px solid var(--line);background:var(--card);box-shadow:2px 2px 0 var(--sh)}
+.award .mono{font-size:10px;text-transform:uppercase;color:var(--acc-text)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chain .mono{font-size:10px;text-transform:uppercase;color:var(--mute)}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
