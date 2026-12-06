@@ -343,6 +343,40 @@ details.thgrp{border-top:1px solid var(--line)}details.thgrp:last-child{border-b
 .thgrp summary::after{content:'+';font-family:'IBM Plex Mono',monospace}.thgrp[open] summary::after{content:'–'}.thgrp summary .mono{margin-left:auto;margin-right:12px;color:var(--mute);font-size:12px}
 .thgrp .thlist{margin-bottom:12px}
 .mono.acc{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}
+
+/* clean front page */
+#saveNote:not(.bad){display:none}
+.srow{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end}
+#add{width:auto!important;padding:0 18px;min-height:48px}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) auto}#scan{display:none}}
+.smpbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--mute);margin-bottom:18px;font-size:14px;color:var(--mute)}
+.smpbar button{min-height:40px}
+.selbar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--ink);color:var(--bg);margin-bottom:16px}
+.selbar .mono{margin-right:auto;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.selbar button{min-height:40px}.selbar .plain{color:var(--bg)}
+button.qrm{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+button.qrm[disabled]{opacity:.45}
+.selecting #main [data-open]{position:relative}
+.selecting #main [data-open]::after{content:'';position:absolute;top:8px;left:8px;width:22px;height:22px;border:1.5px solid var(--ink);background:var(--card);z-index:3}
+.selecting #main [data-open][data-sel]::after{content:'✓';background:var(--acc);border-color:var(--acc);color:#fff;font:700 14px/22px 'IBM Plex Mono',monospace;text-align:center}
+.selecting #main [data-open][data-sel] .cv2{outline:3px solid var(--acc);outline-offset:-3px}
+#main [data-open]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.qsheet{display:grid;gap:8px}.qsheet button{justify-content:flex-start;text-align:left;min-height:50px;font-size:16px}
+.toast.undo{display:flex;gap:14px;align-items:center;padding:8px 10px 8px 18px}.toast.undo[hidden]{display:none}
+.toast.undo button{min-height:36px;padding:0 14px;background:var(--bg);color:var(--ink);border:0}
+
+.tools1{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.tools1 .seg{margin:0}
+.tools2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.tools2 select{flex:1 1 120px;min-width:0;min-height:44px}
+.tools2>button{min-height:44px;padding:0 14px}.tools2 .dice{padding:0 12px;display:inline-flex;align-items:center}
+.tools2 details.filters{padding:0;border:0;background:none;box-shadow:none;margin:0}
+.tools2 details.filters>summary{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-size:15px;list-style:none}
+.tools2 details.filters>summary::-webkit-details-marker{display:none}.tools2 details.filters>summary::after{content:' ▾';white-space:pre}
+.tools2 details.filters[open]{flex-basis:100%;order:5;border:1px solid var(--line);background:var(--card);padding:0 14px 14px}
+.tools2 details.filters[open]>summary{border:0;padding:0;background:none}.tools2 details.filters[open]>summary::after{content:' ▴'}
+.fcount{margin:0 0 14px}
+
+.smpbar{flex-wrap:nowrap;padding:8px 8px 8px 14px}.smpbar span{flex:1}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
@@ -354,7 +388,7 @@ details.thgrp{border-top:1px solid var(--line)}details.thgrp:last-child{border-b
  <div class="srow">
   <label class="sr" for="q">Search your books</label>
   <input id="q" type="search" placeholder="Search books, tags, condition, friends…" autocomplete="off">
-  <button class="pri" id="add">+ Add book</button>
+  <button class="pri" id="add" aria-label="Add a book">+ Add</button>
   <button class="sun" id="scan" data-act="scan">Scan barcode</button>
  </div>
  <div class="note" id="saveNote" style="margin-top:10px">Opening your shelf…</div>
