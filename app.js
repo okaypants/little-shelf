@@ -70,7 +70,7 @@ function removeBooks(ids,quiet){const gone=ids.map(id=>books.get(id)).filter(Boo
  if(!quiet)toastUndo(gone.length===1?`Removed ${gone[0].title}`:`Removed ${gone.length} books`,()=>{gone.forEach(b=>{books.set(b.id,b);store(b,'book')});ls.forEach(l=>putList(l));render();toast('Back on your shelf')})}
 function quickSheet(id){const b=books.get(id);if(!b)return;const q=[['read','Mark as read'],['reading','Reading now'],['tbr','To read']].filter(([k])=>k!==b.status);
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px;line-height:1.15">${esc(b.title)}${b.author?`<span class="au" style="display:block;font-size:15px;font-weight:400">${esc(b.author)}</span>`:''}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
- <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-qedit="${esc(id)}">Edit details</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qsel="${esc(id)}">Select several…</button><button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button></div>`;
+ <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-qedit="${esc(id)}">Edit details</button><button data-chcover="${esc(id)}">Change cover</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qsel="${esc(id)}">Select several…</button><button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button></div>`;
  const d=$('#dlg');if(!d.open)d.showModal()}
 function render(){
  const view=['lent','playlists','calendar','review'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
@@ -167,7 +167,7 @@ function viewBook(id){
  const nextSt=b.status==='reading'?['read','Mark as read']:b.status==='read'?null:['reading','Start reading'];
  $('#dlg').innerHTML=`<div class="dh"><span class="mono" style="font-size:11px;text-transform:uppercase;color:var(--mute)">${esc(stName(b.status))}${b.rating?' · '+stars(b.rating):''}</span><span style="display:flex;gap:8px"><button type="button" data-edit="${esc(b.id)}">Edit</button><button type="button" data-act="close" aria-label="Close">✕</button></span></div>
  <div class="db bp">
-  <div class="bphead">${cov(b,'bpc')}<div class="bpt"><h2>${esc(b.title)}</h2>${auOf(b)?`<p class="au" style="font-size:16px;margin:4px 0 0">${esc(auOf(b))}</p>`:''}<p class="mono" style="font-size:11px;color:var(--mute);margin:10px 0 0;text-transform:uppercase">${[b.year,b.pages&&b.pages+' pages',b.series].filter(Boolean).map(esc).join(' · ')}</p></div></div>
+  <div class="bphead"><button type="button" class="bpcbtn" data-chcover="${esc(b.id)}" aria-label="Change cover">${cov(b,'bpc')}<span class="chc">Change cover</span></button><div class="bpt"><h2>${esc(b.title)}</h2>${auOf(b)?`<p class="au" style="font-size:16px;margin:4px 0 0">${esc(auOf(b))}</p>`:''}<p class="mono" style="font-size:11px;color:var(--mute);margin:10px 0 0;text-transform:uppercase">${[b.year,b.pages&&b.pages+' pages',b.series].filter(Boolean).map(esc).join(' · ')}</p></div></div>
   ${m.length?`<div class="stks">${m.map(t=>`<i class="stk3${t==='♥'?' heart':''}">${esc(t)}</i>`).join('')}</div>`:''}
   ${b.loan?`<div class="loan"><span>With <b>${esc(b.loan.to)}</b> since ${fd(b.loan.since)}</span><button class="pri" data-ret="${esc(b.id)}">Returned</button></div>`:''}
   <div class="btns">${nextSt?`<button class="pri" data-qst="${nextSt[0]}" data-id="${esc(b.id)}">${nextSt[1]}</button>`:''}<button data-edit="${esc(b.id)}">Add a note or sticker</button></div>
@@ -610,7 +610,7 @@ async function coverOptions(q){
 let coverCb=null;
 async function pickCover(q,cb){
  coverCb=cb;const d=$('#cdlg');
- d.innerHTML=`<div class="dh"><h2 style="font-size:24px">Pick a cover</h2><button type="button" data-act="coverskip">Skip</button></div><div class="db"><div class="loan" style="background:var(--card)"><span>${q.title?`<b>${esc(q.title)}</b>${q.author?' · '+esc(q.author):''}`:'No details found online, so you can fill them in by hand.'}${q.isbn?`<br><span class="hint">ISBN ${esc(q.isbn)}</span>`:''}</span></div><p class="hint" id="cmsg" style="margin:0">Finding covers from online editions…</p><div class="cgrid" id="cgrid"></div><label class="btn sun" style="justify-self:start">Snap my own copy<input type="file" id="coverFile" accept="image/*" class="sr"></label></div>`;
+ d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${q.chg?'Change cover':'Pick a cover'}</h2><button type="button" data-act="coverskip">${q.chg?'Cancel':'Skip'}</button></div><div class="db"><div class="loan" style="background:var(--card)"><span>${q.title?`<b>${esc(q.title)}</b>${q.author?' · '+esc(q.author):''}`:'No details found online, so you can fill them in by hand.'}${q.isbn?`<br><span class="hint">ISBN ${esc(q.isbn)}</span>`:''}</span></div><p class="hint" id="cmsg" style="margin:0">Finding covers from online editions…</p><div class="cgrid" id="cgrid"></div><div class="btns"><label class="btn sun" style="justify-self:start">${q.chg?'Take or choose a photo':'Snap my own copy'}<input type="file" id="coverFile" accept="image/*" class="sr"></label>${q.chg?'<button type="button" class="plain" data-act="coverplain">Use a plain cover</button>':''}</div></div>`;
  if(!d.open)d.showModal();
  const opts=await coverOptions(q).catch(()=>[]);
  if(!d.open||coverCb!==cb)return;
@@ -656,6 +656,7 @@ document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [da
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
+ if(d.chcover){const id=d.chcover,b=books.get(id);if(!b)return;if(t.closest('.qsheet'))$('#dlg').close();pickCover({title:b.title,author:b.author,isbn:b.isbn,chg:true},u=>{const x=books.get(id);if(u===undefined||!x)return;if(u===null){delete x.img;delete x.coverUrl}else if(u.startsWith('data:')){x.img=u;delete x.coverUrl}else{x.coverUrl=u;delete x.img}putBook(x);render();if($('#dlg').open)viewBook(id);toast('Cover updated')});return}
  if(d.qopen){$('#dlg').close();viewBook(d.qopen);return}
  if(d.qedit){$('#dlg').close();openBook(d.qedit);return}
  if(d.qset){const[id,k]=d.qset.split('|'),b=books.get(id);b.status=k;if(k==='read'&&!b.finished){const n=new Date();b.finished=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())}putBook(b);$('#dlg').close();render();toast('Saved ✓');return}
@@ -715,7 +716,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'findcover':{const f=$('#bf'),q={isbn:isbnNorm(f.isbn.value),title:f.title.value.trim(),author:f.author.value.trim()};if(!q.title&&!q.isbn){toast('Add a title first');break}pickCover(q,u=>{if(u===undefined)return;pend=u;$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false});break}
  case'scanclose':stopScan();$('#sdlg').close();break;
  case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}stopScan();$('#sdlg').close();handleIsbn(v);break}
- case'coverskip':$('#cdlg').close();coverCb&&coverCb(undefined);break;
+ case'coverplain':$('#cdlg').close();coverCb&&coverCb(null);break;
+  case'coverskip':$('#cdlg').close();coverCb&&coverCb(undefined);break;
  case'ownedopen':$('#sdlg').close();openBook(t.dataset.id);break;
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
