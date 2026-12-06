@@ -405,6 +405,35 @@ details.cother{grid-column:1/-1;border-top:1px solid #c9ced3;padding-top:10px}de
 details.cother .cgrid{margin-top:10px}
 
 .ctop{display:grid;gap:10px}
+
+/* cosy calendar */
+.calx{display:grid;gap:26px}
+.mnav{display:flex;align-items:center;gap:6px}.mnav .mono{font-size:13px;text-transform:uppercase;letter-spacing:.1em;min-width:150px;text-align:center}
+.mnav button.plain{font-size:26px;min-height:44px;min-width:44px;padding:0;text-decoration:none}.mnav .tday{font-size:14px!important;margin-left:auto;text-decoration:underline!important;min-width:0!important}
+.calhero{display:grid;gap:12px}
+.calhero .mood{justify-self:start;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;background:var(--acc2);color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:6px 9px;transform:rotate(-2deg)}
+.calhero h2{font-size:38px;line-height:1.02;letter-spacing:-.02em;margin:4px 0 0}
+h3.sub{margin:10px 0 0;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.stack3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:6px 4px 0}
+.stack3 .pick{display:grid;gap:6px;align-content:start}.stack3 .p0 .cv2{transform:rotate(-2.5deg)}.stack3 .p1 .cv2{transform:rotate(1.5deg)}.stack3 .p2 .cv2{transform:rotate(-1deg)}
+.stack3 .cv2{box-shadow:3px 3px 0 var(--ink)!important}
+.stack3 .gcell b{font-size:13px;line-height:1.2}.stack3 .wave{justify-content:flex-start;padding:0;min-height:30px;font-size:13px;color:var(--mute)}
+.lastyr{margin:0;padding:12px 14px;background:var(--card);border:1px dashed var(--mute);font-size:15px}.lastyr button.plain{padding:0;min-height:0;font-size:15px;display:inline}
+.tlx{display:grid}
+button.tlr{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:8px;padding:14px 2px;border-bottom:1px solid #c9ced3}
+.tlr:first-child{border-top:1px solid #c9ced3}
+.tlt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.tlt b{font-size:16px;line-height:1.25}
+.dst{font:500 10px/1 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:var(--card);border:1px solid var(--ink);box-shadow:1.5px 1.5px 0 var(--ink);padding:4px 6px;transform:rotate(-2deg);white-space:nowrap}
+.ev .dst{background:var(--acc2)}
+.nowk{font:500 10px/1 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--acc-text)}
+.tlc{font-size:13px;color:var(--mute);margin-left:auto}
+.trk{position:relative;height:6px;background:#dde1e4}.trk .tbar{position:absolute;top:0;bottom:0;background:var(--acc)}.ev .trk .tbar{background:var(--acc2);outline:1px solid var(--ink)}
+.trk .tdy{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--acc);margin-left:-1px}
+.tlr:hover b{text-decoration:underline}.tlr:focus-visible{outline:2px solid var(--acc)}
+.nextr{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+button.ncard{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 150px;scroll-snap-align:start;display:grid;gap:10px;align-content:start;padding:14px 12px;border:1px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);min-height:110px}
+.ncard .dst{justify-self:start}.ncard b{font-size:15px;line-height:1.25}.ncard:focus-visible{outline:2px solid var(--acc)}
+.calfoot{display:grid;gap:8px;justify-items:start;border-top:1px solid var(--line);padding-top:18px}.calfoot .hint{margin:0}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">

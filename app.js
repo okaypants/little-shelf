@@ -395,23 +395,29 @@ function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFull
  ${t.from?`<div class="btns">${[...new Set(MONTHS.map((_,i)=>i).filter(i=>inMonth(t,i)))].slice(0,3).map(i=>`<button class="plain" data-usetheme="${esc(id)}|${i}" style="padding:0">Make it ${MONTHS[i]}’s theme</button>`).join('')}</div>`:`<div class="btns"><button class="plain" data-usetheme="${esc(id)}|${st.calM??new Date().getMonth()}" style="padding:0">Make it ${MONTHS[st.calM??new Date().getMonth()]}’s theme</button></div>`}
  </div>`;const d=$('#dlg');if(!d.open)d.showModal()}
 function finishedIn(y,m){return[...books.values()].filter(b=>b.status==='read'&&b.finished&&pd(b.finished).getFullYear()===y&&(m==null||pd(b.finished).getMonth()===m))}
+const MOODLINE=['Fresh pages for a fresh year.','Short days, long books, warm socks.','The light is coming back.','Something blooming, something new.','Windows open, evenings long.','Read outside if you can.','Slow, sunny, a little lazy.','Last of the summer pages.','Pencils sharpened, tea brewing.','Leaves turning, lamps on early.','Short books for short days.','Snow outside, a story inside.'];
 function calendarView(){
- const now=new Date(),m=st.calM??now.getMonth(),y=now.getFullYear(),t=themeFor(m),key=y+'-'+m;
+ const now=new Date(),cm=now.getMonth(),m=st.calM??cm,y=m>=cm?now.getFullYear():now.getFullYear()+1,t=themeFor(m),key=now.getFullYear()+'-'+m,dim=new Date(y,m+1,0).getDate();
  const waved=new Set((st.waved||{})[key]||[]);
  const pool=[...books.values()].filter(b=>(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t)&&!waved.has(b.id));
  const picks=pool.sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,3);
- const readY=finishedIn(y).length,last=finishedIn(y-1,m);
- const goalLine=st.goal?`${readY} of ${st.goal} this year. ${readY>=st.goal?'You did it, anything more is a bonus.':'A lovely pace, whatever it is.'}`:`${readY} read this year.`;
- return`<div style="display:grid;gap:26px">
- <div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Calendar</h2></div>
- <section class="calhero"><span class="mono">${MONTHS[m]}${t.event?' · reading event':''}</span><h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
- ${picks.length?`<div class="picks">${picks.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}" aria-label="Not this one">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing on your shelf fits this one yet. That's fine. Tag books with ${esc((t.tags||[]).slice(0,3).join(', '))||'a theme'} and they'll show up here.</p>`}
- <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Make this month yours</button></section>
- ${calLib(m,now)}
- ${last.length?`<section class="bsec"><h3>This time last year</h3><div class="chips">${last.map(b=>`<button class="chip" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join('')}</div></section>`:''}
- <section class="bsec"><h3>The year</h3><div class="months">${MONTHS.map((n,i)=>{const th=themeFor(i),c=finishedIn(y,i).length;return`<button class="mcard${i===m?' on':''}${i===now.getMonth()?' now':''}" data-calm="${i}"><span class="mono">${n.slice(0,3)}</span><b>${esc(th.name)}</b>${c?`<span class="mono">${c} read</span>`:''}</button>`}).join('')}</div></section>
- <section class="bsec"><h3>All themes</h3><p class="hint" style="margin:0 0 6px">Something for every week. Tap one to see what on your shelf fits.</p>${allThemes()}</section>
- <section class="bsec"><h3>Your year so far</h3><p style="margin:0">${goalLine}</p><div class="btns"><button data-go="review">See your year in books</button><button class="plain" data-act="goal">${st.goal?'Change goal':'Set a goal (optional)'}</button></div></section>
+ const last=finishedIn(now.getFullYear()-(m>cm?0:1),m).filter(b=>m!==cm||pd(b.finished).getFullYear()<now.getFullYear());
+ // themes touching this month, as day spans
+ const span=t=>{let s0=0,e0=0;for(let d=1;d<=dim;d++){if(inWin(t,new Date(y,m,d))){if(!s0)s0=d;e0=d}}return s0?[s0,e0]:null};
+ const rows=LIB.filter(x=>x.kind!=='anytime'&&x.name!==t.name).map(x=>[x,span(x)]).filter(r=>r[1]).sort((p,q)=>p[1][0]-q[1][0]||(q[1][1]-q[1][0])-(p[1][1]-p[1][0]));
+ const today=m===cm?now.getDate():0;
+ const dl=([s0,e0])=>s0===1&&e0===dim?'All month':s0===e0?SM[m]+' '+s0:SM[m]+' '+s0+'–'+e0;
+ const row=([x,sp])=>{const n=shelfFits(x,1).length,on=today&&today>=sp[0]&&today<=sp[1];return`<button class="tlr${x.event?' ev':''}" data-theme="${esc(x.id)}"><span class="tlt"><i class="dst">${dl(sp)}</i><b>${esc(x.name)}</b>${on?'<span class="nowk">on now</span>':''}${n?`<span class="tlc">${n} on your shelf</span>`:''}</span><span class="trk"><span class="tbar" style="left:${(sp[0]-1)/dim*100}%;width:${(sp[1]-sp[0]+1)/dim*100}%"></span>${today?`<span class="tdy" style="left:${(today-.5)/dim*100}%"></span>`:''}</span></button>`};
+ const nm=(m+1)%12,next=LIB.filter(x=>x.kind!=='anytime'&&inMonth(x,nm)&&!inMonth(x,m)).slice(0,6);
+ return`<div class="calx">
+ <div class="mnav"><button class="plain" data-calm="${(m+11)%12}" aria-label="Previous month">‹</button><span class="mono">${MONTHS[m]} ${y}</span><button class="plain" data-calm="${nm}" aria-label="Next month">›</button>${m!==cm?`<button class="plain tday" data-calm="${cm}">Back to now</button>`:''}</div>
+ <section class="calhero"><span class="mood">${esc(MOODLINE[m])}</span><h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
+ ${picks.length?`<h3 class="mono sub">Your little stack</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing on your shelf fits this one yet. Tag a book with ${esc((t.tags||[]).slice(0,2).join(' or '))||'a matching tag'} and it'll turn up here.</p>`}
+ <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Change this month's theme</button></section>
+ ${last.length?`<p class="lastyr">Last ${MONTHS[m]} you read ${last.slice(0,3).map(b=>`<button class="plain" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}${last.length>3?' and more':''}.</p>`:''}
+ ${rows.length?`<section class="bsec"><h3>Also in ${MONTHS[m]}</h3><div class="tlx">${rows.map(row).join('')}</div></section>`:''}
+ ${next.length?`<section class="bsec"><h3>Coming in ${MONTHS[nm]}</h3><div class="nextr">${next.map(x=>`<button class="ncard${x.event?' ev':''}" data-theme="${esc(x.id)}"><i class="dst">${esc(whenOf(x).replace('All of ','All '))}</i><b>${esc(x.name)}</b></button>`).join('')}</div></section>`:''}
+ <div class="calfoot"><button data-act="allthemes">Browse all ${LIB.length} themes</button><p class="hint">Nothing here keeps score. Dip in whenever you like.</p></div>
  </div>`}
 function calLib(m,now){
  if(m===now.getMonth()){const hn=themeFor(m).name,act=LIB.filter(t=>inWin(t,now)&&t.name!==hn).sort((a,b)=>KORD[a.kind]-KORD[b.kind]);
@@ -432,7 +438,8 @@ function reviewView(){
  const y=st.revY||years[0]||new Date().getFullYear();
  const rd=finishedIn(y).sort((a,b)=>String(a.finished).localeCompare(String(b.finished)));
  const head=`<div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Your year</h2>${years.length>1?`<span class="seg">${years.map(v=>`<button data-revy="${v}" aria-pressed="${v===y}">${v}</button>`).join('')}</span>`:''}</div>`;
- if(!rd.length)return`<div style="display:grid;gap:22px">${head}<div class="box empty"><h2>Your ${y} in books</h2><p>Mark books as read (with a finished date) and your year fills in here, all on its own.</p></div></div>`;
+ const readY=finishedIn(new Date().getFullYear()).length,goalBit=`<p class="hint" style="margin:0">${st.goal?`${readY} of ${st.goal} this year. ${readY>=st.goal?'You did it. Anything more is a bonus.':'A lovely pace, whatever it is.'}`:''} <button class="plain" data-act="goal" style="padding:0;min-height:0">${st.goal?'Change goal':'Set a quiet goal (optional)'}</button></p>`;
+ if(!rd.length)return`<div style="display:grid;gap:22px">${head}${goalBit}<div class="box empty"><h2>Your ${y} in books</h2><p>Mark books as read (with a finished date) and your year fills in here, all on its own.</p></div></div>`;
  const pages=rd.reduce((s,b)=>s+(+b.pages||0),0),withP=rd.filter(b=>+b.pages>0).sort((a,b)=>a.pages-b.pages);
  const count=(f)=>{const c={};rd.forEach(b=>f(b).forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])};
  const moods=count(b=>(b.tags||{}).mood||[]),places=count(b=>(b.tags||{}).setting||[]),themes=count(b=>(b.tags||{}).theme||[]);
@@ -443,7 +450,7 @@ function reviewView(){
  let chain='';const tagOf=b=>Object.values(b.tags||{}).flat();
  outer:for(const a of rd)for(const b of rd){if(a===b)continue;const s1=tagOf(a).find(t=>tagOf(b).includes(t));if(!s1)continue;for(const c of rd){if(c===a||c===b)continue;const s2=tagOf(b).find(t=>t!==s1&&tagOf(c).includes(t)&&!tagOf(a).includes(t));if(s2){chain=`<div class="chain"><button class="chip" data-open="${esc(a.id)}">${esc(a.title)}</button><span class="mono">${esc(s1)}</span><button class="chip" data-open="${esc(b.id)}">${esc(b.title)}</button><span class="mono">${esc(s2)}</span><button class="chip" data-open="${esc(c.id)}">${esc(c.title)}</button></div>`;break outer}}}
  const sup=[['Favourite',fav],['Shortest',withP[0]],['Longest',withP.length>1?withP[withP.length-1]:null]].filter(x=>x[1]);
- return`<div style="display:grid;gap:26px">${head}
+ return`<div style="display:grid;gap:26px">${head}${goalBit}
  <section class="revhero"><span class="mono">Your year in books</span><h2>${y}</h2><p class="big">${rd.length} book${rd.length===1?'':'s'}${pages?` · ${pages.toLocaleString()} pages`:''}</p></section>
  <section class="bsec"><h3>Your shelf of the year</h3><div class="ybook">${rd.map(b=>`<button class="yb" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b)}</button>`).join('')}</div></section>
  ${moods.length?`<section class="bsec"><h3>Mood weather</h3><div class="mstrip">${mstrip.map(x=>`<span class="ms" title="${x.n}${x.mood?': '+esc(x.mood):''}" style="background:${x.mood?MOODC[hsh(x.mood)%MOODC.length]:'transparent'}"><i>${x.n[0]}</i></span>`).join('')}</div><p class="hint" style="margin:0">Mostly ${moods.slice(0,3).map(m=>esc(m[0])).join(', ')}.</p></section>`:''}
@@ -706,6 +713,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'share':shareDialog();break;
  case'yearcard':yearCard(+t.dataset.y);break;
  case'samples':samples();break;
+  case'allthemes':$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">All themes</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db"><p class="hint" style="margin:0 0 6px">Tap one to see what on your shelf fits.</p>${allThemes()}</div>`;if(!$('#dlg').open)$('#dlg').showModal();break;
   case'undo':{const f=undoFn;undoFn=null;$('#toast').hidden=true;$('#toast').classList.remove('undo');f&&f();break}
   case'select':st.sel=st.sel?null:new Set();render();break;
   case'selall':$('#main').querySelectorAll('section[aria-label=Books] [data-open]').forEach(el=>st.sel.add(el.dataset.open));render();break;
