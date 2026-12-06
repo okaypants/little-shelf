@@ -36,6 +36,17 @@ const W = {
   boughtAtPh: "Shop, place or person",
   condNotesPh: "",
 
+  secLabel: "Section",
+  genreLabel: "Genre",
+  formLabel: "Form",
+  notSet: "Not set",
+  genrePh: "Pick below or type your own",
+  lccLabel: "Library of Congress number",
+  sortSection: "By section",
+  sortLibrary: "Library order",
+  heartOn: "♥ Heart it",
+  heartOff: "Remove heart",
+
   // ---- Removing a book ----
   leaveHint: "It stays in your history and ranking.",
   leaveNote: "To whom, or where (optional)",
@@ -183,4 +194,25 @@ const THEME_WORDS = {
   "translated": ["In translation", ""],
   "rainy": ["Rainy day", ""],
   "teach": ["Teach this", ""],
+};
+
+// ---- Sections, genres and forms (bookshop style) ----
+// Sections show in this order. Genres are suggestions; you can always type your own.
+const CATEGORIES = {
+  Fiction: {
+    genres: ['Literary', 'Classics', 'Historical', 'Crime and mystery', 'Thriller', 'Science fiction', 'Fantasy', 'Horror', 'Romance', 'Humour', 'Young adult', 'Children’s'],
+    forms: ['Novel', 'Novella', 'Short stories', 'Graphic novel'],
+  },
+  Nonfiction: {
+    genres: ['Memoir', 'Biography', 'History', 'Essays', 'Politics and society', 'Philosophy', 'Religion', 'Nature', 'Science', 'Art', 'Music and film', 'Food', 'Travel', 'Writing and language', 'Education'],
+    forms: ['Essays', 'Letters and diaries', 'Graphic', 'Anthology'],
+  },
+  Poetry: {
+    genres: ['Collection', 'Selected or collected', 'Anthology', 'Long poem'],
+    forms: [],
+  },
+  Drama: {
+    genres: ['Play', 'Screenplay'],
+    forms: [],
+  },
 };

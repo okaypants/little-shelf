@@ -503,6 +503,20 @@ button.moodadd{all:unset;cursor:pointer;justify-self:start;font:500 11px/1 'IBM 
 .ld{display:grid;gap:6px}.ldl{font-size:14px;font-weight:500}
 .ldrow{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
 .ldrow select,.ldrow input{min-width:0;width:100%}.ldt{font-size:13px;color:var(--mute);padding:0 2px;min-height:40px}
+.secpick{display:flex;flex-wrap:wrap;border:1px solid var(--ink);width:max-content;max-width:100%}
+.secpick label{display:block;cursor:pointer}.secpick input{position:absolute;opacity:0;width:1px;height:1px}
+.secpick span{display:block;padding:9px 12px;font:500 12px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em}
+.secpick label+label span{border-left:1px solid var(--ink)}.secpick input:checked+span{background:var(--ink);color:var(--bg)}
+.secpick input:focus-visible+span{outline:2px solid var(--acc);outline-offset:-3px}
+p.secln{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-text,var(--acc));margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.callno{color:var(--ink);border:1px solid var(--ink);padding:2px 5px;letter-spacing:.04em}
+button.heartbtn{width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
+button.heartbtn svg{width:26px;height:26px;filter:grayscale(1) opacity(.45)}
+button.heartbtn[aria-pressed=true] svg{filter:none;transform:rotate(-8deg)}
+fieldset{min-width:0}
+.secpick{width:auto!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));border:0!important;gap:0;outline:1px solid var(--ink);outline-offset:-1px}
+.secpick span{text-align:center;border:1px solid var(--ink)!important;margin:0 -1px -1px 0;padding:9px 6px!important}
+.fg .ld{grid-column:1/-1}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
