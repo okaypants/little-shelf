@@ -591,11 +591,14 @@ function daysUntil(t,now){const s=new Date(now.getFullYear(),t.from[0],t.from[1]
 const KORD={day:0,week:1,leadup:2,month:3,season:4,anytime:5};
 function shelfFits(t,only){return[...books.values()].filter(b=>!b.gone&&(!only||b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t))}
 function thRow(t,extra){const n=shelfFits(t,1).length;return`<button class="thm" data-theme="${esc(t.id)}"><span class="mono">${esc(t.kind==='anytime'?'Any time':whenOf(t))}${t.event?' · event':''}${extra?' · '+esc(extra):''}</span><b>${esc(t.name)}</b>${n?`<span class="mono n">${n} on your shelf</span>`:''}</button>`}
+function pickLine(t){const or=a=>a.length>1?a.slice(0,-1).join(', ')+' '+W.pickOr+' '+a[a.length-1]:a[0]||'';const parts=[];
+ if((t.tags||[]).length)parts.push(W.pickTagged+' '+or(t.tags.slice(0,6)));if((t.stickers||[]).length)parts.push(W.pickSticker+' '+or(t.stickers));if(t.minPages)parts.push(W.pickPages.replace('#',t.minPages));
+ return parts.length?`<p class="hint pickln">${W.pickIntro} ${parts.join(' '+W.pickOr+' ')}.</p>`:''}
 function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFullYear(),key=y+'-'+id,waved=new Set((st.waved||{})[key]||[]);
  const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
  const hint=[...(t.tags||[]).slice(0,4),...(t.stickers||[]).map(s=>s+' sticker')];
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${esc(t.name)}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:16px">
- <span class="mono acc">${esc(KLAB[t.kind])} · ${esc(whenOf(t))}${t.event?' · reading event':''}</span><p style="margin:0">${esc(t.blurb)}</p>
+ <span class="mono acc">${esc(KLAB[t.kind])} · ${esc(whenOf(t))}${t.event?' · reading event':''}</span>${t.blurb?`<p style="margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}
  ${pool.length?`<div class="picks">${pool.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-thwave="${esc(id)}|${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing waiting on your shelf fits yet.${hint.length?' Books with '+esc(hint.join(', '))+' show up here.':''}</p>`}
  ${done.length?`<p class="hint" style="margin:0">Already read ${done.length} that fit${done.length===1?'s':''}: ${done.slice(0,4).map(b=>esc(b.title)).join(', ')}${done.length>4?'…':''}</p>`:''}
  ${t.from?`<div class="btns">${[...new Set(MONTHS.map((_,i)=>i).filter(i=>inMonth(t,i)))].slice(0,3).map(i=>`<button class="plain" data-usetheme="${esc(id)}|${i}" style="padding:0">Make it ${MONTHS[i]}’s theme</button>`).join('')}</div>`:`<div class="btns"><button class="plain" data-usetheme="${esc(id)}|${st.calM??new Date().getMonth()}" style="padding:0">Make it ${MONTHS[st.calM??new Date().getMonth()]}’s theme</button></div>`}
@@ -618,8 +621,8 @@ function calendarView(){
  return`<div class="calx">
  ${yirOpen()?`<button class="calentry yir" data-act="yirgo"><span class="mono">${W.yirCardKicker}</span><b>Your ${now.getFullYear()-1} in books</b><span class="au">${W.yirCardSub}</span></button>`:''}
  <div class="mnav"><button class="plain" data-calm="${(m+11)%12}" aria-label="Previous month">‹</button><span class="mono">${MONTHS[m]} ${y}</span><button class="plain" data-calm="${nm}" aria-label="Next month">›</button>${m!==cm?`<button class="plain tday" data-calm="${cm}">Back to now</button>`:''}</div>
- <section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
- ${picks.length?`<h3 class="mono sub">${W.stackTitle}</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">${W.stackNone} ${esc((t.tags||[]).slice(0,2).join(', '))}</p>`}
+ <section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${esc(t.name)}</h2>${t.blurb?`<p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}
+ ${picks.length?`<h3 class="mono sub">${W.stackTitle}</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">${W.stackNone}</p>`}
  <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Change this month's theme</button></section>
  ${last.length?`<p class="lastyr">Last ${MONTHS[m]} you read ${last.slice(0,3).map(b=>`<button class="plain" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}${last.length>3?' and more':''}.</p>`:''}
  ${rows.length?`<section class="bsec"><h3>Also in ${MONTHS[m]}</h3><div class="tlx">${rows.map(row).join('')}</div></section>`:''}

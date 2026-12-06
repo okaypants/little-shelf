@@ -124,7 +124,12 @@ const W = {
 
   // ---- Calendar ----
   stackTitle: "From your shelf",
-  stackNone: "Nothing on your shelf matches yet. Tags for this theme:",
+  stackNone: "Nothing on your shelf matches yet.",
+  pickIntro: "Picks books",
+  pickTagged: "tagged",
+  pickSticker: "with the sticker",
+  pickPages: "over # pages",
+  pickOr: "or",
   themeTagsHint: "Books with any of these tags show up here.",
   calTagline: "Monthly themes and your year in books",
   calFoot: "",
