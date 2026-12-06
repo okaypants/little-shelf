@@ -27,8 +27,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'covers',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look=s.look;if(s.sort)st.sort=s.sort;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,lastBackup}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look=s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 let dbp=null;
@@ -87,7 +87,7 @@ function nook(all){
  return`<div class="nook"><div class="tile" style="background:var(--lilac)"><h3>Reading now</h3>${rd.length?rd.map(b=>`<div class="now">${cardHTML(b).replace(/<span class="meta">[\s\S]*<\/span><\/button>$/,'</button>')}<div><div class="f" style="font-size:22px">${esc(b.title)}</div><div class="hint">${esc(b.author)}</div></div></div>`).join(''):'<p class="hint" style="margin:0">Nothing on the go. Set a book to Reading and it shows up here.</p>'}</div>
  <div class="tile" style="background:var(--peach)"><h3>Lent out · ${out.length}</h3>${out.slice(0,4).map(b=>`<div class="tl"><span><b>${esc(b.title)}</b> · ${esc(b.loan.to)}</span><span style="white-space:nowrap">${daysSince(b.loan.since)}d</span></div>`).join('')||'<p class="hint" style="margin:0">Everything is home.</p>'}<a href="#lent">See all</a></div>
  <div class="tile" style="background:var(--mint)"><h3>Playlists</h3>${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="plain" style="justify-content:flex-start;text-decoration:none;padding:0" data-list-go="${esc(l.id)}"><span class="stack">${bs.slice(0,5).map(b=>mini(b)).join('')}</span><b>${esc(l.name)}</b></button>`}).join('')||'<p class="hint" style="margin:0">Make little stacks like winter novellas.</p>'}<a href="#playlists">All playlists</a></div></div>`}
-function cardHTML(b){return`<button class="bk" data-open="${esc(b.id)}" aria-label="${esc(b.title)}${b.author?' by '+esc(b.author):''}">${b.loan?`<span class="sticker">with ${esc(b.loan.to)}</span>`:''}${img(b)?`<span class="cv pic"><img src="${img(b)}" alt=""></span>`:`<span class="cv" style="background:${col(b)}"><span class="f t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span></span>`}<span class="meta"><span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span>${stars(b.rating)}</span></button>`}
+function cardHTML(b){return`<button class="bk" data-open="${esc(b.id)}" aria-label="${esc(b.title)}${b.author?' by '+esc(b.author):''}">${b.loan?`<span class="sticker">with ${esc(b.loan.to)}</span>`:''}${img(b)?`<span class="cv pic"><img src="${img(b)}" alt=""></span><span class="ptitle">${esc(b.title)}</span>`:`<span class="cv" style="background:${col(b)}"><span class="f t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span></span>`}<span class="meta"><span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span>${stars(b.rating)}</span></button>`}
 function rowHTML(b){const tg=[...Object.values(b.tags||{}).flat(),b.grade,b.binding].filter(Boolean);return`<button class="row" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="tg">${esc(tg.join(' · '))}</span><span style="display:flex;gap:6px;align-items:center">${b.loan?`<span class="pill" style="background:var(--peach)">with ${esc(b.loan.to)}</span>`:''}<span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span></span></button>`}
 
 function lentView(){
@@ -199,6 +199,17 @@ function samples(){
  putList({id:mkid('l'),name:'Comfort rereads',note:'',books:['Piranesi','Foster','A Christmas Carol'].map(n=>ids[n]),added:t-1});
  render();toast('Sample books added')}
 
+function pixelate(){
+ if(!st.px)return;
+ document.querySelectorAll('.pic img:not([data-px]),.cpick img:not([data-px])').forEach(im=>{im.dataset.px='1';
+  const go=()=>{if(!im.isConnected||!im.naturalWidth)return;const W=st.px,H=Math.round(W*1.5),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+   try{const d=x.getImageData(0,0,W,H),q=d.data,k=W<=24?64:36;for(let i=0;i<q.length;i+=4){q[i]=Math.round(q[i]/k)*k;q[i+1]=Math.round(q[i+1]/k)*k;q[i+2]=Math.round(q[i+2]/k)*k}x.putImageData(d,0,0)}catch(e){}
+   c.className='pxc';c.setAttribute('aria-hidden','true');im.style.display='none';im.after(c)};
+  im.complete?go():im.addEventListener('load',go,{once:true})})}
+new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
+function setPx(n){st.px=n;prefs();document.querySelectorAll('canvas.pxc').forEach(c=>c.remove());document.querySelectorAll('img[data-px]').forEach(i=>{delete i.dataset.px;i.style.display=''});pixelate();renderPxPick()}
+function renderPxPick(){const e=$('#pxPick');if(e)e.innerHTML=[[0,'Photo'],[48,'Fine'],[32,'Medium'],[24,'Chunky']].map(([n,l])=>`<button data-px-set="${n}" aria-pressed="${st.px===n}">${l}</button>`).join('')}
+renderPxPick();
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
@@ -278,6 +289,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
+ if(d.pxSet!==undefined){setPx(+d.pxSet);toast(+d.pxSet?'Pixel covers on':'Photo covers');return}
  if(d.open){openBook(d.open);return}
  if(d.f){st.f.has(d.f)?st.f.delete(d.f):st.f.add(d.f);render();return}
  if(d.st){st.status=st.status===d.st?'':d.st;render();return}
