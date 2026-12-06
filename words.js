@@ -73,6 +73,39 @@ const W = {
   quoteGone: "Quote deleted",
   languages: ["German", "French", "Japanese", "Chinese", "Sanskrit", "Pali", "Ancient Greek", "Latin", "Russian", "Spanish", "Italian", "Korean", "Arabic", "Hebrew", "Portuguese", "Polish"],
 
+  tagsHint: "Tap to pick. Tags you add join your list.",
+  tagsSuggest: "Suggest tags",
+  tagsLooking: "Looking…",
+  tagsFound: "Added # suggested tags. Tap any to remove.",
+  tagsNone: "No suggestions found",
+  tagsMore: "More",
+  tagNewPh: "New tag",
+  tagAdd: "Add",
+  tagDidYouMean: "Did you mean",
+  tagAddNew: "Add",
+  tagAddNewTail: "to your tags?",
+  tagPlaces: "Places found:",
+
+  tmTitle: "Your tags",
+  tmHint: "Tap a tag to rename or remove it. Renaming to a tag you already have merges them.",
+  tmUnused: "Not on any book",
+  tmLooksLike: "looks like",
+  tmMerge: "Merge",
+  tmOnBooks: "On # books",
+  tmRename: "Name",
+  tmRenameHint: "Changes it on every book.",
+  tmSave: "Save",
+  tmRemove: "Remove from your list",
+  tmRemoveUsed: "Remove from your list and # books",
+  tmRemoved: "Removed #",
+
+  discardAsk: "Close without saving your changes?",
+  discardKeep: "Keep editing",
+  discardYes: "Discard",
+  draftFound: "Unsaved book: #",
+  draftRestore: "Restore",
+  draftUntitled: "untitled",
+
   // ---- Removing a book ----
   leaveHint: "It stays in your history and ranking.",
   leaveNote: "To whom, or where (optional)",
@@ -241,4 +274,24 @@ const CATEGORIES = {
     genres: ['Play', 'Screenplay'],
     forms: [],
   },
+};
+
+// ---- Your tag list ----
+// The starting list of tags to pick from. Tags you add in the app are kept on your phone
+// and join these. Edit freely: a tag here shows up as a choice even if no book uses it yet.
+const TAGS = {
+  theme: ['ambition', 'art', 'belonging', 'betrayal', 'childhood', 'class', 'coming of age', 'colonialism', 'consciousness', 'death', 'desire', 'ethics', 'faith', 'family', 'freedom', 'friendship', 'gender', 'grief', 'home', 'identity', 'justice', 'labor', 'language', 'loneliness', 'love', 'madness', 'memory', 'migration', 'money', 'nature', 'politics', 'power', 'queerness', 'race', 'redemption', 'solitude', 'time', 'violence', 'war', 'work'],
+  setting: ['city', 'small town', 'countryside', 'island', 'seaside', 'farm', 'school', 'university', 'big house', 'ancient world', 'medieval', '19th century', '20th century', 'wartime', 'the future'],
+  mood: ['bleak', 'challenging', 'cozy', 'dark', 'dreamy', 'eerie', 'funny', 'hopeful', 'intense', 'lyrical', 'meditative', 'melancholy', 'odd', 'playful', 'quiet', 'romantic', 'slow', 'tender', 'unsettling', 'wintry'],
+  other: ['book club', 'teach this', 'gift idea', 'recommended to me'],
+};
+
+// Words that mean the same tag. Left side is folded into the right side.
+const TAG_ALIASES = {
+  'cosy': 'cozy', 'humour': 'funny', 'humor': 'funny', 'comic': 'funny', 'labour': 'labor', 'fall': 'autumn',
+  'coming-of-age': 'coming of age', 'lgbtq': 'queerness', 'lgbt': 'queerness', 'queer': 'queerness',
+  'religion': 'faith', 'spirituality': 'faith', 'mourning': 'grief', 'loss': 'grief', 'immigration': 'migration',
+  'emigration': 'migration', 'exile': 'migration', 'creepy': 'eerie', 'spooky': 'eerie', 'sad': 'melancholy',
+  'meditation': 'meditative', 'contemplative': 'meditative', 'difficult': 'challenging', 'dense': 'challenging',
+  'whimsical': 'playful', 'heartwarming': 'tender', 'gentle': 'tender', 'disturbing': 'unsettling',
 };

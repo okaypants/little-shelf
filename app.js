@@ -50,8 +50,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort==='rating'?'added':s.sort==='library'?'lc':s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.moods=s.moods||{};st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet,moods:st.moods}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort==='rating'?'added':s.sort==='library'?'lc':s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.moods=s.moods||{};st.vocab=s.vocab||{};st.vhide=s.vhide||{};st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet,moods:st.moods,vocab:st.vocab,vhide:st.vhide}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
 function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -191,6 +191,68 @@ function listDetail(l){
  <div class="box" style="padding:16px;display:grid;gap:10px"><label>Add books<input id="lq" type="search" value="${esc(st.lq||'')}" placeholder="Search your shelf…" autocomplete="off"></label><div id="lres" class="rows">${cand.map(b=>`<div class="li" style="grid-template-columns:34px minmax(0,1fr) auto;border:0">${mini(b)}<span>${esc(b.title)} <span class="hint">· ${esc(b.author)}</span></span><button class="pri" data-addto="${esc(b.id)}">Add</button></div>`).join('')}</div></div>
  <div><button class="warn" data-act="dellist">${st.del===l.id?'Tap again to delete this list':'Delete list'}</button></div></div>`}
 
+
+// ---- one steady tag list: starting tags (words.js) + ones added on purpose, near-duplicates folded ----
+const sing=t=>t.length>4&&/[^s]s$/.test(t)?t.slice(0,-1):t;
+function vocabOf(g){const used={};books.forEach(b=>((b.tags||{})[g]||[]).forEach(t=>used[t]=(used[t]||0)+1));
+ const hide=new Set(st.vhide[g]||[]);const all=[...new Set([...(TAGS[g]||[]),...(st.vocab[g]||[]),...Object.keys(used)])].filter(t=>used[t]||!hide.has(t));
+ return all.map(t=>({t,n:used[t]||0}))}
+function foldTag(g,t){t=String(t||'').trim().toLowerCase().replace(/\s+/g,' ');if(!t)return'';if(TAG_ALIASES[t])t=TAG_ALIASES[t];
+ const v=vocabOf(g).map(x=>x.t);if(v.includes(t))return t;const st1=sing(t);const hit=v.find(x=>sing(x)===st1||x.replace(/[-\s]/g,'')===t.replace(/[-\s]/g,''));return hit||t}
+function nearTag(g,t){t=foldTag(g,t);const v=vocabOf(g).map(x=>x.t);if(v.includes(t))return t;
+ const d=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const q=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=q}}return m[b.length]};
+ return v.find(x=>x.length>3&&d(x,t)<=(t.length>7?2:1))||''}
+function tagPicker(g,n,cur,auto){const sel=new Set(cur),au=new Set(auto||[]);const v=vocabOf(g).sort((a,b)=>(sel.has(b.t)-sel.has(a.t))||(b.n-a.n)||a.t.localeCompare(b.t));
+ const chip=x=>`<button type="button" class="tchip${sel.has(x.t)?' on':''}${au.has(x.t)?' auto':''}" data-tpick="${g}" data-v="${esc(x.t)}" aria-pressed="${sel.has(x.t)}">${esc(x.t)}</button>`;
+ const top=v.slice(0,Math.max(14,sel.size)),more=v.slice(top.length);
+ return`<div class="tg" data-g="${g}"><span class="tgl">${n}</span><input type="hidden" name="t_${g}" value="${esc(cur.join(', '))}"><div class="tchips">${top.map(chip).join('')}${more.length?`<span class="tmore" hidden>${more.map(chip).join('')}</span><button type="button" class="plain tshow" data-tshow="${g}">${W.tagsMore} (${more.length})</button>`:''}</div>
+ <div class="tnew"><input data-tnew="${g}" placeholder="${W.tagNewPh}" autocomplete="off" enterkeyhint="done"><button type="button" class="plain" data-tadd="${g}">${W.tagAdd}</button></div><p class="hint tdym" hidden></p></div>`}
+function tagSet(g,list){const i=$(`#bf [name=t_${g}]`);if(i)i.value=list.join(', ');draftSave()}
+function tagGet(g){const i=$(`#bf [name=t_${g}]`);return i?tagsOf(i.value):[]}
+function tagAddTyped(g,confirmNew){const inp=$(`#bf [data-tnew="${g}"]`),hint=$(`#bf .tg[data-g="${g}"] .tdym`);if(!inp)return;const raw=inp.value.trim();if(!raw)return;
+ const f=foldTag(g,raw),known=vocabOf(g).some(x=>x.t===f),near=known?'':nearTag(g,raw);
+ if(known||confirmNew){if(!known){st.vocab[g]=[...new Set([...(st.vocab[g]||[]),f])];prefs()}const c=tagGet(g);if(!c.includes(f))tagSet(g,[...c,f]);inp.value='';hint.hidden=true;tagRedraw(g);return}
+ hint.hidden=false;hint.innerHTML=near?`${W.tagDidYouMean} <button type="button" class="plain" data-tuse="${g}" data-v="${esc(near)}">${esc(near)}</button> · <button type="button" class="plain" data-tconfirm="${g}">${W.tagAddNew} “${esc(f)}”</button>`:`<button type="button" class="plain" data-tconfirm="${g}">${W.tagAddNew} “${esc(f)}”</button> ${W.tagAddNewTail}`}
+function tagRedraw(g){const box=$(`#bf .tg[data-g="${g}"]`);if(!box)return;const n=box.querySelector('.tgl').textContent,auto=[...box.querySelectorAll('.tchip.auto')].map(x=>x.dataset.v),open=box.querySelector('.tmore')&&!box.querySelector('.tmore').hidden;
+ const tmp=document.createElement('div');tmp.innerHTML=tagPicker(g,n,tagGet(g),auto);const nb=tmp.firstElementChild;box.replaceWith(nb);if(open){const m=nb.querySelector('.tmore');if(m){m.hidden=false;nb.querySelector('.tshow').remove()}}}
+// online subjects -> tags from the list (never invents new ones; places are offered, not added)
+const SUBJ_MAP=[[/ghost|haunt|supernatural|gothic/,'mood','eerie'],[/horror|murder|crime|violence/,'mood','dark'],[/humor|humour|comic|satire|wit and/,'mood','funny'],[/love stories|romance|courtship/,'mood','romantic'],[/christmas|holiday/,'mood','cozy'],[/grief|death|bereave|mourning/,'mood','melancholy'],[/fairy tale|fantasy|magic|dream/,'mood','dreamy'],[/philosophy|metaphysics|epistemolog|dialectic|phenomenolog|critical theory/,'mood','challenging'],[/zen|buddhis|meditat|contemplat|mystic/,'mood','meditative'],[/winter|snow/,'mood','wintry'],[/poetry|poems/,'mood','lyrical'],
+ [/zen|buddhis|christian|god|relig|theolog|spiritual|islam|juda/,'theme','faith'],[/famil|mothers|fathers|sisters|brothers|daughters|sons\b/,'theme','family'],[/immigra|emigra|refugee|exile/,'theme','migration'],[/working class|labor|labour|strikes|unions/,'theme','labor'],[/homosexual|gay|lesbian|lgbt|queer|transgender/,'theme','queerness'],[/children|childhood|boys|girls/,'theme','childhood'],[/coming of age|bildungsroman|teenage/,'theme','coming of age'],[/social class|poverty|wealth|aristocra/,'theme','class'],[/war\b|wars\b|military|soldiers/,'theme','war'],[/colonial|imperialism/,'theme','colonialism'],[/racism|race relations|african american|slavery/,'theme','race'],[/women|feminis|gender/,'theme','gender'],[/ethics|moral/,'theme','ethics'],[/consciousness|mind and body|self\b/,'theme','consciousness'],[/memory|memories|nostalgia/,'theme','memory'],[/politic|government|revolution/,'theme','politics'],[/aesthetics|\bart\b|artists|painting/,'theme','art'],[/language|linguistic/,'theme','language'],[/nature|ecology|animals|landscape/,'theme','nature'],[/loneliness|solitude|isolation/,'theme','solitude'],
+ [/19th century|nineteenth century|victorian/,'setting','19th century'],[/20th century|twentieth century/,'setting','20th century'],[/middle ages|medieval/,'setting','medieval'],[/ancient|greece|rome\b|classical/,'setting','ancient world'],[/islands?\b/,'setting','island'],[/small town|villages?\b/,'setting','small town'],[/farm|rural|country life/,'setting','countryside'],[/universit|college/,'setting','university'],[/schools?\b|boarding/,'setting','school'],[/city and town life|urban|new york|london|paris\b/,'setting','city'],[/seaside|sea\b|coast/,'setting','seaside']];
+function autoTags(subjects){const txt=' '+(subjects||[]).join(' | ').toLowerCase()+' ';const out={theme:[],setting:[],mood:[]};
+ for(const[re,g,t]of SUBJ_MAP)if(re.test(txt)&&!out[g].includes(t)&&vocabOf(g).some(x=>x.t===t))out[g].push(t);
+ for(const g of['theme','setting','mood'])vocabOf(g).forEach(({t})=>{if(t.length>3&&new RegExp('\\b'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?\\b').test(txt)&&!out[g].includes(t))out[g].push(t)});
+ Object.keys(out).forEach(g=>out[g]=out[g].slice(0,4));return out}
+async function fetchSubjects(b){const q=b.isbn?`isbn=${encodeURIComponent(isbnNorm(b.isbn))}`:`title=${encodeURIComponent(b.title||'')}${b.author?'&author='+encodeURIComponent(names(b.author)[0]||''):''}`;
+ try{const d=await J(`https://openlibrary.org/search.json?${q}&fields=subject,place,time&limit=3`);const docs=(d&&d.docs)||[];return{subjects:docs.flatMap(x=>[...(x.subject||[]),...(x.time||[])]).slice(0,80),places:[...new Set(docs.flatMap(x=>x.place||[]))].slice(0,6)}}catch(e){return{subjects:[],places:[]}}}
+async function suggestTags(){const f=$('#bf');if(!f)return;const btn=$('#bf [data-act=tagsuggest]');if(btn){btn.disabled=true;btn.textContent=W.tagsLooking}
+ const b={isbn:f.isbn?f.isbn.value:'',title:f.title.value,author:f.author?f.author.value:''};const{subjects,places}=await fetchSubjects(b);const a=autoTags(subjects);let n=0;
+ for(const g of['theme','setting','mood']){const c=tagGet(g);const add=a[g].filter(t=>!c.includes(t));n+=add.length;if(add.length){tagSet(g,[...c,...add]);tagRedraw(g);add.forEach(t=>{const x=$(`#bf .tg[data-g="${g}"] [data-v="${CSS.escape(t)}"]`);x&&x.classList.add('auto')})}}
+ const pl=places.map(x=>x.toLowerCase()).filter(x=>!tagGet('setting').includes(x));const box=$('#bf .tplaces');if(box)box.innerHTML=pl.length?`${W.tagPlaces} ${pl.map(x=>`<button type="button" class="tchip" data-tplace="${esc(x)}">${esc(x)}</button>`).join('')}`:'';
+ if(btn){btn.disabled=false;btn.textContent=W.tagsSuggest}toast(n?W.tagsFound.replace('#',n):W.tagsNone)}
+
+// ---- your tags: see, rename, merge and remove tags on purpose ----
+function tagDupes(g){const v=vocabOf(g),out=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const a=v[i],b=v[j];if(sing(a.t)===sing(b.t)||a.t.replace(/[-\s]/g,'')===b.t.replace(/[-\s]/g,'')||TAG_ALIASES[a.t]===b.t||TAG_ALIASES[b.t]===a.t){const[keep,drop]=a.n>=b.n?[a,b]:[b,a];out.push([drop.t,keep.t])}}return out}
+function tagManager(){const G=GROUPS.filter(([g])=>g!=='genre');
+ const body=G.map(([g,n],i)=>{const v=vocabOf(g),used=v.filter(x=>x.n).sort((a,b)=>b.n-a.n||a.t.localeCompare(b.t)),un=v.filter(x=>!x.n).sort((a,b)=>a.t.localeCompare(b.t)),du=tagDupes(g);
+  const row=x=>`<button class="tmrow" data-tm="${g}|${esc(x.t)}"><span>${esc(x.t)}</span><small class="mono">${x.n||''}</small></button>`;
+  return`<details class="tmg"${i===0?' open':''}><summary><b>${n}</b> <small class="mono">${v.length}</small></summary>
+  ${du.length?`<div class="tmdup">${du.map(([a,b])=>`<div><span>“${esc(a)}” ${W.tmLooksLike} “${esc(b)}”</span><button class="plain" data-tmmerge="${g}|${esc(a)}|${esc(b)}">${W.tmMerge}</button></div>`).join('')}</div>`:''}
+  <div class="tmlist">${used.map(row).join('')}</div>${un.length?`<p class="tmsub mono">${W.tmUnused} (${un.length})</p><div class="tmlist un">${un.map(row).join('')}</div>`:''}
+  <div class="tnew tmadd"><input data-tmnew="${g}" placeholder="${W.tagNewPh}" autocomplete="off"><button class="plain" data-tmadd="${g}">${W.tagAdd}</button></div></details>`}).join('');
+ $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.tmTitle}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:12px"><p class="hint" style="margin:0">${W.tmHint}</p>${body}</div>`;
+ const d=$('#dlg');if(!d.open)d.showModal()}
+function tagSheet(g,t){const n=vocabOf(g).find(x=>x.t===t)?.n||0;
+ $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px">${esc(t)}</h2><button type="button" data-act="tagmgr" aria-label="Back">✕</button></div><div class="db qsheet">
+ <p class="hint" style="margin:0">${n?W.tmOnBooks.replace('#',n):W.tmUnused}</p>
+ <label>${W.tmRename}<input id="tmName" value="${esc(t)}" autocomplete="off"><span class="hint">${W.tmRenameHint}</span></label>
+ <button class="pri" data-tmren="${g}|${esc(t)}">${W.tmSave}</button>
+ <button data-tmdel="${g}|${esc(t)}">${n?W.tmRemoveUsed.replace('#',n):W.tmRemove}</button></div>`}
+function tagChange(g,from,to){const before=[...books.values()].filter(b=>((b.tags||{})[g]||[]).includes(from)).map(clone),pv={vocab:clone(st.vocab),vhide:clone(st.vhide)};
+ before.forEach(o=>{const b=books.get(o.id);const l=b.tags[g].filter(x=>x!==from);if(to&&!l.includes(to))l.push(to);b.tags={...b.tags,[g]:l};putBook(b)});
+ st.vocab[g]=(st.vocab[g]||[]).filter(x=>x!==from);if(to&&!(TAGS[g]||[]).includes(to))st.vocab[g]=[...new Set([...st.vocab[g],to])];
+ if((TAGS[g]||[]).includes(from))st.vhide[g]=[...new Set([...(st.vhide[g]||[]),from])];if(to)st.vhide[g]=(st.vhide[g]||[]).filter(x=>x!==to);prefs();render();tagManager();
+ toastUndo(to?`${from} → ${to}`:W.tmRemoved.replace('#',from),()=>{before.forEach(b=>{books.set(b.id,b);store(b,'book')});st.vocab=pv.vocab;st.vhide=pv.vhide;prefs();render();if($('#dlg').open)tagManager()})}
 function tagSugs(g){const c={};books.forEach(b=>((b.tags||{})[g]||[]).forEach(t=>c[t]=(c[t]||0)+1));return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,14)}
 
 // ---- people and links: books by someone, books about someone or something ----
@@ -256,7 +318,7 @@ function openBook(id,preset){
  <fieldset class="bonly"><legend>${W.secLabel}</legend><div class="secpick" role="radiogroup" aria-label="Section">${SECS.map(k=>`<label><input type="radio" name="sec" value="${esc(k)}" ${secOf(b)===k?'checked':''}><span>${esc(k)}</span></label>`).join('')}<label><input type="radio" name="sec" value="" ${secOf(b)?'':'checked'}><span>${W.notSet}</span></label></div>
  <label>${W.genreLabel}<input name="t_genre" value="${esc(((b.tags||{}).genre||[]).join(', '))}" placeholder="${W.genrePh}" autocomplete="off"></label><div class="sugs" id="gsugs"></div>
  <label>${W.formLabel}<select name="form" id="formSel"></select></label><label>${W.lccLabel}<input name="lcc" value="${esc(b.lcc)}" placeholder="e.g. PR6061.E37" autocomplete="off" autocapitalize="characters"></label></fieldset>
- <fieldset><legend>Tags</legend><p class="hint" style="margin:0">Type anything, separated by commas. Tap a suggestion to add it.</p>${GROUPS.filter(([g])=>g!=='genre').map(([g,n,ph])=>`<label>${n}<input name="t_${g}" value="${esc(((b.tags||{})[g]||[]).join(', '))}" placeholder="${ph}" autocomplete="off"></label><div class="sugs">${tagSugs(g).map(t=>`<button type="button" data-sug="${g}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`).join('')}</fieldset>
+ <fieldset class="tagsfs"><legend>Tags</legend><div class="tghead"><p class="hint" style="margin:0">${W.tagsHint}</p><button type="button" class="plain" data-act="tagsuggest">${W.tagsSuggest}</button></div>${GROUPS.filter(([g])=>g!=='genre').map(([g,n])=>tagPicker(g,n,((b.tags||{})[g]||[]),((b._auto||{})[g]||[]))).join('')}<p class="hint tplaces"></p></fieldset>
  <fieldset><legend>Stickers</legend><div class="checks">${STK.map(e=>`<label class="ck"><input type="checkbox" name="stickers" value="${esc(e)}" ${(b.stickers||[]).includes(e)?'checked':''}>${esc(e)}</label>`).join('')}</div><p class="hint" style="margin:0">${W.stickersHint}</p></fieldset><fieldset><legend>This copy</legend><div class="fg">${ldF('bought','Bought',b.bought)}<label>Bought at<input name="boughtAt" value="${esc(b.boughtAt)}" placeholder="${W.boughtAtPh}" autocomplete="off" list="shops"></label><datalist id="shops">${[...new Set([...books.values()].map(x=>x.boughtAt).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label>Binding<select name="binding">${opt(BINDINGS,b.binding,'Not set')}</select></label><label>Publisher<input name="publisher" value="${esc(b.publisher)}"></label><label>Edition year<input name="eyear" inputmode="numeric" value="${esc(b.eyear)}"></label><label>ISBN<input name="isbn" inputmode="numeric" value="${esc(b.isbn)}"></label><label>Printing / number line<input name="printing" value="${esc(b.printing)}" placeholder="10 9 8 7 6 5 4 3 2 1"></label><label>Paid<input name="paid" value="${esc(b.paid)}" placeholder="$4 at a stoop sale"></label></div>
  <div class="checks">${EDITIONS.map(e=>`<label class="ck"><input type="checkbox" name="edition" value="${esc(e)}" ${ed.includes(e)?'checked':''}>${esc(e)}</label>`).join('')}</div></fieldset>
  <fieldset><legend>Condition</legend><div class="fg"><label>Book<select name="grade">${opt(GRADES,b.grade,'Not graded')}</select></label><label>Jacket<select name="jacket">${opt(['No jacket',...GRADES],b.jacket,'Not set')}</select></label></div>
@@ -268,7 +330,7 @@ function openBook(id,preset){
  <label>Notes<textarea name="notes" placeholder="${W.notesPh}">${esc(b.notes)}</textarea></label>
  <fieldset><legend>Cover</legend><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span id="cvPrev">${coverPrev(b)}</span><div style="display:grid;gap:8px"><button type="button" class="pri" data-act="findcover">Find a cover online</button><label class="btn sun" style="display:inline-flex;font-size:15px">${W.coverSnap}<input type="file" id="cvFile" accept="image/*" class="sr"></label><button type="button" class="plain" data-act="noimg" ${img(b)?"":"hidden"}>Remove photo</button><span class="hint">${W.coverHint}</span></div></div><div><b style="font-size:14px">Or a colour</b><div class="sw" style="margin-top:6px">${COVERS.map((c,i)=>`<label><input type="radio" name="cover" value="${i}" ${COVERS.indexOf(col(b))===i?'checked':''}><span style="background:${c}" title="Colour ${i+1}"></span></label>`).join('')}</div></div></fieldset>
  </div><div class="foot">${id?`<button type="button" class="warn" data-act="delbook">Delete</button>`:'<span></span>'}<span class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></span></div></form>`;
- const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0;secForm(b);
+ const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0;secForm(b);bfInit=bfSnap();
  if(!id)setTimeout(()=>{const t=d.querySelector('[name=title]');if(!t.value)t.focus()},30);
 }
 function coverPrev(b){const i=pend===null?'':pend?esc(pend):img(b);return i?`<span class="mini pic" style="width:90px;height:135px;box-shadow:4px 4px 0 var(--sh)"><img src="${i}" alt="Cover photo"></span>`:`<span class="mini" style="width:90px;height:135px;background:${col(b)};box-shadow:4px 4px 0 var(--sh)"></span>`}
@@ -286,6 +348,31 @@ function secForm(b){const f=$('#bf');if(!f||!f.elements.form)return;
   const cur=f.elements.form.value||formOf(b),opts=[...new Set([...(c?c.forms:[]),...(cur?[cur]:[])])];
   f.elements.form.innerHTML=`<option value="">Not set</option>`+opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')};
  fill();f.querySelectorAll('[name=sec]').forEach(r=>r.addEventListener('change',fill))}
+
+// ---- never lose a book form: ask before discarding, keep a draft while typing ----
+const DK=LK+'.draft';let bfInit=null,dT=null;
+const bfSnap=()=>{const f=$('#bf');if(!f)return null;return JSON.stringify([...new FormData(f).entries()].filter(([k,v])=>typeof v==='string'))};
+const bfDirty=()=>{const n=bfSnap();return n!=null&&bfInit!=null&&n!==bfInit};
+function draftSave(){clearTimeout(dT);dT=setTimeout(()=>{const f=$('#bf');if(!f)return;if(!bfDirty()){try{localStorage.removeItem(DK)}catch(e){}return}
+ try{localStorage.setItem(DK,JSON.stringify({id:editing,data:JSON.parse(bfSnap()),pend:typeof pend==='string'&&pend.length<200000?pend:undefined,at:Date.now()}))}catch(e){}},400)}
+const draftClear=()=>{clearTimeout(dT);bfInit=null;try{localStorage.removeItem(DK)}catch(e){}};
+function bfFill(data){const f=$('#bf');if(!f)return;const multi={};data.forEach(([k,v])=>(multi[k]=multi[k]||[]).push(v));
+ Object.entries(multi).forEach(([k,vs])=>{const els=[...f.querySelectorAll(`[name="${CSS.escape(k)}"]`)];if(!els.length)return;
+  if(els[0].type==='radio'||els[0].type==='checkbox')els.forEach(e=>e.checked=vs.includes(e.value));else els[0].value=vs[0]});
+ f.querySelectorAll('[type=checkbox]').forEach(e=>{if(!multi[e.name])e.checked=false});
+ GROUPS.forEach(([g])=>{if(g!=='genre')tagRedraw(g)});if(typeof secForm==='function'){const fs=f.elements.form;const keep=multi.form&&multi.form[0];secForm({});if(keep&&fs)fs.value=keep}}
+function askDiscard(){const f=$('#bf');if(!f)return;let bar=$('#discardBar');if(bar){bar.scrollIntoView({block:'nearest'});return}
+ bar=document.createElement('div');bar.id='discardBar';bar.className='discard';bar.innerHTML=`<span>${W.discardAsk}</span><button type="button" class="pri" data-act="keepediting">${W.discardKeep}</button><button type="button" data-act="discard">${W.discardYes}</button>`;
+ f.querySelector('.dh').after(bar);bar.querySelector('.pri').focus()}
+function closeDlg(){if($('#bf')&&bfDirty()){askDiscard();return}draftClear();$('#dlg').close()}
+$('#dlg').addEventListener('cancel',e=>{if($('#bf')&&bfDirty()){e.preventDefault();askDiscard()}});
+$('#dlg').addEventListener('close',()=>{if(!$('#bf'))return});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#bf'))draftSave()});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#bf'))draftSave()});
+function draftOffer(){let d;try{d=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}if(!d||!d.data||Date.now()-d.at>14*864e5)return;
+ const title=(d.data.find(([k])=>k==='title')||[])[1]||W.draftUntitled;const e=$('#toast');
+ toastUndo(W.draftFound.replace('#',title),()=>{openBook(d.id&&books.has(d.id)?d.id:null,d.pend?{pend:d.pend}:undefined);bfFill(d.data);bfInit='[]';draftSave()});
+ const u=$('#toast button');if(u)u.textContent=W.draftRestore}
 function saveForm(mode){
  const f=$('#bf'),v=new FormData(f),g=k=>String(v.get(k)||'').trim();
  const title=g('title');if(!title){f.title.focus();toast(W.needTitle);return}
@@ -293,11 +380,11 @@ function saveForm(mode){
  Object.assign(b,{title,author:g('author'),year:g('year'),series:g('series'),status:g('status'),trans:g('trans'),olang:g('olang'),otitle:g('otitle'),about:String(v.get('about')||'').split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean),sec:g('sec'),form:g('form'),lcc:g('lcc'),finished:ldV(f,'finished'),bought:ldV(f,'bought'),boughtAt:g('boughtAt'),where:g('where'),pages:g('pages'),binding:g('binding'),publisher:g('publisher'),eyear:g('eyear'),isbn:g('isbn'),printing:g('printing'),paid:g('paid'),edition:v.getAll('edition').join(', '),grade:g('grade'),jacket:g('jacket'),type:g('kind')==='journal'?'journal':'book',issue:g('issue'),season:g('season'),contents:parseContents(g('contents')),flaws:v.getAll('flaws'),stickers:v.getAll('stickers').filter(x=>STK.includes(x)),cnotes:g('cnotes'),notes:g('notes'),cover:+g('cover')});
  if(!Number.isInteger(b.cover))delete b.cover;
  if(pend===null){delete b.img;delete b.coverUrl}else if(pend&&pend.startsWith('data:')){b.img=pend;delete b.coverUrl}else if(pend){b.coverUrl=pend;delete b.img}
- b.tags={};GROUPS.forEach(([k])=>b.tags[k]=tagsOf(v.get('t_'+k)));
+ b.tags={};GROUPS.forEach(([k])=>b.tags[k]=[...new Set(tagsOf(v.get('t_'+k)).map(t=>foldTag(k,t)).filter(Boolean))]);delete b._auto;
  if(!b.loan&&g('lendTo'))b.loan={to:g('lendTo'),since:ldV(f,'lendSince')||today(),note:g('lendNote')};
  if(mode==='lend'&&!b.loan){f.lendTo.focus();toast('Who is borrowing it?');return}
  if(mode==='return'&&b.loan){(b.history=b.history||[]).unshift({to:b.loan.to,since:b.loan.since,back:today()});delete b.loan;toast(W.returnedToast+title)}
- putBook(b);
+ putBook(b);draftClear();
  const chosen=new Set(v.getAll('lists'));
  lists.forEach(l=>{const has=(l.books||[]).includes(b.id),want=chosen.has(l.id);if(has!==want){const n=clone(l);n.books=want?[...(n.books||[]),b.id]:n.books.filter(x=>x!==b.id);putList(n)}});
  if(g('newList'))putList({id:mkid('l'),name:g('newList'),note:'',books:[b.id],added:Date.now()});
@@ -721,7 +808,7 @@ const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);retu
 const yr=s=>(String(s||'').match(/\d{4}/)||[''])[0];
 async function lookup(isbn){
  const o={isbn};
- try{const d=await J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),v=d['ISBN:'+isbn];if(v){o.title=v.title+(v.subtitle?': '+v.subtitle:'');o.author=(v.authors||[]).map(a=>a.name).join(', ');o.publisher=((v.publishers||[])[0]||{}).name||'';o.eyear=yr(v.publish_date);if(v.number_of_pages)o.pages=String(v.number_of_pages);const cl=v.classifications||{};if(cl.dewey_decimal_class&&cl.dewey_decimal_class[0])o.ddc=cl.dewey_decimal_class[0];if(cl.lc_classifications&&cl.lc_classifications[0])o.lcc=cl.lc_classifications[0].trim();o._subj=(v.subjects||[]).map(x=>x.name||x).join(' ').toLowerCase()}}catch(e){}
+ try{const d=await J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),v=d['ISBN:'+isbn];if(v){o.title=v.title+(v.subtitle?': '+v.subtitle:'');o.author=(v.authors||[]).map(a=>a.name).join(', ');o.publisher=((v.publishers||[])[0]||{}).name||'';o.eyear=yr(v.publish_date);if(v.number_of_pages)o.pages=String(v.number_of_pages);const cl=v.classifications||{};if(cl.dewey_decimal_class&&cl.dewey_decimal_class[0])o.ddc=cl.dewey_decimal_class[0];if(cl.lc_classifications&&cl.lc_classifications[0])o.lcc=cl.lc_classifications[0].trim();o.subjects=(v.subjects||[]).map(x=>x.name||x);o._subj=o.subjects.join(' ').toLowerCase()}}catch(e){}
  if(!o.title){try{const d=await J(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`),v=d.items&&d.items[0]&&d.items[0].volumeInfo;if(v){o.title=v.title+(v.subtitle?': '+v.subtitle:'');o.author=(v.authors||[]).join(', ');o.publisher=v.publisher||'';o.eyear=yr(v.publishedDate);if(v.pageCount)o.pages=String(v.pageCount)}}catch(e){}}
  if(o.title){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&fields=first_publish_year,ddc,lcc&limit=1`);const x=d.docs&&d.docs[0];const y=x&&x.first_publish_year;if(y)o.year=String(y);if(!o.ddc&&x&&x.ddc&&x.ddc[0])o.ddc=x.ddc[0];if(!o.lcc&&x&&x.lcc&&x.lcc[0])o.lcc=lccTidy(x.lcc[0])}catch(e){}}
  const gs=ddcSec(o.ddc,o._subj);if(gs)o.sec=gs;delete o._subj;
@@ -791,13 +878,14 @@ async function handleIsbn(n,dupOk){
  toast('Looking it up…');
  const info=await lookup(n);
  if(!info.title)toast('Couldn\'t find details online. Fill in what you know.');
+ let more={subjects:[],places:[]};if(info.title&&!(info.subjects||[]).length)more=await fetchSubjects(info);const au=autoTags([...(info.subjects||[]),...more.subjects]);delete info.subjects;info.tags={...au};info._auto=au;
  pickCover(info,u=>{$('#cdlg').open&&$('#cdlg').close();openBook(null,{...info,pend:u})});
 }
 $('#q').addEventListener('input',e=>{st.q=e.target.value;if(location.hash&&location.hash!=='#shelf'){location.hash='shelf';return}render()});
 $('#add').onclick=()=>openBook(null);
 document.querySelectorAll('[data-act=scan]').forEach(b=>b.onclick=e=>{e.preventDefault();startScan()});
 addEventListener('hashchange',()=>{st.open=null;render();scrollTo(0,0)});
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('#dlg').open){e.preventDefault();$('#q').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-tnew]')){e.preventDefault();tagAddTyped(e.target.dataset.tnew,false);return}if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('#dlg').open){e.preventDefault();$('#q').focus()}});
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if((innerWidth<=820)!==(document.querySelector('.cols')===null))render()},200)});
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.filters'))st.fOpen=e.target.open},true);
 document.addEventListener('change',async e=>{const t=e.target;
@@ -815,12 +903,18 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
-let lpT=null,lpFired=false,lpX=0,lpY=0;
+let lpT=null,lpFired=false,lpX=0,lpY=0,lpId=null;
+const lpClear=()=>{document.querySelectorAll('.lphold').forEach(x=>x.classList.remove('lphold'));try{getSelection().removeAllRanges()}catch(e){}};
 document.addEventListener('click',e=>{if(lpFired){e.preventDefault();e.stopPropagation();lpFired=false}},true);
-document.addEventListener('pointerdown',e=>{lpFired=false;const el=e.target.closest('#main [data-open]');if(!el||st.sel||e.button>0)return;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;navigator.vibrate&&navigator.vibrate(12);quickSheet(el.dataset.open)},480)});
-['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(lpT);if(lpFired)setTimeout(()=>lpFired=false,500)},true));
-document.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-lpX)+Math.abs(e.clientY-lpY)>10)clearTimeout(lpT)});
-document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [data-open]');if(!el)return;e.preventDefault();if(!lpFired){clearTimeout(lpT);quickSheet(el.dataset.open)}});
+document.addEventListener('pointerdown',e=>{lpFired=false;lpId=null;const el=e.target.closest('#main [data-open]');if(!el||st.sel||e.button>0)return;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);
+ lpT=setTimeout(()=>{lpFired=true;lpId=el.dataset.open;el.classList.add('lphold');navigator.vibrate&&navigator.vibrate(12);try{getSelection().removeAllRanges()}catch(e){}},480)});
+// the menu opens once the finger lifts, so the finger never lands on one of its buttons
+const lpUp=()=>{clearTimeout(lpT);if(lpId){const id=lpId;lpId=null;lpClear();setTimeout(()=>quickSheet(id),60)}if(lpFired)setTimeout(()=>lpFired=false,500)};
+document.addEventListener('pointerup',lpUp,true);document.addEventListener('touchend',lpUp,{capture:true,passive:true});
+['pointercancel','scroll'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(lpT);if(lpId&&!lpFired&&n==='pointercancel'){lpId=null;lpClear()}},true));
+document.addEventListener('pointermove',e=>{if(!lpId&&Math.abs(e.clientX-lpX)+Math.abs(e.clientY-lpY)>10)clearTimeout(lpT)});
+document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [data-open]');if(!el)return;e.preventDefault();if(e.pointerType==='mouse'||(!lpFired&&!lpId&&e.button===2)){clearTimeout(lpT);quickSheet(el.dataset.open)}});
+document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#main [data-open]'))e.preventDefault()});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
@@ -830,6 +924,17 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.ldtoday){const f=t.form,n=d.ldtoday,x=new Date();f[n+'_d'].value=x.getDate();f[n+'_m'].value=x.getMonth()+1;f[n+'_y'].value=x.getFullYear();return}
  if(d.qsave){const b=books.get(d.qsave),t=$('#qText').value.trim();if(!b||!t)return;b.quotes=[...(b.quotes||[]),{t,p:$('#qPage').value.trim(),at:today()}];putBook(b);viewBook(b.id);setTimeout(()=>{const q=$('#quotes');q&&q.scrollIntoView({block:'start'})},30);return}
  if(d.qdel){const[id,i]=d.qdel.split('|'),b=books.get(id);if(!b)return;const old=clone(b);b.quotes=(b.quotes||[]).filter((_,j)=>j!==+i);putBook(b);viewBook(id);toastUndo(W.quoteGone,()=>{books.set(old.id,old);store(old,'book');viewBook(old.id)});return}
+ if(d.tm){const[g,...r]=d.tm.split('|');tagSheet(g,r.join('|'));return}
+ if(d.tmmerge){const[g,a,b]=d.tmmerge.split('|');tagChange(g,a,b);return}
+ if(d.tmren){const[g,...r]=d.tmren.split('|'),from=r.join('|'),to=foldTag(g,$('#tmName').value)||'';if(!to||to===from){tagManager();return}tagChange(g,from,to);return}
+ if(d.tmdel){const[g,...r]=d.tmdel.split('|');tagChange(g,r.join('|'),'');return}
+ if(d.tmadd){const i=$(`[data-tmnew="${d.tmadd}"]`),g=d.tmadd,f=foldTag(g,i.value);if(f){st.vocab[g]=[...new Set([...(st.vocab[g]||[]),f])];st.vhide[g]=(st.vhide[g]||[]).filter(x=>x!==f);prefs();tagManager();const det=[...document.querySelectorAll('.tmg')];det.forEach(x=>x.open=!!x.querySelector(`[data-tmnew="${g}"]`))}return}
+ if(d.tpick){const g=d.tpick,c=tagGet(g),v=d.v;tagSet(g,c.includes(v)?c.filter(x=>x!==v):[...c,v]);t.classList.toggle('on');t.classList.remove('auto');t.setAttribute('aria-pressed',t.classList.contains('on'));return}
+ if(d.tshow){const box=t.closest('.tg');box.querySelector('.tmore').hidden=false;t.remove();return}
+ if(d.tadd){tagAddTyped(d.tadd,false);return}
+ if(d.tconfirm){tagAddTyped(d.tconfirm,true);return}
+ if(d.tuse){const g=d.tuse,c=tagGet(g);if(!c.includes(d.v))tagSet(g,[...c,d.v]);const i=$(`#bf [data-tnew="${g}"]`);if(i)i.value='';tagRedraw(g);return}
+ if(d.tplace){const g='setting',c=tagGet(g),f=foldTag(g,d.v);st.vocab[g]=[...new Set([...(st.vocab[g]||[]),f])];prefs();if(!c.includes(f))tagSet(g,[...c,f]);t.remove();tagRedraw(g);return}
  if(d.person){personSheet(d.person);return}
  if(d.heart){const b=books.get(d.heart);if(!b)return;const on=(b.stickers||[]).includes('♥');b.stickers=on?(b.stickers||[]).filter(x=>x!=='♥'):[...(b.stickers||[]),'♥'];putBook(b);render();if($('#dlg').open&&$('#dlg [data-edit]'))viewBook(b.id);else{$('#dlg').close()}if(!on)sticker('♥');return}
  if(d.mood){moodSheet(d.mood);return}
@@ -871,7 +976,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  switch(d.act){
  case'add':openBook(null);break;
  case'noimg':pend=null;$('#cvPrev').innerHTML=coverPrev(books.get(editing)||{});t.hidden=true;break;
- case'close':$('#dlg').close();break;
+ case'close':closeDlg();break;
+  case'keepediting':{const b=$('#discardBar');b&&b.remove();break}
+  case'discard':draftClear();$('#dlg').close();break;
  case'goal':goalEditor();break;
  case'share':shareDialog();break;
  case'yearcard':yearCard(+t.dataset.y);break;
@@ -906,6 +1013,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   case'rsput':{if(!rk||rk.at==null)break;rk.lo=rk.at;rankPlace();break}
   case'rsquiet':{st.quiet=!st.quiet;prefs();if(!st.quiet)tickOn();t.textContent=st.quiet?'Clicks: off':'Clicks: on';break}
   case'moodsave':case'moodclear':{const k=$('#dlg').dataset.mood,v=d.act==='moodclear'?'':$('#moodIn').value.trim();if(v)st.moods[k]=v;else delete st.moods[k];prefs();$('#dlg').close();render();break}
+  case'tagmgr':tagManager();break;
+  case'tagsuggest':suggestTags();break;
   case'rankrest':{const q=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal').map(b=>b.id);if(q.length)rankStart(q.shift(),q);break}
   case'yirgo':st.yirSeen=new Date().getFullYear()-1;st.revY=st.yirSeen;prefs();$('#dlg').open&&$('#dlg').close();location.hash='review';break;
   case'yirlater':st.yirSeen=new Date().getFullYear()-1;prefs();$('#dlg').close();break;
@@ -917,7 +1026,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(shrinkOld,1500);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(shrinkOld,1500);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?W.savedBackupDue:W.savedPhone):W.savedPhone);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
