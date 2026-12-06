@@ -32,8 +32,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.moods=s.moods||{};st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet,moods:st.moods}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
 function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -297,6 +297,11 @@ async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='str
 const ranked=()=>[...books.values()].filter(b=>b.rk!=null&&b.type!=='journal').sort((a,b)=>b.rk-a.rk);
 const rankNo=b=>{if(b.rk==null)return 0;const r=ranked();return r.findIndex(x=>x.id===b.id)+1};
 let rk=null;
+const moodChip=k=>st.moods[k]?`<button class="mood" data-mood="${esc(k)}" aria-label="Change your label">${esc(st.moods[k])}</button>`:`<button class="moodadd" data-mood="${esc(k)}">+ Your label</button>`;
+function moodSheet(k){const d=$('#dlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">Your label</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
+ <div class="db qsheet"><p class="hint" style="margin:0">A few words of your own${k==='rank'?' for your ranking':' for this month'}. Only you see it.</p>
+ <input id="moodIn" maxlength="40" value="${esc(st.moods[k]||'')}" placeholder="${k==='rank'?'e.g. the ones that got under my skin':'e.g. snowed in, Russian novels'}">
+ <div class="btns"><button class="pri" data-act="moodsave">Save</button>${st.moods[k]?'<button class="plain" data-act="moodclear">Remove it</button>':''}</div></div>`;d.dataset.mood=k;if(!d.open)d.showModal();setTimeout(()=>$('#moodIn').focus(),50)}
 const BANDS=['Still with me','Faded','Still bugs me'];
 const bandOf=(i,n)=>{const t=Math.round(n/3);return i<t?0:i>=n-t?2:1};
 function rankStart(id,queue){const b=books.get(id);if(!b)return;const list=ranked().filter(x=>x.id!==id);
@@ -343,7 +348,7 @@ function rankScroll(start){if(!rk)return;const{id,list}=rk,b=books.get(id),n=lis
 function rankNext(q){if(q&&q.length){const n=q.shift();setTimeout(()=>{const b=books.get(n);if(b&&b.rk==null)rankStart(n,q);else rankNext(q)},900)}}
 function rankSoon(b){if(b&&b.type!=='journal'&&b.rk==null)setTimeout(()=>{const x=books.get(b.id);if(x&&x.rk==null&&x.status==='read'&&!$('#rdlg').open)rankStart(x.id)},1500)}
 function rankingView(){const r=ranked(),rest=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal');
- return`<div style="display:grid;gap:22px"><section class="calhero"><h2>Your ranking</h2><p class="au" style="font-size:16px;margin:0">The books that stay with you. Loved and still on your mind at the top, the ones that faded in the middle, and the ones that still bug you at the bottom. Books you’ve given away stay here too.</p></section>
+ return`<div style="display:grid;gap:22px"><section class="calhero">${moodChip('rank')}<h2>Your ranking</h2><p class="au" style="font-size:16px;margin:0">The books that stay with you. Loved and still on your mind at the top, the ones that faded in the middle, and the ones that still bug you at the bottom. Books you’ve given away stay here too.</p></section>
  ${rest.length?`<div class="lastyr">${rest.length} read book${rest.length===1?' isn’t':'s aren’t'} ranked yet. <button class="plain" data-act="rankrest">Place them, one at a time</button> (stop whenever you like).</div>`:''}
  ${r.length?`<ol class="rklist">${r.map((b,i)=>`${r.length>=6&&(i===0||bandOf(i,r.length)!==bandOf(i-1,r.length))?`<li class="rkband mono">${BANDS[bandOf(i,r.length)]}</li>`:''}<li><span class="rkn mono${i<3?' top':''}">${i+1}</span><button class="rkrow" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.gone?` · <i class="rsgone mono">${esc(LEFT[b.gone.how]||'Gone')}</i>`:''}</span></span></button><button class="plain rkmv" data-rerank="${esc(b.id)}">Move</button></li>`).join('')}</ol>`:`<p class="hint">Nothing ranked yet. Mark a book as read and you'll get a quick pick or two.</p>`}
  </div>`}
@@ -477,7 +482,7 @@ function calendarView(){
  return`<div class="calx">
  ${yirOpen()?`<button class="calentry yir" data-act="yirgo"><span class="mono">A new year</span><b>Your ${now.getFullYear()-1} in books</b><span class="au">A little look back, just for fun</span></button>`:''}
  <div class="mnav"><button class="plain" data-calm="${(m+11)%12}" aria-label="Previous month">‹</button><span class="mono">${MONTHS[m]} ${y}</span><button class="plain" data-calm="${nm}" aria-label="Next month">›</button>${m!==cm?`<button class="plain tday" data-calm="${cm}">Back to now</button>`:''}</div>
- <section class="calhero"><h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
+ <section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
  ${picks.length?`<h3 class="mono sub">Your little stack</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing on your shelf fits this one yet. Tag a book with ${esc((t.tags||[]).slice(0,2).join(' or '))||'a matching tag'} and it'll turn up here.</p>`}
  <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Change this month's theme</button></section>
  ${last.length?`<p class="lastyr">Last ${MONTHS[m]} you read ${last.slice(0,3).map(b=>`<button class="plain" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}${last.length>3?' and more':''}.</p>`:''}
@@ -772,6 +777,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
  if(d.rerank){const b=books.get(d.rerank);if(!b)return;const was=rankNo(b)-1,old=b.rk;delete b.rk;putBook(b);const list=ranked().filter(x=>x.id!==b.id);if(!list.length){b.rk=old;putBook(b);return}tickOn();rk={id:b.id,lo:0,hi:list.length,list,queue:[],undo:old};rankScroll(was);return}
+ if(d.mood){moodSheet(d.mood);return}
  if(d.rankme){rankStart(d.rankme);return}
  if(d.chcover){const id=d.chcover,b=books.get(id);if(!b)return;if(t.closest('.qsheet'))$('#dlg').close();pickCover({title:b.title,author:b.author,isbn:b.isbn,chg:true},u=>{const x=books.get(id);if(u===undefined||!x)return;if(u===null){delete x.img;delete x.coverUrl}else if(u.startsWith('data:')){x.img=u;delete x.coverUrl}else{x.coverUrl=u;delete x.img}putBook(x);render();if($('#dlg').open)viewBook(id);toast('Cover updated')});return}
  if(d.qopen){$('#dlg').close();viewBook(d.qopen);return}
@@ -844,6 +850,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   case'rsask':{if(!rk)break;st.rkmode='';prefs();rk.lo=0;rk.hi=rk.list.length;rankAsk();break}
   case'rsput':{if(!rk||rk.at==null)break;rk.lo=rk.at;rankPlace();break}
   case'rsquiet':{st.quiet=!st.quiet;prefs();if(!st.quiet)tickOn();t.textContent=st.quiet?'Clicks: off':'Clicks: on';break}
+  case'moodsave':case'moodclear':{const k=$('#dlg').dataset.mood,v=d.act==='moodclear'?'':$('#moodIn').value.trim();if(v)st.moods[k]=v;else delete st.moods[k];prefs();$('#dlg').close();render();break}
   case'rankrest':{const q=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal').map(b=>b.id);if(q.length)rankStart(q.shift(),q);break}
   case'yirgo':st.yirSeen=new Date().getFullYear()-1;st.revY=st.yirSeen;prefs();$('#dlg').open&&$('#dlg').close();location.hash='review';break;
   case'yirlater':st.yirSeen=new Date().getFullYear()-1;prefs();$('#dlg').close();break;
