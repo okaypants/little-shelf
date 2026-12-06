@@ -411,7 +411,7 @@ details.cother .cgrid{margin-top:10px}
 .mnav{display:flex;align-items:center;gap:6px}.mnav .mono{font-size:13px;text-transform:uppercase;letter-spacing:.1em;min-width:150px;text-align:center}
 .mnav button.plain{font-size:26px;min-height:44px;min-width:44px;padding:0;text-decoration:none}.mnav .tday{font-size:14px!important;margin-left:auto;text-decoration:underline!important;min-width:0!important}
 .calhero{display:grid;gap:12px}
-.calhero .mood{justify-self:start;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;background:var(--acc2);color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:6px 9px;transform:rotate(-2deg)}
+.mood{justify-self:start;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;background:var(--acc2);color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:6px 9px;transform:rotate(-2deg)}
 .calhero h2{font-size:38px;line-height:1.02;letter-spacing:-.02em;margin:4px 0 0}
 h3.sub{margin:10px 0 0;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .stack3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:6px 4px 0}
@@ -442,13 +442,32 @@ button.ncard{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 150px;scrol
 .cfil .chips{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px 6px 0;scrollbar-width:none}.cfil .chip{flex:none;padding:0 12px}.csep{flex:none;width:1px;background:#b9bfc5;margin:4px 4px}
 
 button.cmore{grid-column:1/-1;justify-self:center;margin:8px 0}
+
+/* ranking */
+.rk{display:grid;gap:18px}
+.rkpair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+button.rkc{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:6px;align-content:start;padding:10px;border:1px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);transition:transform .1s}
+.rkc .cv2{width:100%}.rkc b{font-size:15px;line-height:1.2}.rkc .au{font-size:13px}
+.rkc:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}.rkc:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.rkor{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.rkfoot{display:flex;justify-content:space-between;align-items:center;gap:10px}.rkfoot .mono{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+#rdlg{max-width:560px}
+ol.rklist{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid #c9ced3}
+.rklist li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #c9ced3}
+.rkn{font-size:15px;font-weight:600;text-align:right;padding-right:4px}
+.rklist li:nth-child(-n+3) .rkn{color:var(--acc2-text)}
+button.rkrow{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;min-width:0}.rkrow b{display:block;font-size:16px;line-height:1.2}.rkrow .au{font-size:13px}
+.rkmv{font-size:13px;color:var(--mute)}
+button.calentry.yir{background:var(--acc2);box-shadow:3px 3px 0 var(--ink)}.calentry.yir .mono{color:var(--ink)}
+
+button.rkbadge{justify-self:start;margin-top:10px;padding:0;min-height:0;font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2-text)}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
   <div class="logo">
    <div><h1>Little Shelf</h1><div class="stats" id="stats">Your library catalogue</div></div>
   </div>
-  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#calendar" id="n-calendar">Calendar</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a><a href="#review" id="n-review">Year</a></nav>
+  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#calendar" id="n-calendar">Calendar</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a><a href="#ranking" id="n-ranking">Ranking</a></nav>
  </div>
  <div class="srow">
   <label class="sr" for="q">Search your books</label>
@@ -462,6 +481,7 @@ button.cmore{grid-column:1/-1;justify-self:center;margin:8px 0}
 <dialog id="dlg" aria-labelledby="dt"></dialog>
 <dialog id="sdlg" aria-label="Scan a book"></dialog>
 <dialog id="cdlg" aria-label="Pick a cover"></dialog>
+<dialog id="rdlg" aria-label="Your ranking"></dialog>
 <div class="toast" id="toast" hidden></div>
 <script src="vendor/zxing.min.js" defer></script>
 <script src="app.js" defer></script>
