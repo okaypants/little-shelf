@@ -149,7 +149,7 @@ const W = {
   scanPhoto: "Use a photo instead",
   scanNoCam: "The camera isn't available. Allow camera access, or use a photo or type the number.",
   scanLooking: "Looking it up…",
-  scanNotFound: "Couldn't find that barcode. Type the title instead.",
+  scanNotFound: "Barcode # isn't in the free lookup. Type the title below, or tap Adding a box set. The barcode is kept, so next time it's recognised.",
 
   // ---- Lists ----
   listsTitle: "Lists",

@@ -225,7 +225,7 @@ function addSheet(p) {
   const d = $('#dlg');
   d.innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button data-act="close" aria-label="Close">✕</button></div>
   <div class="db"><form id="findf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><label class="f">${W.addFind}<input id="findq" placeholder="${esc(W.addFindPh)}" value="${esc(preset.q || '')}" autocomplete="off"></label><button class="pri">Search</button></form>
-  <p class="hint">${W.addFindHint}</p><div class="found" id="found"></div>
+  ${preset.note ? `<p class="lbl c" style="justify-self:start;transform:none;text-transform:none;letter-spacing:0;font:500 14px/1.4 'Inter Tight',sans-serif">${esc(preset.note)}</p>` : ''}<p class="hint">${W.addFindHint}</p><div class="found" id="found"></div>
   <div style="display:flex;flex-wrap:wrap;gap:6px 18px"><button class="plain" data-act="manual">${W.addManual}</button><button class="plain" data-act="addbox">${W.boxAddLink}</button></div></div>`;
   if (!d.open) d.showModal();
   if (preset.q) findRun(preset.q); else setTimeout(() => $('#findq')?.focus(), 50);
@@ -784,7 +784,11 @@ function parseUPCTitle(t) {
   return { fmt, label, title };
 }
 async function lookupUPC(code) {
-  const d = await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`); const it = (d.items || [])[0]; if (!it) return null;
+  // free sources a browser is allowed to ask; each one is tried in turn
+  let it = null;
+  try { const o = await J(`https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,image_front_url`); const pr = o && o.status === 1 && o.product; if (pr && pr.product_name) it = { title: pr.product_name, brand: pr.brands || '', images: pr.image_front_url ? [pr.image_front_url] : [] }; } catch (e) {}
+  if (!it) { try { const d = await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`); it = (d.items || [])[0] || null; } catch (e) {} }
+  if (!it) return null;
   const p = parseUPCTitle(it.title); if (!p.label && it.brand) p.label = LABELS.find(l => it.brand.toLowerCase().includes(l.toLowerCase())) || '';
   return { ...p, raw: it.title, imgs: (it.images || []).filter(u => /^https:\/\//.test(u)).slice(0, 6).map(u => ({ thumb: u, big: u, fmt: p.fmt, label: p.label, upc: true })) };
 }
@@ -826,7 +830,7 @@ async function handleUPC(code) {
   toast(W.scanLooking);
   let x = null; try { x = await lookupUPC(code); } catch (e) {}
   const p = { how: 'own', copy: { upc: code, format: x && x.fmt || 'Blu-ray', label: x && x.label || '' }, upcImgs: x ? x.imgs : [], q: x ? x.title : '' };
-  if (!x) toast(W.scanNotFound);
+  if (!x) p.note = W.scanNotFound.replace('#', code);
   if (x && isBoxTitle(x.title + ' ' + (x.raw || ''))) { boxSheet(null, { name: x.title, copy: p.copy, upcImgs: p.upcImgs }); return; }
   addSheet(p);
 }
