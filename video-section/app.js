@@ -36,7 +36,7 @@ const LK = 'moviebinder.v1';
 const st = { tab: 'shelf', q: '', f: new Set(), sort: 'added', look: 'big', fOpen: false, gone: false, sel: null, moods: {}, rkmode: 'ask', quiet: false, cal: null, lastBackup: 0 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
 st.f = new Set(); st.sel = null; st.gone = false; st.q = '';
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ tab: st.tab, sort: st.sort, look: st.look, moods: st.moods, rkmode: st.rkmode, quiet: st.quiet, lastBackup: st.lastBackup, vocab: st.vocab })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ tab: st.tab, sort: st.sort, look: st.look, moods: st.moods, rkmode: st.rkmode, quiet: st.quiet, lastBackup: st.lastBackup, vocab: st.vocab, helper: st.helper })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('moviebinder', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -783,10 +783,13 @@ function parseUPCTitle(t) {
   const title = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(4k|uhd|ultra hd|blu-?ray|dvd|vhs|digital|widescreen|special edition|criterion collection|the criterion collection|\+|\/)\b/gi, ' ').replace(/\s*[-:,]\s*$/, '').replace(/\s+/g, ' ').trim();
   return { fmt, label, title };
 }
+const helperUrl = () => /^https:\/\/[^\s"'<>]+$/.test(st.helper || '') ? st.helper.replace(/\/+$/, '') : '';
 async function lookupUPC(code) {
   // free sources a browser is allowed to ask; each one is tried in turn
   let it = null;
-  try { const o = await J(`https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,image_front_url`); const pr = o && o.status === 1 && o.product; if (pr && pr.product_name) it = { title: pr.product_name, brand: pr.brands || '', images: pr.image_front_url ? [pr.image_front_url] : [] }; } catch (e) {}
+  const hp = helperUrl();
+  if (hp) { try { const d = await J(`${hp}${hp.includes('?') ? '&' : '?'}upc=${encodeURIComponent(code)}`); it = (d.items || [])[0] || null; } catch (e) { st.helperFail = true; } }
+  if (!it) try { const o = await J(`https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,image_front_url`); const pr = o && o.status === 1 && o.product; if (pr && pr.product_name) it = { title: pr.product_name, brand: pr.brands || '', images: pr.image_front_url ? [pr.image_front_url] : [] }; } catch (e) {}
   if (!it) { try { const d = await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`); it = (d.items || [])[0] || null; } catch (e) {} }
   if (!it) return null;
   const p = parseUPCTitle(it.title); if (!p.label && it.brand) p.label = LABELS.find(l => it.brand.toLowerCase().includes(l.toLowerCase())) || '';
@@ -830,7 +833,8 @@ async function handleUPC(code) {
   toast(W.scanLooking);
   let x = null; try { x = await lookupUPC(code); } catch (e) {}
   const p = { how: 'own', copy: { upc: code, format: x && x.fmt || 'Blu-ray', label: x && x.label || '' }, upcImgs: x ? x.imgs : [], q: x ? x.title : '' };
-  if (!x) p.note = W.scanNotFound.replace('#', code);
+  if (!x) p.note = (st.helperFail ? W.helperDown + ' ' : '') + W.scanNotFound.replace('#', code);
+  st.helperFail = false;
   if (x && isBoxTitle(x.title + ' ' + (x.raw || ''))) { boxSheet(null, { name: x.title, copy: p.copy, upcImgs: p.upcImgs }); return; }
   addSheet(p);
 }
@@ -841,6 +845,7 @@ function menuSheet() {
   const s = $('#sheet'), n = films.size;
   s.innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button data-act="close" aria-label="Close">✕</button></div><div class="db"><p class="mono mute">${W.savedPhone}${st.lastBackup ? ' · last backup ' + new Date(st.lastBackup).toLocaleDateString() : ''}</p>
   <h3>${W.backupTitle}</h3><p>${W.backupText}</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="pri" data-act="backup" ${n ? '' : 'disabled'}>${W.backupSave}</button><label class="btn">${W.backupRestore}<input type="file" accept="application/json,.json" class="sr" id="restoreIn"></label></div>
+  <h3>${W.helperTitle}</h3><p>${W.helperText}</p><form id="hpf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><label class="f"><span class="sr">${W.helperTitle}</span><input name="u" inputmode="url" placeholder="https://….workers.dev" value="${esc(st.helper || '')}"></label><button class="pri">Save</button></form>
   ${n ? '' : `<button data-act="samples" style="justify-self:start">${W.emptySamples}</button>`}</div>`;
   if (!s.open) s.showModal();
 }
@@ -977,6 +982,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'ff') saveForm();
   else if (id === 'cf') saveCopy();
+  else if (id === 'hpf') { const v = e.target.u.value.trim(); if (v && !/^https:\/\//.test(v)) { toast(W.helperBad); return; } st.helper = v; prefs(); $('#sheet').close(); toast(v ? W.helperSaved : W.helperOff); }
   else if (id === 'bxf') saveBox();
   else if (id === 'wf') saveWatch();
   else if (id === 'findf') findRun($('#findq').value.trim());

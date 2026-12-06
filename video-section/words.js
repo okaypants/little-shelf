@@ -194,6 +194,12 @@ const W = {
   backupRestore: "Restore from a backup file",
   backupDone: "Backup saved",
   restored: " films restored",
+  helperTitle: "Barcode lookup helper",
+  helperText: "Paste the address of your lookup helper here so scans can find discs and box sets.",
+  helperSaved: "Lookup helper saved",
+  helperOff: "Lookup helper removed",
+  helperBad: "That address should start with https://",
+  helperDown: "The lookup helper didn't answer.",
   badBackup: "That doesn't look like a backup",
   savedPhone: "Saved on this phone",
 };
