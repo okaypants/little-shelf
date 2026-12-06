@@ -56,9 +56,9 @@ function sorted(arr){const s=st.sort;return arr.sort((a,b)=>s==='title'?a.title.
 
 function render(){
  const view=['lent','playlists'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
- for(const v of['shelf','lent','playlists']){const a=$('#n-'+v);v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+ for(const v of['shelf','playlists']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
  const all=[...books.values()],lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
- $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lent} lent out · ${lists.size} playlist${lists.size===1?'':'s'}`:'Your library catalogue';
+ $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lists.size} playlist${lists.size===1?'':'s'}`:'Your library catalogue';
  $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():shelfView();
 }
 
@@ -73,7 +73,7 @@ function shelfView(){
  const res=sorted(all.filter(matches));
  const anyF=st.f.size||st.status||st.lent||st.q;
  return`${anyF?'':nook(all)}<div class="cols"><details class="box filters" ${st.fOpen?'open':''}><summary>Filters${st.f.size+(st.status?1:0)+(st.lent?1:0)?` · ${st.f.size+(st.status?1:0)+(st.lent?1:0)} on`:''}</summary>
- <div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button></div></div>
+ <div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button></div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
  ${GROUPS.map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
  <p class="hint" style="margin:14px 0 0">Pick as many as you like. A book has to match all of them.</p></details>
  <section aria-label="Books"><div class="bar"><span class="n">${res.length} of ${all.length} book${all.length===1?'':'s'}</span>${anyF?'<button class="plain" data-act="clear">Clear filters</button>':''}
@@ -85,7 +85,6 @@ function shelfView(){
 function nook(all){
  const rd=all.filter(b=>b.status==='reading').slice(0,2),out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since))),ls=[...lists.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3);
  return`<div class="nook"><div class="tile" style="background:var(--lilac)"><h3>Reading now</h3>${rd.length?rd.map(b=>`<div class="now">${cardHTML(b).replace(/<span class="meta">[\s\S]*<\/span><\/button>$/,'</button>')}<div><div class="f" style="font-size:22px">${esc(b.title)}</div><div class="hint">${esc(b.author)}</div></div></div>`).join(''):'<p class="hint" style="margin:0">Nothing on the go. Set a book to Reading and it shows up here.</p>'}</div>
- <div class="tile" style="background:var(--peach)"><h3>Lent out · ${out.length}</h3>${out.slice(0,4).map(b=>`<div class="tl"><span><b>${esc(b.title)}</b> · ${esc(b.loan.to)}</span><span style="white-space:nowrap">${daysSince(b.loan.since)}d</span></div>`).join('')||'<p class="hint" style="margin:0">Everything is home.</p>'}<a href="#lent">See all</a></div>
  <div class="tile" style="background:var(--mint)"><h3>Playlists</h3>${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="plain" style="justify-content:flex-start;text-decoration:none;padding:0" data-list-go="${esc(l.id)}"><span class="stack">${bs.slice(0,5).map(b=>mini(b)).join('')}</span><b>${esc(l.name)}</b></button>`}).join('')||'<p class="hint" style="margin:0">Make little stacks like winter novellas.</p>'}<a href="#playlists">All playlists</a></div></div>`}
 const LOOKS=[['cards','Cards'],['tiles','Tiles'],['ledger','Ledger'],['gallery','Gallery']];
 function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.added||0)||String(x.id).localeCompare(String(y.id)));return String(all.indexOf(b)+1).padStart(4,'0')}

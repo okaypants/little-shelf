@@ -239,13 +239,15 @@ table.stack{display:table;padding:0}
 .tw{overflow-x:auto}th{font-weight:500;font-size:10px;text-transform:uppercase}td{padding:10px 8px}
 @media(max-width:600px){td,th{padding-inline:6px}.tw td .pri{padding:6px 10px}}
 .lrow .st{font-size:10px;text-transform:uppercase;color:var(--mute)}.gcell .au{font-size:12px}
+.nook{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}@media(max-width:900px){.nook{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
   <div class="logo">
    <div><h1>Little Shelf</h1><div class="stats" id="stats">Your library catalogue</div></div>
   </div>
-  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#lent" id="n-lent">Lent out</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Playlists</a></nav>
+  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Playlists</a></nav>
  </div>
  <div class="srow">
   <label class="sr" for="q">Search your books</label>
