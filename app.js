@@ -32,8 +32,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
 function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -68,14 +68,25 @@ function removeBooks(ids,quiet){const gone=ids.map(id=>books.get(id)).filter(Boo
  lists.forEach(l=>{if((l.books||[]).some(x=>ids.includes(x))){ls.push(clone(l));const n=clone(l);n.books=n.books.filter(x=>!ids.includes(x));if(n.sample&&!n.books.length)drop(n.id);else putList(n)}});
  ids.forEach(id=>drop(id));if(st.sel)ids.forEach(id=>st.sel.delete(id));render();
  if(!quiet)toastUndo(gone.length===1?`Removed ${gone[0].title}`:`Removed ${gone.length} books`,()=>{gone.forEach(b=>{books.set(b.id,b);store(b,'book')});ls.forEach(l=>putList(l));render();toast('Back on your shelf')})}
+const LEFT={gave:'Gave away',sold:'Sold',donated:'Donated',swapped:'Swapped',lost:'Lost',kept:'Never came back',borrowed:'Wasn\u2019t mine',worn:'Fell apart'};
+function leaveSheet(ids){const one=ids.length===1&&books.get(ids[0]);
+ $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px;line-height:1.15">How did ${one?esc(one.title):ids.length+' books'} leave your shelf?</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
+ <div class="db qsheet"><p class="hint" style="margin:0">${ids.length===1?'It':'They'}'ll stay in your history and your ranking, just off the shelf.</p>
+ <div class="leavegrid">${Object.entries(LEFT).map(([k,n])=>`<button data-leave="${k}">${n}</button>`).join('')}</div>
+ <label>To whom, or where (optional)<input id="leaveNote" placeholder="e.g. my sister, the little free library"></label>
+ <button class="plain" data-act="delforever" style="justify-self:start;padding:0;min-height:36px;color:var(--mute)">Delete ${ids.length===1?'it':'them'} completely (added by mistake)</button></div>`;
+ $('#dlg').dataset.leave=ids.join(',');const d=$('#dlg');if(!d.open)d.showModal()}
+function markGone(ids,how,note){const before=ids.map(id=>books.get(id)).filter(Boolean).map(clone);const at=today();
+ before.forEach(o=>{const b=books.get(o.id);b.gone={how,note:note||'',at};delete b.loan;putBook(b)});if(st.sel)ids.forEach(id=>st.sel.delete(id));render();
+ toastUndo(before.length===1?`${LEFT[how]}: ${before[0].title}`:`${LEFT[how]}: ${before.length} books`,()=>{before.forEach(b=>{books.set(b.id,b);store(b,'book')});render();toast('Back on your shelf')})}
 function quickSheet(id){const b=books.get(id);if(!b)return;const q=[['read','Mark as read'],['reading','Reading now'],['tbr','To read']].filter(([k])=>k!==b.status);
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px;line-height:1.15">${esc(b.title)}${b.author?`<span class="au" style="display:block;font-size:15px;font-weight:400">${esc(b.author)}</span>`:''}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
- <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-qedit="${esc(id)}">Edit details</button><button data-chcover="${esc(id)}">Change cover</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qsel="${esc(id)}">Select several…</button><button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button></div>`;
+ <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-qedit="${esc(id)}">Edit details</button><button data-chcover="${esc(id)}">Change cover</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qsel="${esc(id)}">Select several…</button>${b.gone?`<button data-ungone="${esc(id)}">Back on my shelf</button><button class="plain" data-act="delforever1" data-id="${esc(id)}">Delete completely</button>`:`<button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button>`}</div>`;
  const d=$('#dlg');if(!d.open)d.showModal()}
 function render(){
  const view=['lent','playlists','calendar','review','ranking'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
  for(const v of['shelf','playlists','calendar','ranking']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent'||v==='calendar'&&view==='review')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
- const all=[...books.values()],lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
+ const all=[...books.values()].filter(b=>!b.gone),lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
  $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lists.size} list${lists.size===1?'':'s'}`:'Your library catalogue';
  $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():view==='calendar'?calendarView():view==='review'?reviewView():view==='ranking'?rankingView():shelfView();
  if(st.sel)$('#main').querySelectorAll('[data-open]').forEach(el=>{el.toggleAttribute('data-sel',st.sel.has(el.dataset.open));el.setAttribute('aria-pressed',st.sel.has(el.dataset.open))});
@@ -84,7 +95,7 @@ function render(){
 
 function chip(key,label,count){return`<button class="chip" data-f="${esc(key)}" aria-pressed="${st.f.has(key)}">${esc(label)}${count!=null?` <small>${count}</small>`:''}</button>`}
 function shelfView(){
- const all=[...books.values()];
+ const every=[...books.values()],goneN=every.filter(b=>b.gone).length;if(!goneN)st.goneF=false;const all=st.goneF?every.filter(b=>b.gone):every.filter(b=>!b.gone);
  if(!all.length)return`<div class="box empty"><h2>Your shelf is empty</h2><p>Add your first book, scan a barcode, or fill the shelf with a few sample books to try things out. You can delete the samples any time.</p><div class="btns"><button class="pri" data-act="add">+ Add a book</button><button data-act="samples">Fill with sample books</button><button data-act="backup">Restore a backup</button></div></div>`;
  const counts={};const bump=(g,t)=>{const k=g+':'+t;counts[k]=(counts[k]||0)+1};
  all.forEach(b=>{stkOf(b).forEach(t=>bump('stk',t));GROUPS.forEach(([g])=>((b.tags||{})[g]||[]).forEach(t=>bump(g,t)));(b.flaws||[]).forEach(t=>bump('cond',t));if(b.grade)bump('cond',b.grade);if(b.binding)bump('bind',b.binding);(b.edition||'').split(', ').filter(Boolean).forEach(t=>bump('bind',t))});
@@ -92,11 +103,11 @@ function shelfView(){
  const sc=s=>all.filter(b=>b.status===s).length;
  const isJ=st.kind==='journals',kindOk=b=>st.q||isJ===(b.type==='journal');
  const res=sorted(all.filter(b=>kindOk(b)&&matches(b)));
- const anyF=st.f.size||st.status||st.lent||st.q;
- const smp=all.filter(b=>b.sample).length;
+ const anyF=st.f.size||st.status||st.lent||st.q||st.goneF;
+ const smp=every.filter(b=>b.sample).length;
  const selbar=st.sel?`<div class="selbar" role="toolbar" aria-label="Selected books"><span class="mono">${st.sel.size} selected</span><button class="plain" data-act="selall">Select all</button><button class="qrm" data-act="selrm" ${st.sel.size?'':'disabled'}>Remove</button><button data-act="select">Done</button></div>`:'';
  const narrow=innerWidth<=820;const FD=`<details class="box filters" ${st.fOpen?'open':''}><summary>Filters${st.f.size+(st.status?1:0)+(st.lent?1:0)?` · ${st.f.size+(st.status?1:0)+(st.lent?1:0)} on`:''}</summary>
- <div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button></div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
+ <div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button>${goneN?`<button class="chip" data-act="gonef" aria-pressed="${!!st.goneF}">Gone from the shelf <small>${goneN}</small></button>`:''}</div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
  ${grp('stk','Stickers')}${GROUPS.map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
  <p class="hint" style="margin:14px 0 0">Pick as many as you like. A book has to match all of them.</p></details>`;
  return`${smp?`<div class="smpbar"><span>${smp} sample book${smp===1?'':'s'}, just to try things out</span><button data-act="rmsamples">Remove samples</button></div>`:''}${selbar}<div class="${narrow?'':'cols'}">${narrow?'':FD}
@@ -115,7 +126,7 @@ const LOOKS=[['gallery','Big covers',IC('<rect x="2.5" y="3" width="7.5" height=
 function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.added||0)||String(x.id).localeCompare(String(y.id)));return String(all.indexOf(b)+1).padStart(4,'0')}
 function stTag(b){return b.loan?`<span class="lentk">Lent · ${esc(b.loan.to)}</span>`:`<span>${esc(stName(b.status))}</span>`}
 const HEART=w=>`<svg viewBox="0 0 24 22" width="${w}" height="${Math.round(w*22/24)}" aria-label="Favourite" role="img"><path d="M12 20.5S2 14.4 2 7.6A5 5 0 0 1 12 5a5 5 0 0 1 10 2.6C22 14.4 12 20.5 12 20.5Z" fill="#f4877c" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
-function stk(b){const m=stkOf(b);const t=b.loan?'with '+b.loan.to:STK_ORDER.find(x=>m.has(x))||'';return t==='♥'&&!b.loan?`<i class="hst">${HEART(30)}</i>`:t?`<i class="stk${b.loan?' lent':''}">${esc(t)}</i>`:''}
+function stk(b){if(b.gone)return`<i class="stk gone">${esc(LEFT[b.gone.how]||'Gone')}</i>`;const m=stkOf(b);const t=b.loan?'with '+b.loan.to:STK_ORDER.find(x=>m.has(x))||'';return t==='♥'&&!b.loan?`<i class="hst">${HEART(30)}</i>`:t?`<i class="stk${b.loan?' lent':''}">${esc(t)}</i>`:''}
 function cov(b,cls,st2){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt="">${st2?stk(b):''}</span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span>${st2?stk(b):''}</span>`}
 function jlabel(b){return[b.issue&&'No. '+b.issue,b.season].filter(Boolean).join(' · ')}
 function journalWall(res){const g=new Map();res.forEach(b=>{const k=b.title.trim();g.set(k,[...(g.get(k)||[]),b])});
@@ -167,7 +178,7 @@ function viewBook(id){
  const row=(k,v)=>v?`<div class="kv"><span class="mono">${k}</span><span>${v}</span></div>`:'';
  const nextSt=b.status==='reading'?['read','Mark as read']:b.status==='read'?null:['reading','Start reading'];
  $('#dlg').innerHTML=`<div class="dh"><span class="mono" style="font-size:11px;text-transform:uppercase;color:var(--mute)">${esc(stName(b.status))}${b.rating?' · '+stars(b.rating):''}</span><span style="display:flex;gap:8px"><button type="button" data-edit="${esc(b.id)}">Edit</button><button type="button" data-act="close" aria-label="Close">✕</button></span></div>
- <div class="db bp">
+ <div class="db bp">${b.gone?`<div class="gonebar"><span><b>${esc(LEFT[b.gone.how]||'Gone')}</b>${b.gone.note?' · '+esc(b.gone.note):''} · ${esc(fd(b.gone.at))}</span><button data-ungone="${esc(b.id)}">Back on my shelf</button></div>`:''}
   <div class="bphead"><button type="button" class="bpcbtn" data-chcover="${esc(b.id)}" aria-label="Change cover">${cov(b,'bpc')}${stkOf(b).has('♥')?`<i class="hst big">${HEART(56)}</i>`:''}<span class="chc">Change cover</span></button><div class="bpt"><h2>${esc(b.title)}</h2>${auOf(b)?`<p class="au" style="font-size:16px;margin:4px 0 0">${esc(auOf(b))}</p>`:''}<p class="mono" style="font-size:11px;color:var(--mute);margin:10px 0 0;text-transform:uppercase">${[b.year,b.pages&&b.pages+' pages',b.series].filter(Boolean).map(esc).join(' · ')}</p>${rankNo(b)?`<button class="plain rkbadge" data-go="ranking">No. ${rankNo(b)} in your ranking</button>`:b.status==='read'&&b.type!=='journal'?`<button class="plain rkbadge" data-rankme="${esc(b.id)}">Place in your ranking</button>`:''}</div></div>
   ${m.length?`<div class="stks">${m.filter(t=>t!=='♥').map(t=>`<i class="stk3">${esc(t)}</i>`).join('')}</div>`:''}
   ${b.loan?`<div class="loan"><span>With <b>${esc(b.loan.to)}</b> since ${fd(b.loan.since)}</span><button class="pri" data-ret="${esc(b.id)}">Returned</button></div>`:''}
@@ -286,24 +297,55 @@ async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='str
 const ranked=()=>[...books.values()].filter(b=>b.rk!=null&&b.type!=='journal').sort((a,b)=>b.rk-a.rk);
 const rankNo=b=>{if(b.rk==null)return 0;const r=ranked();return r.findIndex(x=>x.id===b.id)+1};
 let rk=null;
+const BANDS=['Still with me','Faded','Still bugs me'];
+const bandOf=(i,n)=>{const t=Math.round(n/3);return i<t?0:i>=n-t?2:1};
 function rankStart(id,queue){const b=books.get(id);if(!b)return;const list=ranked().filter(x=>x.id!==id);
  if(!list.length){b.rk=1000;putBook(b);render();sticker('No. 1 · your ranking begins');rankNext(queue||[]);return}
- rk={id,lo:0,hi:list.length,list,queue:queue||[]};rankAsk()}
+ rk={id,lo:0,hi:list.length,list,queue:queue||[]};st.rkmode==='scroll'?rankScroll(Math.floor(list.length/2)):rankAsk()}
 function rankAsk(){const{id,lo,hi,list}=rk;if(lo>=hi)return rankPlace();const mid=Math.floor((lo+hi)/2),a=books.get(id),o=list[mid];rk.mid=mid;
  const left=Math.max(1,Math.ceil(Math.log2(hi-lo+1)));const c=(b,k)=>`<button class="rkc" data-rkpick="${k}">${cov(b,'')}<b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></button>`;
- const d=$('#rdlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">Which did you like more?</h2><button type="button" data-act="rkskip">Not now</button></div><div class="db rk"><div class="rkpair">${c(a,'new')}<span class="rkor mono">or</span>${c(o,'old')}</div><div class="rkfoot"><button class="plain" data-rkpick="same">Too close to call</button><span class="mono">About ${left} more</span></div></div>`;if(!d.open)d.showModal()}
+ const d=$('#rdlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">Which did you love more?</h2><button type="button" data-act="rkskip">Not now</button></div><div class="db rk"><div class="rkpair">${c(a,'new')}<span class="rkor mono">or</span>${c(o,'old')}</div><p class="hint" style="margin:0">Loved and still with you goes higher. The ones that still bug you go lowest.</p><div class="rkfoot"><button class="plain" data-rkpick="same">Too close to call</button><span class="mono">About ${left} more</span></div><button class="plain rsswap" data-act="rsgo">Or scroll to place it yourself</button></div>`;if(!d.open)d.showModal()}
 function rankPick(k){if(!rk)return;const m=rk.mid;if(k==='new')rk.hi=m;else if(k==='old')rk.lo=m+1;else{rk.lo=rk.hi=m+1}rankAsk()}
 function rankPlace(){const{id,lo,list,queue}=rk;rk=null;const b=books.get(id);if(!b)return;const up=list[lo-1],dn=list[lo];
  let v=up&&dn?(up.rk+dn.rk)/2:up?up.rk-1000:dn?dn.rk+1000:1000;
  if(up&&dn&&Math.abs(up.rk-dn.rk)<1e-6){const all=[...list.slice(0,lo),b,...list.slice(lo)];all.forEach((x,i)=>{x.rk=(all.length-i)*1000;putBook(x)});v=b.rk}
  b.rk=v;putBook(b);$('#rdlg').close();render();if($('#dlg').open&&$('#dlg [data-chcover="'+id+'"]'))viewBook(id);
  sticker(`No. ${lo+1} of ${list.length+1}`);rankNext(queue)}
+// ---- scroll to place: a still arrow that clicks between books ----
+let actx=null;
+function tickOn(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function tick(){try{navigator.vibrate&&navigator.vibrate(5)}catch(e){}if(st.quiet||!actx||actx.state!=='running')return;
+ try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.setValueAtTime(2200,t);o.frequency.exponentialRampToValueAtTime(900,t+.018);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.035)}catch(e){}}
+function rankScroll(start){if(!rk)return;const{id,list}=rk,b=books.get(id),n=list.length,big=n>=6;
+ const row=(x,i)=>(big&&(i===0||bandOf(i,n)!==bandOf(i-1,n))?`<div class="rsband mono">${BANDS[bandOf(i,n)]}</div>`:'')+`<div class="rsrow"><span class="rkn mono">${i+1}</span>${mini(x)}<span class="rst"><b>${esc(x.title)}</b><span class="au">${esc(auOf(x))}</span></span>${x.gone?`<i class="rsgone mono">${esc(LEFT[x.gone.how]||'Gone')}</i>`:''}</div>`;
+ const d=$('#rdlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">Where does it go?</h2><button type="button" data-act="rkskip">Not now</button></div>
+ <div class="db rs"><div class="rsnew">${mini(b)}<span class="rst"><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></span><span class="rspos mono" aria-live="polite"></span></div>
+ <div class="rsbox"><div class="rsmark" aria-hidden="true"><svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1 L15 9 L1 17 Z" fill="var(--acc2)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+ <div class="rsscroll" tabindex="0" aria-label="Scroll to choose a spot"><div class="rspad"></div>${list.map((x,i)=>`<div class="rsgap" data-i="${i}"></div>${row(x,i)}`).join('')}<div class="rsgap" data-i="${n}"></div><div class="rspad"></div></div>
+ <div class="rsrail" aria-hidden="true"><i></i></div></div>
+ <div class="rsfoot"><button type="button" class="rsstep" data-rs="-1" aria-label="Up one">▲</button><button type="button" class="rsstep" data-rs="1" aria-label="Down one">▼</button><button type="button" class="pri" data-act="rsput">Put it here</button></div>
+ <div class="rkfoot"><button class="plain" data-act="rsask">Help me decide instead</button><button class="plain" data-act="rsquiet">${st.quiet?'Clicks: off':'Clicks: on'}</button></div></div>`;
+ if(!d.open)d.showModal();
+ const sc=d.querySelector('.rsscroll'),gaps=[...sc.querySelectorAll('.rsgap')],pos=d.querySelector('.rspos'),thumb=d.querySelector('.rsrail i'),rail=d.querySelector('.rsrail');
+ let cur=-1,quiet=true;const mid=g=>g.offsetTop+g.offsetHeight/2;
+ const at=()=>{const c=sc.scrollTop+sc.clientHeight/2;let best=0,bd=1e9;gaps.forEach((g,i)=>{const dd=Math.abs(mid(g)-c);if(dd<bd){bd=dd;best=i}});return best};
+ const show=i=>{if(i===cur)return;cur=i;rk.at=i;gaps.forEach((g,j)=>g.classList.toggle('on',j===i));pos.textContent=`No. ${i+1} of ${n+1}`+(big?' · '+BANDS[bandOf(i,n+1)]:'');if(!quiet)tick()};
+ const go=(i,smooth)=>{i=Math.max(0,Math.min(n,i));sc.scrollTo({top:mid(gaps[i])-sc.clientHeight/2,behavior:smooth?'smooth':'auto'})};
+ const upd=()=>{show(at());const m=sc.scrollHeight-sc.clientHeight;thumb.style.top=`calc(10px + ${m>0?sc.scrollTop/m:0} * (100% - 20px))`};
+ sc.addEventListener('scroll',upd,{passive:true});
+ sc.addEventListener('pointerdown',tickOn);sc.addEventListener('touchend',tickOn,{passive:true});
+ sc.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();go(cur+(e.key==='ArrowDown'?1:-1),true)}});
+ d.querySelectorAll('[data-rs]').forEach(x=>x.onclick=()=>{tickOn();go(cur+ +x.dataset.rs,true)});
+ const zip=e=>{const r=rail.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));go(Math.round(f*n),false)};
+ rail.addEventListener('pointerdown',e=>{tickOn();rail.setPointerCapture(e.pointerId);rail.classList.add('on');zip(e);rail.onpointermove=zip});
+ const off=()=>{rail.onpointermove=null;rail.classList.remove('on')};rail.addEventListener('pointerup',off);rail.addEventListener('pointercancel',off);
+ requestAnimationFrame(()=>{go(start==null?Math.floor(n/2):start,false);upd();setTimeout(()=>{quiet=false},80)})}
 function rankNext(q){if(q&&q.length){const n=q.shift();setTimeout(()=>{const b=books.get(n);if(b&&b.rk==null)rankStart(n,q);else rankNext(q)},900)}}
 function rankSoon(b){if(b&&b.type!=='journal'&&b.rk==null)setTimeout(()=>{const x=books.get(b.id);if(x&&x.rk==null&&x.status==='read'&&!$('#rdlg').open)rankStart(x.id)},1500)}
 function rankingView(){const r=ranked(),rest=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal');
- return`<div style="display:grid;gap:22px"><section class="calhero"><span class="mood">Yours alone</span><h2>Your ranking</h2><p class="au" style="font-size:16px;margin:0">Built a pick at a time: each time you finish a book, choose which you liked more. It never has to be finished.</p></section>
+ return`<div style="display:grid;gap:22px"><section class="calhero"><span class="mood">Yours alone</span><h2>Your ranking</h2><p class="au" style="font-size:16px;margin:0">The books that stay with you. Loved and still on your mind at the top, the ones that faded in the middle, and the ones that still bug you at the bottom. Books you’ve given away stay here too.</p></section>
  ${rest.length?`<div class="lastyr">${rest.length} read book${rest.length===1?' isn’t':'s aren’t'} ranked yet. <button class="plain" data-act="rankrest">Place them, one at a time</button> (stop whenever you like).</div>`:''}
- ${r.length?`<ol class="rklist">${r.map((b,i)=>`<li><span class="rkn mono">${i+1}</span><button class="rkrow" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></span></button><button class="plain rkmv" data-rerank="${esc(b.id)}">Move</button></li>`).join('')}</ol>`:`<p class="hint">Nothing ranked yet. Mark a book as read and you'll get a quick pick or two.</p>`}
+ ${r.length?`<ol class="rklist">${r.map((b,i)=>`${r.length>=6&&(i===0||bandOf(i,r.length)!==bandOf(i-1,r.length))?`<li class="rkband mono">${BANDS[bandOf(i,r.length)]}</li>`:''}<li><span class="rkn mono${i<3?' top':''}">${i+1}</span><button class="rkrow" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.gone?` · <i class="rsgone mono">${esc(LEFT[b.gone.how]||'Gone')}</i>`:''}</span></span></button><button class="plain rkmv" data-rerank="${esc(b.id)}">Move</button></li>`).join('')}</ol>`:`<p class="hint">Nothing ranked yet. Mark a book as read and you'll get a quick pick or two.</p>`}
  </div>`}
 // ---- reading calendar & year in review ----
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -406,7 +448,7 @@ const SM=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 function whenOf(t){if(!t.from)return'Any time';const[m1,d1]=t.from,[m2,d2]=t.to;let s;if(m1===m2&&d1===1&&d2>=new Date(2025,m1+1,0).getDate())s='All of '+MONTHS[m1];else if(m1===m2&&d1===d2)s=SM[m1]+' '+d1;else s=SM[m1]+' '+d1+' – '+SM[m2]+' '+d2;return(t.approx?'Around ':'')+s}
 function daysUntil(t,now){const s=new Date(now.getFullYear(),t.from[0],t.from[1]);if(s<new Date(now.getFullYear(),now.getMonth(),now.getDate()))s.setFullYear(s.getFullYear()+1);return Math.round((s-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5)}
 const KORD={day:0,week:1,leadup:2,month:3,season:4,anytime:5};
-function shelfFits(t,only){return[...books.values()].filter(b=>(!only||b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t))}
+function shelfFits(t,only){return[...books.values()].filter(b=>!b.gone&&(!only||b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t))}
 function thRow(t,extra){const n=shelfFits(t,1).length;return`<button class="thm" data-theme="${esc(t.id)}"><span class="mono">${esc(t.kind==='anytime'?'Any time':whenOf(t))}${t.event?' · event':''}${extra?' · '+esc(extra):''}</span><b>${esc(t.name)}</b>${n?`<span class="mono n">${n} on your shelf</span>`:''}</button>`}
 function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFullYear(),key=y+'-'+id,waved=new Set((st.waved||{})[key]||[]);
  const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
@@ -423,7 +465,7 @@ const yirOpen=()=>new Date().getMonth()===0&&finishedIn(new Date().getFullYear()
 function calendarView(){
  const now=new Date(),cm=now.getMonth(),m=st.calM??cm,y=m>=cm?now.getFullYear():now.getFullYear()+1,t=themeFor(m),key=now.getFullYear()+'-'+m,dim=new Date(y,m+1,0).getDate();
  const waved=new Set((st.waved||{})[key]||[]);
- const pool=[...books.values()].filter(b=>(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t)&&!waved.has(b.id));
+ const pool=[...books.values()].filter(b=>!b.gone&&(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t)&&!waved.has(b.id));
  const picks=pool.sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,3);
  const last=finishedIn(now.getFullYear()-(m>cm?0:1),m).filter(b=>m!==cm||pd(b.finished).getFullYear()<now.getFullYear());
  // themes touching this month, as day spans
@@ -516,7 +558,7 @@ function shareDialog(){$('#dlg').innerHTML=`<form id="shf" novalidate><div class
  <p class="hint" style="margin:0">Friends see small stickers: Ask to borrow, Out right now, Stays home (signed and first editions), Free to a good home (Donor). They never see who has a book, your notes or prices.</p>
  <div class="btns"><button class="pri" type="submit">Make the page</button></div></div></form>`;const d=$('#dlg');if(!d.open)d.showModal()}
 async function makeShare(opt){
- const items=[...books.values()].filter(b=>b.status!=='want'&&(opt.journals||b.type!=='journal')).map(b=>({t:b.title,a:b.type==='journal'?jlabel(b):b.author||'',y:b.year||'',j:b.type==='journal'?1:0,c:/^data:image\/(png|webp|jpeg);base64,/.test(b.img||'')?b.img:'',k:col(b),f:friendTag(b),g:Object.values(b.tags||{}).flat().slice(0,8)})).filter(x=>!opt.lendable||x.f==='Ask to borrow'||x.f==='Free to a good home').sort((a,b)=>a.t.localeCompare(b.t));
+ const items=[...books.values()].filter(b=>!b.gone&&b.status!=='want'&&(opt.journals||b.type!=='journal')).map(b=>({t:b.title,a:b.type==='journal'?jlabel(b):b.author||'',y:b.year||'',j:b.type==='journal'?1:0,c:/^data:image\/(png|webp|jpeg);base64,/.test(b.img||'')?b.img:'',k:col(b),f:friendTag(b),g:Object.values(b.tags||{}).flat().slice(0,8)})).filter(x=>!opt.lendable||x.f==='Ask to borrow'||x.f==='Free to a good home').sort((a,b)=>a.t.localeCompare(b.t));
  const data=JSON.stringify(items).replace(/</g,'\\u003c');
  const title=opt.title||'A little shelf';
  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
@@ -690,7 +732,7 @@ function showCovers(opts,q){if(opts)lastOpts=opts;if(q)coverQ=q;opts=lastOpts;co
 }
 async function keepCover(url){try{const r=await fetch(url,{mode:'cors'});if(!r.ok)throw 0;return await toCover(await r.blob())}catch(e){return url}}
 async function handleIsbn(n,dupOk){
- const have=!dupOk&&[...books.values()].find(b=>isbnNorm(b.isbn)===n);
+ const have=!dupOk&&[...books.values()].find(b=>!b.gone&&isbnNorm(b.isbn)===n);
  if(have){const d=$('#sdlg');d.innerHTML=`<div class="dh" style="background:var(--peach)"><h2 style="font-size:24px">You already own this one!</h2><button type="button" data-act="scanclose" aria-label="Close">✕</button></div><div class="db"><div style="display:flex;gap:14px;align-items:center">${mini(have)}<span><b>${esc(have.title)}</b>${have.author?', '+esc(have.author):''}<br><span class="hint">${esc([have.binding,have.grade,have.loan?'with '+have.loan.to:''].filter(Boolean).join(' · '))}</span></span></div><div class="btns"><button class="pri" data-act="ownedopen" data-id="${esc(have.id)}">Open it</button><button data-act="owneddup" data-id="${esc(have.id)}">Add another copy</button><button data-act="scanclose">Never mind</button></div></div>`;if(!d.open)d.showModal();return}
  toast('Looking it up…');
  const info=await lookup(n);
@@ -730,14 +772,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
- if(d.rerank){const b=books.get(d.rerank);if(!b)return;const old=b.rk;delete b.rk;putBook(b);rankStart(b.id);rk&&(rk.undo=old);return}
+ if(d.rerank){const b=books.get(d.rerank);if(!b)return;const was=rankNo(b)-1,old=b.rk;delete b.rk;putBook(b);const list=ranked().filter(x=>x.id!==b.id);if(!list.length){b.rk=old;putBook(b);return}tickOn();rk={id:b.id,lo:0,hi:list.length,list,queue:[],undo:old};rankScroll(was);return}
  if(d.rankme){rankStart(d.rankme);return}
  if(d.chcover){const id=d.chcover,b=books.get(id);if(!b)return;if(t.closest('.qsheet'))$('#dlg').close();pickCover({title:b.title,author:b.author,isbn:b.isbn,chg:true},u=>{const x=books.get(id);if(u===undefined||!x)return;if(u===null){delete x.img;delete x.coverUrl}else if(u.startsWith('data:')){x.img=u;delete x.coverUrl}else{x.coverUrl=u;delete x.img}putBook(x);render();if($('#dlg').open)viewBook(id);toast('Cover updated')});return}
  if(d.qopen){$('#dlg').close();viewBook(d.qopen);return}
  if(d.qedit){$('#dlg').close();openBook(d.qedit);return}
  if(d.qset){const[id,k]=d.qset.split('|'),b=books.get(id);b.status=k;if(k==='read'&&!b.finished){const n=new Date();b.finished=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())}putBook(b);$('#dlg').close();render();toast('Saved ✓');if(k==='read')rankSoon(b);return}
  if(d.qsel){$('#dlg').close();st.sel=new Set([d.qsel]);if(location.hash&&location.hash!=='#shelf')location.hash='shelf';render();return}
- if(d.qrm){$('#dlg').close();removeBooks([d.qrm]);return}
+ if(d.qrm){leaveSheet([d.qrm]);return}
+ if(d.leave){const ids=($('#dlg').dataset.leave||'').split(',').filter(Boolean),note=($('#leaveNote')||{}).value||'';$('#dlg').close();markGone(ids,d.leave,note.trim());return}
+ if(d.ungone){const b=books.get(d.ungone);if(!b)return;delete b.gone;putBook(b);render();viewBook(b.id);toast('Back on your shelf');return}
  if(d.edit){openBook(d.edit);return}
  if(d.qst){const b=clone(books.get(d.id));const was=b.status;b.status=d.qst;if(d.qst==='read'&&!b.finished)b.finished=today();putBook(b);render();viewBook(b.id);if(d.qst==='read'&&was!=='read'){sticker('Read · '+new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}));rankSoon(b)}return}
  if(d.tagjump){$('#dlg').close();st.f.clear();st.f.add(d.tagjump);location.hash='shelf';render();return}
@@ -776,12 +820,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   case'undo':{const f=undoFn;undoFn=null;$('#toast').hidden=true;$('#toast').classList.remove('undo');f&&f();break}
   case'select':st.sel=st.sel?null:new Set();render();break;
   case'selall':$('#main').querySelectorAll('section[aria-label=Books] [data-open]').forEach(el=>st.sel.add(el.dataset.open));render();break;
-  case'selrm':{const ids=[...st.sel];st.sel=null;removeBooks(ids);break}
+  case'selrm':{const ids=[...st.sel];st.sel=null;render();leaveSheet(ids);break}
+  case'delforever1':$('#dlg').close();removeBooks([t.dataset.id]);break;
+  case'delforever':{const ids=($('#dlg').dataset.leave||'').split(',').filter(Boolean);$('#dlg').close();removeBooks(ids);break}
   case'rmsamples':{const ids=[...books.values()].filter(b=>b.sample).map(b=>b.id);removeBooks(ids);break}
  case'backup':backup();break;
- case'clear':st.f.clear();st.status='';st.lent=false;st.q='';$('#q').value='';render();break;
+ case'clear':st.f.clear();st.status='';st.lent=false;st.goneF=false;st.q='';$('#q').value='';render();break;
  case'lentf':st.lent=!st.lent;render();break;
- case'pick':{const r=[...books.values()].filter(matches),u=r.filter(b=>b.status==='tbr'||b.status==='want'),p=u.length?u:r;if(p.length)openBook(p[Math.floor(Math.random()*p.length)].id);break}
+  case'gonef':st.goneF=!st.goneF;render();break;
+ case'pick':{const r=[...books.values()].filter(b=>!b.gone).filter(matches),u=r.filter(b=>b.status==='tbr'||b.status==='want'),p=u.length?u:r;if(p.length)openBook(p[Math.floor(Math.random()*p.length)].id);break}
  case'lend':saveForm('lend');break;
  case'return':saveForm('return');break;
  case'delbook':if(t.dataset.sure){const id=editing;drop(id);lists.forEach(l=>{if((l.books||[]).includes(id)){const n=clone(l);n.books=n.books.filter(x=>x!==id);putList(n)}});$('#dlg').close();render();toast('Deleted')}else{t.dataset.sure=1;t.textContent='Tap again to delete'}break;
@@ -794,6 +841,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'scanclose':stopScan();$('#sdlg').close();break;
  case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}stopScan();$('#sdlg').close();handleIsbn(v);break}
  case'rkskip':{if(rk&&rk.undo!=null){const b=books.get(rk.id);if(b){b.rk=rk.undo;putBook(b)}}rk=null;$('#rdlg').close();render();break}
+  case'rsgo':{tickOn();st.rkmode='scroll';prefs();rankScroll(rk&&rk.mid);break}
+  case'rsask':{if(!rk)break;st.rkmode='';prefs();rk.lo=0;rk.hi=rk.list.length;rankAsk();break}
+  case'rsput':{if(!rk||rk.at==null)break;rk.lo=rk.at;rankPlace();break}
+  case'rsquiet':{st.quiet=!st.quiet;prefs();if(!st.quiet)tickOn();t.textContent=st.quiet?'Clicks: off':'Clicks: on';break}
   case'rankrest':{const q=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal').map(b=>b.id);if(q.length)rankStart(q.shift(),q);break}
   case'yirgo':st.yirSeen=new Date().getFullYear()-1;st.revY=st.yirSeen;prefs();$('#dlg').open&&$('#dlg').close();location.hash='review';break;
   case'yirlater':st.yirSeen=new Date().getFullYear()-1;prefs();$('#dlg').close();break;

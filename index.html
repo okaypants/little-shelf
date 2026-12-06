@@ -455,12 +455,49 @@ button.rkc{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:6px;a
 ol.rklist{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid #c9ced3}
 .rklist li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #c9ced3}
 .rkn{font-size:15px;font-weight:600;text-align:right;padding-right:4px}
-.rklist li:nth-child(-n+3) .rkn{color:var(--acc2-text)}
 button.rkrow{all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;min-width:0}.rkrow b{display:block;font-size:16px;line-height:1.2}.rkrow .au{font-size:13px}
 .rkmv{font-size:13px;color:var(--mute)}
 button.calentry.yir{background:var(--acc2);box-shadow:3px 3px 0 var(--ink)}.calentry.yir .mono{color:var(--ink)}
 
 button.rkbadge{justify-self:start;margin-top:10px;padding:0;min-height:0;font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2-text)}
+
+/* how a book left the shelf */
+.leavegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.leavegrid button{border:1px solid var(--ink);background:var(--card);padding:12px 10px;font:500 15px 'Inter Tight',sans-serif;text-align:left;box-shadow:2px 2px 0 var(--ink)}
+.leavegrid button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.gonebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px dashed var(--ink);padding:10px 12px;font-size:14px;background:var(--card)}
+.gonebar b{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+.gonebar button{font-size:13px;color:var(--acc-text,var(--acc))}
+.stk.gone{background:var(--card)!important;color:var(--mute)!important;border-style:dashed;box-shadow:none}
+.cv2:has(.stk.gone) img,.cv2:has(.stk.gone)>span{opacity:.55}
+/* ranking bands + scroll to place */
+.rklist li.rkband{display:block;grid-template-columns:none;border-bottom:0;padding:18px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rklist li.rkband:first-child{padding-top:8px}
+i.rsgone{font-style:normal;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px dashed var(--mute);padding:1px 4px}
+.rsswap{justify-self:center;font-size:14px}
+.rs{display:grid;gap:12px}
+.rsnew{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink)}
+.rst{min-width:0;flex:1}.rst b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rst .au{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rspos{font-size:11px;letter-spacing:.06em;text-transform:uppercase;text-align:center;flex:none;max-width:42%;background:var(--acc2);border:1px solid var(--ink);padding:5px 7px;transform:rotate(-3deg)}
+.rsbox{position:relative;height:min(52vh,420px);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.rsscroll{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;padding:0 30px 0 26px;outline:none;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.rsscroll::-webkit-scrollbar{display:none}
+.rspad{height:calc(50% - 11px)}
+.rsgap{height:22px;scroll-snap-align:center;position:relative}
+.rsgap.on::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--acc2-text);transform:translateY(-1px)}
+.rsrow{display:flex;gap:10px;align-items:center;height:48px;opacity:.85}
+.rsrow .rkn{width:26px;flex:none}.rsrow .mini{width:26px;height:39px}
+.rsband{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:6px 0 0 36px}
+.rsmark{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none;line-height:0}
+.rsrail{position:absolute;right:0;top:0;bottom:0;width:26px;cursor:grab;touch-action:none;z-index:2}
+.rsrail::before{content:"";position:absolute;left:12px;top:10px;bottom:10px;border-left:1px dotted var(--mute)}
+.rsrail i{position:absolute;left:6px;width:13px;height:13px;margin-top:-6px;border:1px solid var(--ink);background:var(--card);top:10px}
+.rsrail.on i{background:var(--acc2)}
+.rsfoot{display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+.rsstep{border:1px solid var(--ink);background:var(--card);width:48px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+.rsstep:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+.rklist li .rkn.top{color:var(--acc2-text)}
+.qsheet button.plain{box-shadow:none!important;border:0!important;background:none!important;text-decoration:underline}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
