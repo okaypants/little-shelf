@@ -606,19 +606,33 @@ async function lookup(isbn){
  if(o.title){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&fields=first_publish_year&limit=1`);const y=d.docs&&d.docs[0]&&d.docs[0].first_publish_year;if(y)o.year=String(y)}catch(e){}}
  return o}
 function probe(url){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i.naturalWidth>20);i.onerror=()=>ok(false);i.src=url;setTimeout(()=>ok(false),8000)})}
+const BIGPUB=/penguin|oxford|norton|vintage|modern library|everyman|nyrb|new york review|bantam|signet|puffin|folio society|faber|picador|farrar|\bfsg\b|knopf|random house|harper|macmillan|bloomsbury|scribner|anchor|simon|little, brown|houghton|viking|chatto|jonathan cape|grove|new directions|graywolf|riverhead|cambridge university|broadview|bedford|hogarth|virago|persephone|pushkin|fitzcarraldo|canongate|granta|serpent|melville|coffee house|europa|archipelago|ecco|doubleday|knopf|pantheon|w\. ?w\.|classics/i;
+const PODPUB=/createspace|independently published|independent publishing|lulu|kessinger|forgotten books|nabu|bibliolife|blurb|general books|lightning source|amazon|wentworth|hansebooks|outlook verlag|kindle|digireads|ediciones|editorial|editora|edizioni|verlag|éditions|editions gallimard|createspace|book on demand|bod\b|public domain|true sign|fv editions|sheba blake|lector house|alpha editions|anboco|maven|culturea|dreamscape|pinnacle press|suzeteo/i;
 async function coverOptions(q){
- const out=[],seen=new Set(),add=(url,label,thumb,other,meta)=>{if(url&&!seen.has(url)&&out.length<50){seen.add(url);out.push({url,label,thumb:thumb||url,other:!!other,...(meta||{})})}};
+ const cand=[],seen=new Set(),add=(url,label,thumb,other,meta)=>{if(url&&!seen.has(url)){seen.add(url);cand.push({url,label,thumb:thumb||url,other:!!other,...(meta||{})})}};
  const LN={fre:'French',ger:'German',spa:'Spanish',ita:'Italian',por:'Portuguese',rus:'Russian',jpn:'Japanese',chi:'Chinese',kor:'Korean',dut:'Dutch',swe:'Swedish',nor:'Norwegian',dan:'Danish',pol:'Polish',tur:'Turkish',gre:'Greek',heb:'Hebrew',ara:'Arabic',fin:'Finnish',cze:'Czech',hun:'Hungarian',cat:'Catalan',gle:'Irish'};
- const jobs=[];
- if(q.isbn)jobs.push(probe(`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg?default=false`).then(ok=>{if(ok)out.unshift({url:`https://covers.openlibrary.org/b/isbn/${q.isbn}-L.jpg`,label:'Your scanned edition',thumb:`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg`,mine:true})}));
+ const jobs=[],mine=[];const pub=((st.cf||{}).pub||'').trim();
+ if(q.isbn)jobs.push(probe(`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg?default=false`).then(ok=>{if(ok)mine.push({url:`https://covers.openlibrary.org/b/isbn/${q.isbn}-L.jpg`,label:'Your scanned edition',thumb:`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg`,mine:true,lang:'en'})}));
  if(q.title){
-  jobs.push((async()=>{const s=await J(q.free?`https://openlibrary.org/search.json?q=${encodeURIComponent(q.free)}&fields=key&limit=1`:`https://openlibrary.org/search.json?title=${encodeURIComponent(q.title)}${q.author?'&author='+encodeURIComponent(q.author):''}&fields=key&limit=1`);const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;const e=await J(`https://openlibrary.org${k}/editions.json?limit=60`);(e.entries||[]).forEach(x=>{const id=(x.covers||[]).find(c=>c>0);const ls=(x.languages||[]).map(l=>String(l.key||'').split('/').pop());const oth=ls.length&&!ls.includes('eng');if(id)add(`https://covers.openlibrary.org/b/id/${id}-L.jpg`,[oth?(LN[ls[0]]||ls[0].toUpperCase()):'',(x.publishers||[])[0],x.physical_format,yr(x.publish_date)].filter(Boolean).join(' · ')||'Edition',`https://covers.openlibrary.org/b/id/${id}-M.jpg`,oth,{lang:ls.length?(oth?'other':'en'):'',fmt:x.physical_format||'',pub:(x.publishers||[]).join(' '),et:x.title||''})})})().catch(()=>{}));
-  jobs.push((async()=>{const g=await J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q.free||('intitle:'+q.title+(q.author?' inauthor:'+q.author.split(',')[0]:'')))}&maxResults=30`);(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);const oth=v.language&&v.language!=='en';if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','').replace('zoom=1','zoom=2');add(u,[oth?String(v.language).toUpperCase():'',v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition',u.replace('zoom=2','zoom=1'),oth,{lang:v.language?(oth?'other':'en'):'',fmt:'',pub:v.publisher||'',et:v.title||''})}})})().catch(()=>{}));
+  // every edition of the work on Open Library, not just the first few
+  jobs.push((async()=>{const s=await J(q.free?`https://openlibrary.org/search.json?q=${encodeURIComponent(q.free)}&fields=key&limit=1`:`https://openlibrary.org/search.json?title=${encodeURIComponent(q.title)}${q.author?'&author='+encodeURIComponent(q.author):''}&fields=key&limit=1`);const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;
+   const pages=await Promise.all([0,1000].map(o=>J(`https://openlibrary.org${k}/editions.json?limit=1000&offset=${o}`).catch(()=>({}))));
+   pages.flatMap(e=>e.entries||[]).forEach(x=>{const id=(x.covers||[]).find(c=>c>0);const ls=(x.languages||[]).map(l=>String(l.key||'').split('/').pop());const oth=ls.length&&!ls.includes('eng');if(id)add(`https://covers.openlibrary.org/b/id/${id}-L.jpg`,[oth?(LN[ls[0]]||ls[0].toUpperCase()):'',(x.publishers||[])[0],x.physical_format,yr(x.publish_date)].filter(Boolean).join(' · ')||'Edition',`https://covers.openlibrary.org/b/id/${id}-M.jpg`,oth,{lang:ls.length?(oth?'other':'en'):'',fmt:x.physical_format||'',pub:(x.publishers||[]).join(' '),et:x.title||''})})})().catch(()=>{}));
+  // Google Books, English editions, plus the publisher if you typed one
+  const gq=q.free||('intitle:'+q.title+(q.author?' inauthor:'+q.author.split(',')[0]:''));
+  const gget=qq=>J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(qq)}&maxResults=40&printType=books${((st.cf||{}).lang??'en')==='en'?'&langRestrict=en':''}`).then(g=>(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);const oth=v.language&&v.language!=='en';if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','').replace('zoom=1','zoom=2');add(u,[oth?String(v.language).toUpperCase():'',v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition',u.replace('zoom=2','zoom=1'),oth,{lang:v.language?(oth?'other':'en'):'',fmt:'',pub:v.publisher||'',et:v.title||''})}})).catch(()=>{});
+  jobs.push(gget(gq));if(pub)jobs.push(gget(gq+' inpublisher:'+pub));const fm=(st.cf||{}).fmt;if(fm)jobs.push(gget(gq+' '+fm));
  }
- await Promise.all(jobs);return out}
+ await Promise.all(jobs);
+ const score=o=>(o.lang==='en'?2:o.other?-6:0)+(BIGPUB.test(o.pub)?5:0)+(PODPUB.test(o.pub)?-8:0)+(o.fmt?1:0)+(o.pub?1:0);
+ cand.forEach(o=>o.sc=score(o));cand.sort((a,b)=>b.sc-a.sc);
+ // mix publishers so the first screen shows variety, best ones first
+ const mixed=[];[...new Set(cand.map(o=>o.sc))].forEach(t=>{const grp=new Map();cand.filter(o=>o.sc===t).forEach(o=>{const k=String(o.pub||'?').toLowerCase().split(/[,;]/)[0].replace(/\b(ltd|inc|books|press|publishing|classics)\b/g,'').trim();if(!grp.has(k))grp.set(k,[]);grp.get(k).push(o)});const gs=[...grp.values()],n=gs.reduce((a,g)=>a+g.length,0),start=mixed.length;for(let i=0;mixed.length-start<n;i++)gs.forEach(g=>{if(g[i])mixed.push(g[i])})});
+ mixed.forEach((o,i)=>o.ord=i);
+ return[...mine,...mixed]}
 let coverCb=null;
 async function pickCover(q,cb){
- coverCb=cb;st.cfAll=false;const d=$('#cdlg');
+ coverCb=cb;st.cfAll=false;st.cfN=48;const d=$('#cdlg');
  d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${q.chg?'Change cover':'Pick a cover'}</h2><button type="button" data-act="coverskip">${q.chg?'Cancel':'Skip'}</button></div><div class="db"><div class="ctop"><form id="cagain" class="crow"><label class="sr" for="cq">Search covers</label><input id="cq" placeholder="Search by title, author or ISBN" value="${esc([q.title,q.author].filter(Boolean).join(' '))}"><button>Search</button></form><div class="cfil" id="cfil">${coverFilters()}</div><label class="btn sun" style="justify-self:start">Take or choose a photo<input type="file" id="coverFile" accept="image/*" class="sr"></label></div>${q.isbn?`<p class="hint" style="margin:0">ISBN ${esc(q.isbn)}</p>`:''}<p class="hint" id="cmsg" style="margin:0">Finding covers from online editions…</p><div class="cgrid" id="cgrid"></div><div class="cfoot"><h3 class="mono">Other ways</h3>
  <form id="clink" class="crow"><label class="sr" for="cl">Image link</label><input id="cl" inputmode="url" placeholder="Paste an image link from a bookshop site"><button>Use</button></form>
  <button type="button" class="plain" data-act="coverplain" style="justify-self:start;padding:0">Use a plain cover for now</button></div></div>`;
@@ -627,7 +641,8 @@ async function pickCover(q,cb){
  const opts=await coverOptions(q).catch(()=>[]);
  if(!d.open||coverCb!==cb)return;
  showCovers(opts,q);}
-let lastOpts=[],coverQ={};
+let lastOpts=[],coverQ={},cvTok=0;
+async function recover(){const tk=++cvTok;$('#cmsg').textContent='Searching…';const o=await coverOptions(coverQ).catch(()=>[]);if(tk!==cvTok||!$('#cdlg').open)return;showCovers(o)}
 const FMT={paperback:/paper|soft|trade|pbk|pb\b/i,hardcover:/hard|cloth|hbk|hb\b|bound|library binding/i,'mass market':/mass/i};
 function coverFilters(){const f=st.cf||(st.cf={lang:'en',fmt:'',pub:''});const ch=(k,v,l)=>`<button type="button" class="chip" data-cf="${k}|${v}" aria-pressed="${f[k]===v}">${l}</button>`;
  return`<div class="chips">${ch('lang','en','English')}${ch('lang','','Any language')}<span class="csep"></span>${ch('fmt','','Any format')}${ch('fmt','paperback','Paperback')}${ch('fmt','hardcover','Hardcover')}${ch('fmt','mass market','Mass market')}</div><label class="sr" for="cpub">Publisher</label><input id="cpub" placeholder="Publisher, if you know it (Penguin, NYRB…)" value="${esc(f.pub)}">`}
@@ -635,14 +650,16 @@ function showCovers(opts,q){if(opts)lastOpts=opts;if(q)coverQ=q;opts=lastOpts;co
  const nw=x=>String(x||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!['the','and','books','press','publishing','publishers','ltd','inc','house','group'].includes(w));
  const tw=nw(coverQ.title);
  const judge=o=>{let miss=0,unk=0;
-  if(f.lang==='en'){if(o.other)miss++;else if(!o.lang){const ew=nw(o.et);if(ew.length&&tw.length&&!tw.every(w=>ew.includes(w)))miss++;else unk++}}
+  if(f.lang==='en'){if(o.other||(!o.lang&&PODPUB.test(o.pub||'')&&/editorial|ediciones|editora|edizioni|verlag|éditions/i.test(o.pub)))miss++;else if(!o.lang){const ew=nw(o.et);if(ew.length&&tw.length&&!tw.every(w=>ew.includes(w)))miss++;else unk++}}
   if(f.fmt){if(o.fmt){if(!FMT[f.fmt].test(o.fmt))miss++}else unk++}
   if(f.pub.trim()){const pw=nw(f.pub);if(o.pub){if(!pw.some(w=>nw(o.pub).some(x=>x.startsWith(w)||w.startsWith(x))))miss++}else unk++}
   return{miss,unk}};
- const sc=opts.map(o=>({o,...judge(o)})),shown=sc.filter(x=>!x.miss||st.cfAll).sort((p,q)=>p.miss-q.miss||p.unk-q.unk),hid=sc.length-sc.filter(x=>!x.miss).length;
+ const sc=opts.map(o=>({o,...judge(o)})),shown=sc.filter(x=>!x.miss||st.cfAll).sort((p,q)=>p.miss-q.miss||p.unk-q.unk||(p.o.ord??0)-(q.o.ord??0)),hid=sc.length-sc.filter(x=>!x.miss).length;
  const cell=({o,miss})=>`<button class="cpick${miss?' miss':''}" data-cover="${esc(o.url)}"><img src="${esc(o.thumb)}" alt="" loading="lazy"><span>${esc(o.label)}</span></button>`;
  $('#cmsg').innerHTML=shown.length?`Pick the one that matches your copy.${hid&&!st.cfAll?` <button type="button" class="plain" data-act="cfall">Show ${hid} more</button>`:''}`:opts.length?`Nothing matches those filters. <button type="button" class="plain" data-act="cfall">Show all ${opts.length}</button>`:'No covers found online. Try a different search, or a photo.';
- $('#cgrid').innerHTML=shown.map(cell).join('');
+ const N=st.cfN||48,page=shown.slice(0,N),left=shown.length-page.length;
+ $('#cgrid').innerHTML=page.map(cell).join('')+(left?`<button type="button" class="cmore" data-act="cfmore">More covers (${left} left)</button>`:'');
+ if(left&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();st.cfN=(st.cfN||48)+48;showCovers()}},{root:$('#cdlg'),rootMargin:'400px'});io.observe($('#cgrid .cmore'))}
  const tidy=()=>{const g=$('#cgrid');if(!g)return;const o=g.querySelector('details.cother');if(o&&!o.querySelector('.cpick'))o.remove();if(!g.querySelector('.cpick'))$('#cmsg').textContent='No covers found online. Try the options below.'};
  $('#cgrid').querySelectorAll('img').forEach(i=>{const rm=()=>{i.closest('button').remove();tidy()};i.onerror=rm;i.onload=()=>{if(i.naturalWidth<20)rm()}});
 }
@@ -669,9 +686,9 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='cvFile'){const f=t.files[0];if(!f)return;try{pend=await toCover(f);$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false}catch(x){toast('Couldn\'t open that picture')}return}
  if(t.id==='sort'){st.sort=t.value;prefs();render()}
  if((t.id==='lname'||t.id==='lnote')&&st.open){const l=clone(lists.get(st.open));if(t.id==='lname')l.name=t.value.trim()||l.name;else l.note=t.value.trim();putList(l);toast('Saved ✓')}});
-document.addEventListener('input',e=>{if(e.target.id==='cpub'){st.cf.pub=e.target.value;st.cfAll=false;clearTimeout(window._cpT);window._cpT=setTimeout(()=>showCovers(),250);return}if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{if(e.target.id==='cpub'){st.cf.pub=e.target.value;st.cfAll=false;clearTimeout(window._cpT);window._cpT=setTimeout(()=>{showCovers();recover()},700);return}if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
- if(e.target.id==='cagain'){const v=$('#cq').value.trim();if(!v)return;const n=v.replace(/[^0-9Xx]/g,'');const q=/^[0-9Xx\s-]+$/.test(v)&&(n.length===10||n.length===13)?{isbn:n}:{title:v,free:v};$('#cmsg').textContent='Searching…';$('#cgrid').innerHTML='';showCovers(await coverOptions(q).catch(()=>[]),q);return}
+ if(e.target.id==='cagain'){const v=$('#cq').value.trim();if(!v)return;const n=v.replace(/[^0-9Xx]/g,'');const q=/^[0-9Xx\s-]+$/.test(v)&&(n.length===10||n.length===13)?{isbn:n}:{title:v,free:v};coverQ=q;$('#cgrid').innerHTML='';recover();return}
  if(e.target.id==='clink'){const v=$('#cl').value.trim();if(!/^https:\/\/\S+$/.test(v)){toast('That needs to be a link starting with https://');return}$('#cdlg').close();toast('Saving cover…');const u=await keepCover(v);coverCb&&coverCb(u);return}
  if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;st.themes={...st.themes,[m]:{name:String(v.get('name')||'').trim()||THEMES[m].name,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast('Saved ✓')}
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
@@ -686,7 +703,7 @@ document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [da
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
- if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;$('#cfil').innerHTML=coverFilters();showCovers();return}
+ if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.chcover){const id=d.chcover,b=books.get(id);if(!b)return;if(t.closest('.qsheet'))$('#dlg').close();pickCover({title:b.title,author:b.author,isbn:b.isbn,chg:true},u=>{const x=books.get(id);if(u===undefined||!x)return;if(u===null){delete x.img;delete x.coverUrl}else if(u.startsWith('data:')){x.img=u;delete x.coverUrl}else{x.coverUrl=u;delete x.img}putBook(x);render();if($('#dlg').open)viewBook(id);toast('Cover updated')});return}
  if(d.qopen){$('#dlg').close();viewBook(d.qopen);return}
  if(d.qedit){$('#dlg').close();openBook(d.qedit);return}
@@ -749,6 +766,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'scanclose':stopScan();$('#sdlg').close();break;
  case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}stopScan();$('#sdlg').close();handleIsbn(v);break}
  case'cfall':st.cfAll=true;showCovers();break;
+  case'cfmore':st.cfN=(st.cfN||48)+48;showCovers();break;
   case'coverplain':$('#cdlg').close();coverCb&&coverCb(null);break;
   case'coverskip':$('#cdlg').close();coverCb&&coverCb(undefined);break;
  case'ownedopen':$('#sdlg').close();openBook(t.dataset.id);break;
