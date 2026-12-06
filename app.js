@@ -30,7 +30,8 @@ const LK='littleshelf.v1';let lastBackup=0;
 try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
 const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
+function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
 let dbp=null;
 function idb(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('littleshelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function tx(fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('items','readwrite');fn(t.objectStore('items'));t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
@@ -90,12 +91,13 @@ const IC=(d)=>`<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColo
 const LOOKS=[['gallery','Big covers',IC('<rect x="2" y="2" width="8" height="12"/><rect x="12" y="2" width="8" height="12"/><rect x="2" y="16" width="8" height="4"/><rect x="12" y="16" width="8" height="4"/>')],['tiles','Small covers',IC('<rect x="2" y="2" width="5" height="7"/><rect x="8.5" y="2" width="5" height="7"/><rect x="15" y="2" width="5" height="7"/><rect x="2" y="12" width="5" height="7"/><rect x="8.5" y="12" width="5" height="7"/><rect x="15" y="12" width="5" height="7"/>')],['ledger','List',IC('<rect x="2" y="3" width="3" height="4"/><rect x="7" y="4" width="13" height="2"/><rect x="2" y="9" width="3" height="4"/><rect x="7" y="10" width="13" height="2"/><rect x="2" y="15" width="3" height="4"/><rect x="7" y="16" width="13" height="2"/>')]];
 function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.added||0)||String(x.id).localeCompare(String(y.id)));return String(all.indexOf(b)+1).padStart(4,'0')}
 function stTag(b){return b.loan?`<span class="lentk">Lent · ${esc(b.loan.to)}</span>`:`<span>${esc(stName(b.status))}</span>`}
-function cov(b,cls){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt=""></span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span></span>`}
+function stk(b){const e=(b.edition||'').split(', ');const t=b.loan?'with '+b.loan.to:e.includes('Signed')?'Signed':e.includes('Inscribed')?'Inscribed':e.includes('First edition, first printing')?'1st edition':'';return t?`<i class="stk${b.loan?' lent':''}">${esc(t)}</i>`:''}
+function cov(b,cls,st2){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt="">${st2?stk(b):''}</span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span>${st2?stk(b):''}</span>`}
 function layoutHTML(res){const L=LOOKS.some(x=>x[0]===st.look)?st.look:'tiles',lab=b=>`${esc(b.title)}${b.author?' by '+esc(b.author):''}`;
  if(L==='cards')return`<div class="L-cards">${res.map(b=>`<button class="icard" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="ib"><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="mono r">${stTag(b)}</span></button>`).join('')}</div>`;
- if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span>${b.loan?`<span class="mono">${stTag(b)}</span>`:''}</button>`).join('')}</div>`;
+ if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`;
  if(L==='ledger')return`<div class="L-ledger"><div class="lhd mono"><span></span><span>Title / Author</span><span>Status</span></div>${res.map(b=>`<button class="lrow" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'lth')}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?', '+esc(b.year):''}${b.loan?` · <span class="lentk">with ${esc(b.loan.to)}</span>`:''}</span></span><span class="mono st">${esc(stName(b.status))}</span></button>`).join('')}</div>`;
- return`<div class="L-gallery">${res.map(b=>`<button class="gal" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="mono gl"><span>${esc(b.year||'')}</span>${stTag(b)}</span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`}
+ return`<div class="L-gallery">${res.map(b=>`<button class="gal" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b,'',1)}<span class="mono gl"><span>${esc(b.year||'')}</span><span>${esc(stName(b.status))}</span></span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`}
 function cardHTML(b){return`<button class="bk" data-open="${esc(b.id)}" aria-label="${esc(b.title)}${b.author?' by '+esc(b.author):''}">${b.loan?`<span class="sticker">with ${esc(b.loan.to)}</span>`:''}${img(b)?`<span class="cv pic"><img src="${img(b)}" alt=""></span><span class="ptitle">${esc(b.title)}</span>`:`<span class="cv" style="background:${col(b)}"><span class="f t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span></span>`}<span class="meta"><span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span>${stars(b.rating)}</span></button>`}
 function rowHTML(b){const tg=[...Object.values(b.tags||{}).flat(),b.grade,b.binding].filter(Boolean);return`<button class="row" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="tg">${esc(tg.join(' · '))}</span><span style="display:flex;gap:6px;align-items:center">${b.loan?`<span class="pill" style="background:var(--peach)">with ${esc(b.loan.to)}</span>`:''}<span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span></span></button>`}
 
@@ -171,7 +173,7 @@ async function oldToCover(file){const bm=await createImageBitmap(file),W=300,H=4
 function saveForm(mode){
  const f=$('#bf'),v=new FormData(f),g=k=>String(v.get(k)||'').trim();
  const title=g('title');if(!title){f.title.focus();toast('A title, please!');return}
- const b=editing&&books.get(editing)?clone(books.get(editing)):{id:mkid('b'),added:Date.now(),history:[]};
+ const b=editing&&books.get(editing)?clone(books.get(editing)):{id:mkid('b'),added:Date.now(),history:[]};const wasRead=b.status==='read';
  Object.assign(b,{title,author:g('author'),year:g('year'),series:g('series'),status:g('status'),rating:+g('rating')||0,finished:g('finished'),where:g('where'),pages:g('pages'),binding:g('binding'),publisher:g('publisher'),eyear:g('eyear'),isbn:g('isbn'),printing:g('printing'),paid:g('paid'),edition:v.getAll('edition').join(', '),grade:g('grade'),jacket:g('jacket'),flaws:v.getAll('flaws'),cnotes:g('cnotes'),notes:g('notes'),cover:+g('cover')});
  if(!Number.isInteger(b.cover))delete b.cover;
  if(pend===null){delete b.img;delete b.coverUrl}else if(pend&&pend.startsWith('data:')){b.img=pend;delete b.coverUrl}else if(pend){b.coverUrl=pend;delete b.img}
@@ -184,7 +186,7 @@ function saveForm(mode){
  lists.forEach(l=>{const has=(l.books||[]).includes(b.id),want=chosen.has(l.id);if(has!==want){const n=clone(l);n.books=want?[...(n.books||[]),b.id]:n.books.filter(x=>x!==b.id);putList(n)}});
  if(g('newList'))putList({id:mkid('l'),name:g('newList'),note:'',books:[b.id],added:Date.now()});
  editing=b.id;render();
- if(mode)openBook(b.id);else{$('#dlg').close();toast(mode===undefined?'Saved ✓':'')}
+ if(mode)openBook(b.id);else{$('#dlg').close();if(b.status==='read'&&!wasRead)sticker('Read · '+new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}));else toast(mode===undefined?'Saved ✓':'')}
 }
 function returnBook(id){const b=books.get(id);if(!b||!b.loan)return;const n=clone(b);(n.history=n.history||[]).unshift({to:n.loan.to,since:n.loan.since,back:today()});delete n.loan;putBook(n);render();toast('Welcome home, '+n.title+'!')}
 
