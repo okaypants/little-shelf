@@ -561,8 +561,7 @@ const LIB=[
  {id:'halloween',kind:'week',from:[9,25],to:[9,31],tags:['ghost','horror','haunted','witches','gothic']},
  {id:'solstice',kind:'day',from:[11,21],to:[11,21],tags:['myth','folklore','fairy tale']},
  {id:'ghosts',kind:'week',from:[11,18],to:[11,24],tags:['ghost','christmas','victorian','dickens']},
- {id:'twixt',kind:'week',from:[11,26],to:[11,31],stickers:['Reread me','♥']},
- // lead-ups
+  // lead-ups
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
  {id:'pre-xmas',kind:'leadup',from:[11,1],to:[11,24],tags:['christmas','winter','wintry'],stickers:['Short read']},
@@ -907,6 +906,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
+// one tap on a book opens its short menu (Open, Edit, heart, status, Remove)
+document.addEventListener('click',e=>{const el=e.target.closest('#main [data-open]');if(!el||st.sel||el.closest('.rklist,.lastyr,.calx,.picks'))return;e.preventDefault();e.stopPropagation();quickSheet(el.dataset.open)},true);
 document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#main [data-open]'))e.preventDefault()});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
