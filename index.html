@@ -377,6 +377,18 @@ button.qrm[disabled]{opacity:.45}
 .fcount{margin:0 0 14px}
 
 .smpbar{flex-wrap:nowrap;padding:8px 8px 8px 14px}.smpbar span{flex:1}
+
+/* second accent: pink coral, for sticker moments only */
+:root{--acc2:#f4877c;--acc2-text:#c2453a;--acc2-soft:#fde3df}
+.stk,.stk3{background:var(--acc2)!important;color:var(--ink)!important}.stk2{background:var(--acc2);color:var(--ink)}
+.sticker,.stk.lent{background:var(--acc2)!important;color:var(--ink)!important;border-color:var(--ink)}
+.stk.heart,.stk3.heart{color:var(--ink)!important}
+.toast.stk-toast{background:var(--acc2)!important}
+.thm .n{border-color:var(--ink);color:var(--ink);background:var(--acc2)}
+.lentk{color:var(--acc2-text)}
+.chip[aria-pressed=true]{box-shadow:2px 2px 0 var(--acc2)}
+.stk.heart,.stk3.heart{background:none!important;border:0!important;box-shadow:none!important;transform:none;color:var(--acc2)!important;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;font-size:30px;line-height:1;padding:0}
+.stk.heart{right:8px;bottom:6px}.stk3.heart{font-size:26px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
