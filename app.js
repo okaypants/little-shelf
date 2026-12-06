@@ -30,8 +30,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
 function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -60,11 +60,11 @@ const last=a=>String(a||'').trim().split(/\s+/).pop().toLowerCase();
 function sorted(arr){const s=st.sort;return arr.sort((a,b)=>s==='title'?a.title.localeCompare(b.title):s==='author'?last(a.author).localeCompare(last(b.author))||a.title.localeCompare(b.title):s==='rating'?(b.rating||0)-(a.rating||0):s==='year'?(+a.year||9999)-(+b.year||9999):(b.added||0)-(a.added||0))}
 
 function render(){
- const view=['lent','playlists'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
- for(const v of['shelf','playlists']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+ const view=['lent','playlists','calendar','review'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
+ for(const v of['shelf','playlists']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent'||v==='playlists'&&(view==='calendar'||view==='review'))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
  const all=[...books.values()],lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
  $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lists.size} list${lists.size===1?'':'s'}`:'Your library catalogue';
- $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():shelfView();
+ $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():view==='calendar'?calendarView():view==='review'?reviewView():shelfView();
 }
 
 function chip(key,label,count){return`<button class="chip" data-f="${esc(key)}" aria-pressed="${st.f.has(key)}">${esc(label)}${count!=null?` <small>${count}</small>`:''}</button>`}
@@ -126,7 +126,7 @@ function listsView(){
  const l=st.open&&lists.get(st.open);
  if(l)return listDetail(l);
  const ls=[...lists.values()].sort((a,b)=>(b.added||0)-(a.added||0));
- return`<div style="display:grid;gap:24px"><div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Lists</h2></div><div class="box" style="padding:16px 18px;border-style:dashed;display:grid;gap:4px"><span class="mono" style="font-size:11px;text-transform:uppercase;color:var(--mute)">Coming later</span><b>Reading calendar &amp; year in review</b><span class="hint">Gentle monthly themes and a fun look back at your year. No pressure, ever.</span></div>
+ return`<div style="display:grid;gap:24px"><div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Lists</h2></div><button class="calentry" data-go="calendar"><span class="mono">Reading calendar · ${MONTHS[new Date().getMonth()]}</span><b>${esc(themeFor(new Date().getMonth()).name)}</b><span class="au">Gentle monthly themes and your year in books</span></button>
  <form class="box" id="newList" style="padding:16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>New list<input name="name" placeholder="Winter novellas, books to teach, banned & brilliant…" required></label><button class="pri">Make it</button></form>
  ${ls.length?`<div class="lcards">${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="lc" data-list="${esc(l.id)}"><span class="stack">${bs.slice(0,7).map(b=>`${mini(b)}`).join('')||'<span class="hint">No books yet</span>'}</span><span class="f" style="font-size:22px">${esc(l.name)}</span><span class="hint">${bs.length} book${bs.length===1?'':'s'}${l.note?' · '+esc(l.note):''}</span></button>`}).join('')}</div>`:'<div class="box empty"><h3>No lists yet</h3><p>Lists are little ordered stacks, like a winter novella run or a unit you teach.</p></div>'}</div>`}
 function listDetail(l){
@@ -203,7 +203,7 @@ function openBook(id,preset){
  if(!id)setTimeout(()=>{const t=d.querySelector('[name=title]');if(!t.value)t.focus()},30);
 }
 function coverPrev(b){const i=pend===null?'':pend?esc(pend):img(b);return i?`<span class="mini pic" style="width:90px;height:135px;box-shadow:4px 4px 0 var(--sh)"><img src="${i}" alt="Cover photo"></span>`:`<span class="mini" style="width:90px;height:135px;background:${col(b)};box-shadow:4px 4px 0 var(--sh)"></span>`}
-const PXW=64,PXH=96,PXN=24;
+const PXW=96,PXH=144,PXN=32;
 function quant(x,W,H){try{const d=x.getImageData(0,0,W,H),q=d.data,h=new Map();for(let i=0;i<q.length;i+=4){const k=(q[i]>>3)<<10|(q[i+1]>>3)<<5|(q[i+2]>>3);h.set(k,(h.get(k)||0)+1)}
  const top=[...h.entries()].sort((a,b)=>b[1]-a[1]),pal=[];for(const [k] of top){const c=[(k>>10&31)*8+4,(k>>5&31)*8+4,(k&31)*8+4];if(pal.every(p=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2>500))pal.push(c);if(pal.length>=PXN)break}
  for(let i=0;i<q.length;i+=4){let bi=0,bd=1e9;for(let j=0;j<pal.length;j++){const p=pal[j],dd=(p[0]-q[i])**2+(p[1]-q[i+1])**2+(p[2]-q[i+2])**2;if(dd<bd){bd=dd;bi=j}}q[i]=pal[bi][0];q[i+1]=pal[bi][1];q[i+2]=pal[bi][2];q[i+3]=255}x.putImageData(d,0,0);return true}catch(e){return false}}
@@ -266,6 +266,88 @@ function pixelate(){
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
 async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='string'&&b.img.startsWith('data:image/jpeg')){try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth<=PXW)continue;const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);quant(x,PXW,PXH);b.img=pxData(c);putBook(b)}catch(e){}}}}
+// ---- reading calendar & year in review ----
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const THEMES=[
+ {name:'Big books for long nights',blurb:'Settle into something long.',tags:['doorstopper','epic','classic'],minPages:450},
+ {name:'Love and letters',blurb:'Romance, longing and letters.',tags:['love','romance','letters','epistolary']},
+ {name:'Finish me',blurb:'A gentle second chance for books you set down.',stickers:['Partway']},
+ {name:'Poetry month',blurb:'A poem a day, or none at all.',tags:['poetry','poems'],event:true},
+ {name:'Short stories',blurb:'Small doors into other lives.',tags:['short stories','stories','story collection']},
+ {name:'Pride month',blurb:'Queer writers and stories.',tags:['queer','lgbtq','pride'],event:true},
+ {name:'Far away',blurb:'Somewhere you have never been.',tags:['travel','island','summer','abroad']},
+ {name:'In translation',blurb:'Women in Translation Month and friends.',tags:['translated','translation','in translation'],event:true},
+ {name:'Back to school',blurb:'Classics and books worth teaching.',tags:['teach this','classic','school']},
+ {name:'Spooky season',blurb:'Ghosts, gothic houses and dread.',tags:['gothic','horror','ghost','spooky','dark']},
+ {name:'Novellas in November',blurb:'Short books, big feelings.',tags:['novella'],stickers:['Short read'],event:true},
+ {name:'Winter novellas',blurb:'Short and snowy, for December evenings.',tags:['wintry','christmas','winter','snow','novella']}];
+function themeFor(m){const o=(st.themes||{})[m]||{};const t=THEMES[m];return{...t,...o,tags:o.tags||t.tags}}
+function fitsTheme(b,t){const all=Object.values(b.tags||{}).flat();const s=stkOf(b);return(t.tags||[]).some(x=>all.includes(x))||(t.stickers||[]).some(x=>s.has(x))||(t.minPages&&+b.pages>=t.minPages)}
+function finishedIn(y,m){return[...books.values()].filter(b=>b.status==='read'&&b.finished&&pd(b.finished).getFullYear()===y&&(m==null||pd(b.finished).getMonth()===m))}
+function calendarView(){
+ const now=new Date(),m=st.calM??now.getMonth(),y=now.getFullYear(),t=themeFor(m),key=y+'-'+m;
+ const waved=new Set((st.waved||{})[key]||[]);
+ const pool=[...books.values()].filter(b=>(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t)&&!waved.has(b.id));
+ const picks=pool.sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,3);
+ const readY=finishedIn(y).length,last=finishedIn(y-1,m);
+ const goalLine=st.goal?`${readY} of ${st.goal} this year. ${readY>=st.goal?'You did it, anything more is a bonus.':'A lovely pace, whatever it is.'}`:`${readY} read this year.`;
+ return`<div style="display:grid;gap:26px">
+ <div class="bar" style="margin:0"><button class="plain" data-go="playlists">← Lists</button></div>
+ <section class="calhero"><span class="mono">${MONTHS[m]}${t.event?' · reading event':''}</span><h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
+ ${picks.length?`<div class="picks">${picks.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}" aria-label="Not this one">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing on your shelf fits this one yet. That's fine. Tag books with ${esc((t.tags||[]).slice(0,3).join(', '))||'a theme'} and they'll show up here.</p>`}
+ <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Make this month yours</button></section>
+ ${last.length?`<section class="bsec"><h3>This time last year</h3><div class="chips">${last.map(b=>`<button class="chip" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join('')}</div></section>`:''}
+ <section class="bsec"><h3>The year</h3><div class="months">${MONTHS.map((n,i)=>{const th=themeFor(i),c=finishedIn(y,i).length;return`<button class="mcard${i===m?' on':''}${i===now.getMonth()?' now':''}" data-calm="${i}"><span class="mono">${n.slice(0,3)}</span><b>${esc(th.name)}</b>${c?`<span class="mono">${c} read</span>`:''}</button>`}).join('')}</div></section>
+ <section class="bsec"><h3>Your year so far</h3><p style="margin:0">${goalLine}</p><div class="btns"><button data-go="review">See your year in books</button><button class="plain" data-act="goal">${st.goal?'Change goal':'Set a goal (optional)'}</button></div></section>
+ </div>`}
+function themeEditor(m){const t=themeFor(m);$('#dlg').innerHTML=`<form id="tf" novalidate><div class="dh"><h2 style="font-size:24px">${MONTHS[m]}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
+ <label>Theme<input name="name" value="${esc(t.name)}"></label><label>Short note<input name="blurb" value="${esc(t.blurb)}"></label>
+ <label>Tags that fit<input name="tags" value="${esc((t.tags||[]).join(', '))}"><span class="hint">Books with any of these tags show up as gentle picks.</span></label>
+ <div class="btns"><button class="pri" type="submit">Save</button><button type="button" class="plain" data-resettheme="${m}">Back to the original</button></div></div></form>`;$('#tf').dataset.m=m;const d=$('#dlg');if(!d.open)d.showModal()}
+function goalEditor(){$('#dlg').innerHTML=`<form id="gf" novalidate><div class="dh"><h2 style="font-size:24px">Yearly goal</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db"><p style="margin:0">Totally optional. It only ever shows as a quiet line, never a nag.</p><label>Books this year<input name="goal" inputmode="numeric" value="${esc(st.goal||'')}" placeholder="Leave empty for no goal"></label><div class="btns"><button class="pri" type="submit">Save</button></div></div></form>`;const d=$('#dlg');if(!d.open)d.showModal()}
+const MOODC=['#7c6ad6','#9aa7b3','#5f8f8b','#c9a227','#b9bfc5','#8c84c7','#6c7a89','#a3b18a'];
+function reviewView(){
+ const years=[...new Set([...books.values()].filter(b=>b.status==='read'&&b.finished).map(b=>pd(b.finished).getFullYear()))].sort((a,b)=>b-a);
+ const y=st.revY||years[0]||new Date().getFullYear();
+ const rd=finishedIn(y).sort((a,b)=>String(a.finished).localeCompare(String(b.finished)));
+ const head=`<div class="bar" style="margin:0"><button class="plain" data-go="calendar">← Calendar</button>${years.length>1?`<span class="seg">${years.map(v=>`<button data-revy="${v}" aria-pressed="${v===y}">${v}</button>`).join('')}</span>`:''}</div>`;
+ if(!rd.length)return`<div style="display:grid;gap:22px">${head}<div class="box empty"><h2>Your ${y} in books</h2><p>Mark books as read (with a finished date) and your year fills in here, all on its own.</p></div></div>`;
+ const pages=rd.reduce((s,b)=>s+(+b.pages||0),0),withP=rd.filter(b=>+b.pages>0).sort((a,b)=>a.pages-b.pages);
+ const count=(f)=>{const c={};rd.forEach(b=>f(b).forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+ const moods=count(b=>(b.tags||{}).mood||[]),places=count(b=>(b.tags||{}).setting||[]),themes=count(b=>(b.tags||{}).theme||[]);
+ const fav=rd.find(b=>stkOf(b).has('♥'))||[...rd].sort((a,b)=>(b.rating||0)-(a.rating||0))[0];
+ const mstrip=MONTHS.map((n,i)=>{const bs=rd.filter(b=>pd(b.finished).getMonth()===i);const mc={};bs.forEach(b=>((b.tags||{}).mood||[]).forEach(t=>mc[t]=(mc[t]||0)+1));const top=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];return{n,c:bs.length,mood:top&&top[0]}});
+ const trad=MONTHS.map((n,i)=>{const t=themeFor(i),c=rd.filter(b=>pd(b.finished).getMonth()===i&&fitsTheme(b,t)).length;return c?`${c} for ${t.name} in ${n}`:''}).filter(Boolean);
+ // a little chain through shared tags
+ let chain='';const tagOf=b=>Object.values(b.tags||{}).flat();
+ outer:for(const a of rd)for(const b of rd){if(a===b)continue;const s1=tagOf(a).find(t=>tagOf(b).includes(t));if(!s1)continue;for(const c of rd){if(c===a||c===b)continue;const s2=tagOf(b).find(t=>t!==s1&&tagOf(c).includes(t)&&!tagOf(a).includes(t));if(s2){chain=`<div class="chain"><button class="chip" data-open="${esc(a.id)}">${esc(a.title)}</button><span class="mono">${esc(s1)}</span><button class="chip" data-open="${esc(b.id)}">${esc(b.title)}</button><span class="mono">${esc(s2)}</span><button class="chip" data-open="${esc(c.id)}">${esc(c.title)}</button></div>`;break outer}}}
+ const sup=[['Favourite',fav],['Shortest',withP[0]],['Longest',withP.length>1?withP[withP.length-1]:null]].filter(x=>x[1]);
+ return`<div style="display:grid;gap:26px">${head}
+ <section class="revhero"><span class="mono">Your year in books</span><h2>${y}</h2><p class="big">${rd.length} book${rd.length===1?'':'s'}${pages?` · ${pages.toLocaleString()} pages`:''}</p></section>
+ <section class="bsec"><h3>Your shelf of the year</h3><div class="ybook">${rd.map(b=>`<button class="yb" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b)}</button>`).join('')}</div></section>
+ ${moods.length?`<section class="bsec"><h3>Mood weather</h3><div class="mstrip">${mstrip.map(x=>`<span class="ms" title="${x.n}${x.mood?': '+esc(x.mood):''}" style="background:${x.mood?MOODC[hsh(x.mood)%MOODC.length]:'transparent'}"><i>${x.n[0]}</i></span>`).join('')}</div><p class="hint" style="margin:0">Mostly ${moods.slice(0,3).map(m=>esc(m[0])).join(', ')}.</p></section>`:''}
+ <section class="bsec"><h3>Little awards</h3><div class="awards">${sup.map(([k,b])=>`<button class="award" data-open="${esc(b.id)}"><span class="mono">${k}</span><b>${esc(b.title)}</b>${k!=='Favourite'&&b.pages?`<span class="au">${esc(b.pages)} pages</span>`:''}</button>`).join('')}${themes[0]?`<div class="award"><span class="mono">Theme of the year</span><b>${esc(themes[0][0])}</b></div>`:''}</div></section>
+ ${places.length?`<section class="bsec"><h3>Where you went</h3><div class="stks">${places.slice(0,12).map(p=>`<i class="stk3">${esc(p[0])}</i>`).join('')}</div></section>`:''}
+ ${trad.length?`<section class="bsec"><h3>Traditions</h3>${trad.map(t=>`<p style="margin:0">${esc(t)}</p>`).join('')}</section>`:''}
+ ${chain?`<section class="bsec"><h3>Connected</h3>${chain}</section>`:''}
+ <div class="btns"><button class="pri" data-act="yearcard" data-y="${y}">Save your year as a card</button></div>
+ </div>`}
+async function yearCard(y){
+ const rd=finishedIn(y).sort((a,b)=>String(a.finished).localeCompare(String(b.finished)));
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#eceff1';x.fillRect(0,0,W,H);x.fillStyle='#14171a';x.font='500 28px "IBM Plex Mono",monospace';x.fillText('YOUR YEAR IN BOOKS',80,120);
+ x.font='700 160px "Inter Tight",Inter,sans-serif';x.fillText(String(y),72,280);
+ const pages=rd.reduce((s,b)=>s+(+b.pages||0),0);x.font='600 48px "Inter Tight",Inter,sans-serif';x.fillText(`${rd.length} book${rd.length===1?'':'s'}${pages?' · '+pages.toLocaleString()+' pages':''}`,80,360);
+ const cols=8,cw=100,ch=150,gap=14,x0=80;let y0=420;
+ for(let i=0;i<Math.min(rd.length,40);i++){const b=rd[i],cx=x0+(i%cols)*(cw+gap),cy=y0+Math.floor(i/cols)*(ch+gap);x.fillStyle=col(b);x.fillRect(cx,cy,cw,ch);
+  const u=img(b);if(u){try{const im=new Image();im.crossOrigin='anonymous';im.src=u.replace(/&amp;/g,'&');await im.decode();x.imageSmoothingEnabled=false;x.drawImage(im,cx,cy,cw,ch)}catch(e){}}
+  x.strokeStyle='#14171a';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch)}
+ x.fillStyle='#7c6ad6';x.fillRect(80,H-110,24,24);x.fillStyle='#14171a';x.font='500 26px "IBM Plex Mono",monospace';x.fillText('LITTLE SHELF',118,H-90);
+ let blob;try{blob=await new Promise(ok=>c.toBlob(ok,'image/png'))}catch(e){}
+ if(!blob){toast('Couldn\'t make the card');return}
+ const f=new File([blob],`year-in-books-${y}.png`,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
@@ -342,6 +424,8 @@ document.addEventListener('change',async e=>{const t=e.target;
  if((t.id==='lname'||t.id==='lnote')&&st.open){const l=clone(lists.get(st.open));if(t.id==='lname')l.name=t.value.trim()||l.name;else l.note=t.value.trim();putList(l);toast('Saved ✓')}});
 document.addEventListener('input',e=>{if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
+ if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;st.themes={...st.themes,[m]:{name:String(v.get('name')||'').trim()||THEMES[m].name,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast('Saved ✓')}
+ if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
@@ -353,6 +437,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.st){st.status=st.status===d.st?'':d.st;render();return}
  if(d.look){st.look=d.look;prefs();render();return}
  if(d.kind){st.kind=d.kind;render();return}
+ if(d.go){location.hash=d.go;return}
+ if(d.calm){st.calM=+d.calm;render();return}
+ if(d.wave){const k=new Date().getFullYear()+'-'+(st.calM??new Date().getMonth());st.waved={[k]:[...((st.waved||{})[k]||[]),d.wave]};prefs();render();return}
+ if(d.edittheme!==undefined){themeEditor(+d.edittheme);return}
+ if(d.resettheme!==undefined){delete st.themes[+d.resettheme];prefs();$('#dlg').close();render();return}
+ if(d.revy){st.revY=+d.revy;render();return}
  if(d.addissue){const[t,n]=d.addissue.split('|');openBook(null,{type:'journal',title:t,issue:n,status:'tbr'});return}
  if(d.ret){returnBook(d.ret);return}
  if(d.listGo){st.open=d.listGo;st.lq='';location.hash='playlists';render();return}
@@ -366,6 +456,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'add':openBook(null);break;
  case'noimg':pend=null;$('#cvPrev').innerHTML=coverPrev(books.get(editing)||{});t.hidden=true;break;
  case'close':$('#dlg').close();break;
+ case'goal':goalEditor();break;
+ case'yearcard':yearCard(+t.dataset.y);break;
  case'samples':samples();break;
  case'backup':backup();break;
  case'clear':st.f.clear();st.status='';st.lent=false;st.q='';$('#q').value='';render();break;
