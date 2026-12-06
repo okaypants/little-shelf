@@ -906,17 +906,13 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
-let lpT=null,lpFired=false,lpX=0,lpY=0,lpId=null;
-const lpClear=()=>{document.querySelectorAll('.lphold').forEach(x=>x.classList.remove('lphold'));try{getSelection().removeAllRanges()}catch(e){}};
-document.addEventListener('click',e=>{if(lpFired){e.preventDefault();e.stopPropagation();lpFired=false}},true);
-document.addEventListener('pointerdown',e=>{lpFired=false;lpId=null;const el=e.target.closest('#main [data-open]');if(!el||st.sel||e.button>0)return;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);
- lpT=setTimeout(()=>{lpFired=true;lpId=el.dataset.open;el.classList.add('lphold');navigator.vibrate&&navigator.vibrate(12);try{getSelection().removeAllRanges()}catch(e){}},480)});
-// the menu opens once the finger lifts, so the finger never lands on one of its buttons
-const lpUp=()=>{clearTimeout(lpT);if(lpId){const id=lpId;lpId=null;lpClear();setTimeout(()=>quickSheet(id),60)}if(lpFired)setTimeout(()=>lpFired=false,500)};
-document.addEventListener('pointerup',lpUp,true);document.addEventListener('touchend',lpUp,{capture:true,passive:true});
-['pointercancel','scroll'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(lpT);if(lpId&&!lpFired&&n==='pointercancel'){lpId=null;lpClear()}},true));
-document.addEventListener('pointermove',e=>{if(!lpId&&Math.abs(e.clientX-lpX)+Math.abs(e.clientY-lpY)>10)clearTimeout(lpT)});
-document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [data-open]');if(!el)return;e.preventDefault();if(e.pointerType==='mouse'||(!lpFired&&!lpId&&e.button===2)){clearTimeout(lpT);quickSheet(el.dataset.open)}});
+// double tap a book for its quick menu; a single tap opens it
+let dtId=null,dtT=null;
+document.addEventListener('click',e=>{const el=e.target.closest('#main [data-open]');if(!el||st.sel)return;if(el.dataset.dtgo){delete el.dataset.dtgo;return}
+ e.preventDefault();e.stopPropagation();const id=el.dataset.open;
+ if(dtId===id){clearTimeout(dtT);dtId=null;navigator.vibrate&&navigator.vibrate(10);quickSheet(id);return}
+ clearTimeout(dtT);dtId=id;dtT=setTimeout(()=>{dtId=null;el.dataset.dtgo='1';el.click()},260)},true);
+document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [data-open]');if(!el)return;e.preventDefault();if(e.button===2)quickSheet(el.dataset.open)});
 document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#main [data-open]'))e.preventDefault()});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
