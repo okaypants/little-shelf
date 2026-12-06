@@ -7,7 +7,7 @@ const BINDINGS=['Trade paperback','Mass market paperback','Hardcover','Hardcover
 const EDITIONS=['First edition, first printing','First edition, later printing','Later edition','Reprint','Book club edition','Advance copy / ARC','Uncorrected proof','Limited / numbered','Signed','Inscribed','Translation','Annotated / teaching edition','Zine / small press'];
 const GRADES=['As New','Fine','Near Fine','Very Good','Good','Fair','Poor','Reading copy'];
 const FLAWS=['Spine sunned / faded','Spine discolored','Reading creases','Spine cocked / leaning','Bumped corners','Edge wear','Shelf wear','Foxing','Toned / tanned pages','Dog-eared','Water damage / tide marks','Stains','Loose hinges','Cracked spine','Loose pages','Ex-library','Remainder mark','Previous owner name','Underlining / highlighting','Marginalia','Sticker / residue','Jacket chipped','Jacket torn','Price-clipped','Missing jacket'];
-const COVERS=['#ffd6a5','#fdf0a0','#c7f2c4','#b6ecf5','#bcd4ff','#d4c8ff','#ffd0f0','#ffc4c4','#e8dcc8','#f7f3ea'];
+const COVERS=['#d9d4c7','#e6e1d5','#cfcabd','#dcd8ce','#c9c4b6','#e2ddd0','#b9c7d6','#c8d0c3','#d8c3b5','#ece8de'];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
@@ -25,9 +25,9 @@ const isbnNorm=s=>String(s||'').replace(/[^0-9Xx]/g,'').toUpperCase();
 
 let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
-const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'covers',open:null,fOpen:innerWidth>820,del:null};
+const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'gallery',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look=s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'gallery',list:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort;st.px=s.px||0;lastBackup=s.lastBackup||0}catch(e){}
 const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -58,7 +58,7 @@ function render(){
  const view=['lent','playlists'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
  for(const v of['shelf','lent','playlists']){const a=$('#n-'+v);v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
  const all=[...books.values()],lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
- $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lent} lent out · ${lists.size} playlist${lists.size===1?'':'s'}`:'Your books, all in one cozy place';
+ $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lent} lent out · ${lists.size} playlist${lists.size===1?'':'s'}`:'Your library catalogue';
  $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():shelfView();
 }
 
@@ -79,14 +79,23 @@ function shelfView(){
  <section aria-label="Books"><div class="bar"><span class="n">${res.length} of ${all.length} book${all.length===1?'':'s'}</span>${anyF?'<button class="plain" data-act="clear">Clear filters</button>':''}
  <button data-act="pick" title="Pick a random book from what's showing">Pick one for me</button>
  <label class="sr" for="sort">Sort</label><select id="sort">${[['added','Recently added'],['title','Title'],['author','Author'],['rating','Rating'],['year','Year']].map(([k,n])=>`<option value="${k}" ${st.sort===k?'selected':''}>${n}</option>`).join('')}</select>
- <span class="seg" role="group" aria-label="Layout"><button data-look="covers" aria-pressed="${st.look==='covers'}">Covers</button><button data-look="list" aria-pressed="${st.look==='list'}">List</button></span></div>
- ${res.length?(st.look==='list'?`<div class="rows">${res.map(rowHTML).join('')}</div>`:`<div class="grid">${res.map(cardHTML).join('')}</div>`):`<div class="box empty"><h3>Nothing matches</h3><p>Try fewer filters or a shorter search.</p><button data-act="clear">Clear filters</button></div>`}
+ </div><div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n])=>`<button data-look="${k}" aria-pressed="${st.look===k}">${n}</button>`).join('')}</div>
+ ${res.length?layoutHTML(res):`<div class="box empty"><h3>Nothing matches</h3><p>Try fewer filters or a shorter search.</p><button data-act="clear">Clear filters</button></div>`}
  </section></div>`}
 function nook(all){
  const rd=all.filter(b=>b.status==='reading').slice(0,2),out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since))),ls=[...lists.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3);
  return`<div class="nook"><div class="tile" style="background:var(--lilac)"><h3>Reading now</h3>${rd.length?rd.map(b=>`<div class="now">${cardHTML(b).replace(/<span class="meta">[\s\S]*<\/span><\/button>$/,'</button>')}<div><div class="f" style="font-size:22px">${esc(b.title)}</div><div class="hint">${esc(b.author)}</div></div></div>`).join(''):'<p class="hint" style="margin:0">Nothing on the go. Set a book to Reading and it shows up here.</p>'}</div>
  <div class="tile" style="background:var(--peach)"><h3>Lent out · ${out.length}</h3>${out.slice(0,4).map(b=>`<div class="tl"><span><b>${esc(b.title)}</b> · ${esc(b.loan.to)}</span><span style="white-space:nowrap">${daysSince(b.loan.since)}d</span></div>`).join('')||'<p class="hint" style="margin:0">Everything is home.</p>'}<a href="#lent">See all</a></div>
  <div class="tile" style="background:var(--mint)"><h3>Playlists</h3>${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="plain" style="justify-content:flex-start;text-decoration:none;padding:0" data-list-go="${esc(l.id)}"><span class="stack">${bs.slice(0,5).map(b=>mini(b)).join('')}</span><b>${esc(l.name)}</b></button>`}).join('')||'<p class="hint" style="margin:0">Make little stacks like winter novellas.</p>'}<a href="#playlists">All playlists</a></div></div>`}
+const LOOKS=[['cards','Cards'],['tiles','Tiles'],['ledger','Ledger'],['gallery','Gallery']];
+function callNo(b){const all=[...books.values()].sort((x,y)=>(x.added||0)-(y.added||0)||String(x.id).localeCompare(String(y.id)));return String(all.indexOf(b)+1).padStart(4,'0')}
+function stTag(b){return b.loan?`<span class="lentk">Lent · ${esc(b.loan.to)}</span>`:`<span>${esc(stName(b.status))}</span>`}
+function cov(b,cls){return img(b)?`<span class="cv2 pic ${cls||''}"><img src="${img(b)}" alt=""></span>`:`<span class="cv2 ${cls||''}" style="background:${col(b)}"><span>${esc(b.title)}</span></span>`}
+function layoutHTML(res){const L=LOOKS.some(x=>x[0]===st.look)?st.look:'gallery',lab=b=>`${esc(b.title)}${b.author?' by '+esc(b.author):''}`;
+ if(L==='cards')return`<div class="L-cards">${res.map(b=>`<button class="icard" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="ib"><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="mono r">No. ${callNo(b)}<br>${stTag(b)}</span></button>`).join('')}</div>`;
+ if(L==='tiles')return`<div class="L-tiles">${res.map(b=>`<button class="gcell" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<b>${esc(b.title)}</b><span class="mono">${b.loan?stTag(b):'No. '+callNo(b)}</span></button>`).join('')}</div>`;
+ if(L==='ledger')return`<div class="L-ledger"><div class="lhd mono"><span></span><span>Title / Author</span><span>Call no.</span></div>${res.map(b=>`<button class="lrow" data-open="${esc(b.id)}" aria-label="${lab(b)}"><span class="spine" style="background:${b.status==='reading'?'var(--acc)':col(b)}"></span><span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?', '+esc(b.year):''}${b.loan?` · <span class="lentk">with ${esc(b.loan.to)}</span>`:''}</span></span><span class="mono">${callNo(b)}</span></button>`).join('')}</div>`;
+ return`<div class="L-gallery">${res.map(b=>`<button class="gal" data-open="${esc(b.id)}" aria-label="${lab(b)}">${cov(b)}<span class="mono gl"><span>No. ${callNo(b)}</span>${stTag(b)}</span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}</span></button>`).join('')}</div>`}
 function cardHTML(b){return`<button class="bk" data-open="${esc(b.id)}" aria-label="${esc(b.title)}${b.author?' by '+esc(b.author):''}">${b.loan?`<span class="sticker">with ${esc(b.loan.to)}</span>`:''}${img(b)?`<span class="cv pic"><img src="${img(b)}" alt=""></span><span class="ptitle">${esc(b.title)}</span>`:`<span class="cv" style="background:${col(b)}"><span class="f t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span></span>`}<span class="meta"><span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span>${stars(b.rating)}</span></button>`}
 function rowHTML(b){const tg=[...Object.values(b.tags||{}).flat(),b.grade,b.binding].filter(Boolean);return`<button class="row" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(b.author)}${b.year?' · '+esc(b.year):''}</span></span><span class="tg">${esc(tg.join(' · '))}</span><span style="display:flex;gap:6px;align-items:center">${b.loan?`<span class="pill" style="background:var(--peach)">with ${esc(b.loan.to)}</span>`:''}<span class="pill s-${esc(b.status||'tbr')}">${stName(b.status)}</span></span></button>`}
 
@@ -94,7 +103,7 @@ function lentView(){
  const all=[...books.values()],out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since)));
  const hist=all.flatMap(b=>(b.history||[]).map(h=>({...h,b}))).sort((a,b)=>String(b.back).localeCompare(String(a.back))).slice(0,40);
  const people=[...new Set(out.map(b=>b.loan.to))];
- return`<div style="display:grid;gap:28px"><div><h2>Lent out</h2><p class="hint" style="margin:6px 0 0">${out.length?`${out.length} book${out.length===1?'':'s'} with ${people.length} ${people.length===1?'person':'people'}. Anything out longer than 30 days gets a pink tag.`:'Nothing is lent out right now. Open any book to lend it.'}</p></div>
+ return`<div style="display:grid;gap:28px"><div><h2>Lent out</h2><p class="hint" style="margin:6px 0 0">${out.length?`${out.length} book${out.length===1?'':'s'} with ${people.length} ${people.length===1?'person':'people'}. Anything out longer than 30 days gets flagged.`:'Nothing is lent out right now. Open any book to lend it.'}</p></div>
  ${out.length?`<div class="box tw"><table class="stack"><thead><tr><th>Book</th><th>With</th><th>Since</th><th>Days</th><th></th></tr></thead><tbody>${out.map(b=>{const d=daysSince(b.loan.since);return`<tr><td><button class="plain" style="text-align:left;justify-content:flex-start" data-open="${esc(b.id)}">${esc(b.title)}</button></td><td><b>${esc(b.loan.to)}</b>${b.loan.note?`<div class="hint">${esc(b.loan.note)}</div>`:''}</td><td style="white-space:nowrap">${fd(b.loan.since)}</td><td class="num">${d>30?`<span class="late">${d} days</span>`:d+' days'}</td><td class="num"><button class="pri" data-ret="${esc(b.id)}">Returned</button></td></tr>`}).join('')}</tbody></table></div>`:''}
  <div><h3 style="font-size:22px;margin-bottom:10px">Lending history</h3>${hist.length?`<div class="box tw"><table class="stack"><thead><tr><th>Book</th><th>Borrowed by</th><th>Lent</th><th>Back</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(h.b.title)}</td><td>${esc(h.to)}</td><td style="white-space:nowrap">${fd(h.since)}</td><td style="white-space:nowrap">${fd(h.back)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Returned books will show up here.</p>'}</div></div>`}
 
@@ -151,7 +160,14 @@ function openBook(id,preset){
  if(!id)setTimeout(()=>{const t=d.querySelector('[name=title]');if(!t.value)t.focus()},30);
 }
 function coverPrev(b){const i=pend===null?'':pend?esc(pend):img(b);return i?`<span class="mini pic" style="width:90px;height:135px;box-shadow:4px 4px 0 var(--sh)"><img src="${i}" alt="Cover photo"></span>`:`<span class="mini" style="width:90px;height:135px;background:${col(b)};box-shadow:4px 4px 0 var(--sh)"></span>`}
-async function toCover(file){const bm=await createImageBitmap(file),W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/bm.width,H/bm.height),w=bm.width*r,h=bm.height*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}
+const PXW=64,PXH=96,PXN=24;
+function quant(x,W,H){try{const d=x.getImageData(0,0,W,H),q=d.data,h=new Map();for(let i=0;i<q.length;i+=4){const k=(q[i]>>3)<<10|(q[i+1]>>3)<<5|(q[i+2]>>3);h.set(k,(h.get(k)||0)+1)}
+ const top=[...h.entries()].sort((a,b)=>b[1]-a[1]),pal=[];for(const [k] of top){const c=[(k>>10&31)*8+4,(k>>5&31)*8+4,(k&31)*8+4];if(pal.every(p=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2>500))pal.push(c);if(pal.length>=PXN)break}
+ for(let i=0;i<q.length;i+=4){let bi=0,bd=1e9;for(let j=0;j<pal.length;j++){const p=pal[j],dd=(p[0]-q[i])**2+(p[1]-q[i+1])**2+(p[2]-q[i+2])**2;if(dd<bd){bd=dd;bi=j}}q[i]=pal[bi][0];q[i+1]=pal[bi][1];q[i+2]=pal[bi][2];q[i+3]=255}x.putImageData(d,0,0);return true}catch(e){return false}}
+function pxCanvas(src,sw,sh){const c=document.createElement('canvas');c.width=PXW;c.height=PXH;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,PXW,PXH);const r=Math.max(PXW/sw,PXH/sh),w=sw*r,h=sh*r;x.drawImage(src,(PXW-w)/2,(PXH-h)/2,w,h);return{c,x}}
+function pxData(c){const w=c.toDataURL('image/webp',1);return w.startsWith('data:image/webp')&&w.length<c.toDataURL('image/png').length?w:c.toDataURL('image/png')}
+async function toCover(file){const bm=await createImageBitmap(file),{c,x}=pxCanvas(bm,bm.width,bm.height);quant(x,PXW,PXH);return pxData(c)}
+async function oldToCover(file){const bm=await createImageBitmap(file),W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/bm.width,H/bm.height),w=bm.width*r,h=bm.height*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}
 function saveForm(mode){
  const f=$('#bf'),v=new FormData(f),g=k=>String(v.get(k)||'').trim();
  const title=g('title');if(!title){f.title.focus();toast('A title, please!');return}
@@ -200,16 +216,12 @@ function samples(){
  render();toast('Sample books added')}
 
 function pixelate(){
- if(!st.px)return;
  document.querySelectorAll('.pic img:not([data-px]),.cpick img:not([data-px])').forEach(im=>{im.dataset.px='1';
-  const go=()=>{if(!im.isConnected||!im.naturalWidth)return;const W=st.px,H=Math.round(W*1.5),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);
-   try{const d=x.getImageData(0,0,W,H),q=d.data,k=W<=24?64:36;for(let i=0;i<q.length;i+=4){q[i]=Math.round(q[i]/k)*k;q[i+1]=Math.round(q[i+1]/k)*k;q[i+2]=Math.round(q[i+2]/k)*k}x.putImageData(d,0,0)}catch(e){}
+  const go=()=>{if(!im.isConnected||!im.naturalWidth)return;if(im.naturalWidth<=PXW){im.classList.add('pxi');return}const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);quant(x,PXW,PXH);
    c.className='pxc';c.setAttribute('aria-hidden','true');im.style.display='none';im.after(c)};
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
-function setPx(n){st.px=n;prefs();document.querySelectorAll('canvas.pxc').forEach(c=>c.remove());document.querySelectorAll('img[data-px]').forEach(i=>{delete i.dataset.px;i.style.display=''});pixelate();renderPxPick()}
-function renderPxPick(){const e=$('#pxPick');if(e)e.innerHTML=[[0,'Photo'],[48,'Fine'],[32,'Medium'],[24,'Chunky']].map(([n,l])=>`<button data-px-set="${n}" aria-pressed="${st.px===n}">${l}</button>`).join('')}
-renderPxPick();
+async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='string'&&b.img.startsWith('data:image/jpeg')){try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth<=PXW)continue;const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);quant(x,PXW,PXH);b.img=pxData(c);putBook(b)}catch(e){}}}}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
@@ -289,7 +301,6 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
- if(d.pxSet!==undefined){setPx(+d.pxSet);toast(+d.pxSet?'Pixel covers on':'Photo covers');return}
  if(d.open){openBook(d.open);return}
  if(d.f){st.f.has(d.f)?st.f.delete(d.f):st.f.add(d.f);render();return}
  if(d.st){st.status=st.status===d.st?'':d.st;render();return}
@@ -327,7 +338,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});render();
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});render();setTimeout(shrinkOld,1500);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?'Saved on this phone. Time for a backup?':'Saved on this phone ✓'):'Saved on this phone');
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
