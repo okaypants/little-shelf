@@ -240,6 +240,7 @@ const THEME_WORDS = {
   "halloween": ["Halloween week", ""],
   "solstice": ["Winter solstice", ""],
   "ghosts": ["Christmas ghost stories", ""],
+  "twixt": ["Between Christmas and New Year", ""],
   "pre-bloom": ["Before Bloomsday", ""],
   "pre-hall": ["Countdown to Halloween", ""],
   "pre-xmas": ["Advent reading", ""],
