@@ -7,7 +7,7 @@ const BINDINGS=['Trade paperback','Mass market paperback','Hardcover','Hardcover
 const EDITIONS=['First edition, first printing','First edition, later printing','Later edition','Reprint','Book club edition','Advance copy / ARC','Uncorrected proof','Limited / numbered','Signed','Inscribed','Translation','Annotated / teaching edition','Zine / small press'];
 const GRADES=['As New','Fine','Near Fine','Very Good','Good','Fair','Poor','Reading copy'];
 const FLAWS=['Spine sunned / faded','Spine discolored','Reading creases','Spine cocked / leaning','Bumped corners','Edge wear','Shelf wear','Foxing','Toned / tanned pages','Dog-eared','Water damage / tide marks','Stains','Loose hinges','Cracked spine','Loose pages','Ex-library','Remainder mark','Previous owner name','Underlining / highlighting','Marginalia','Sticker / residue','Jacket chipped','Jacket torn','Price-clipped','Missing jacket'];
-const COVERS=['#d9d4c7','#e6e1d5','#cfcabd','#dcd8ce','#c9c4b6','#e2ddd0','#b9c7d6','#c8d0c3','#d8c3b5','#ece8de'];
+const COVERS=['#d9dde0','#e3e6e8','#cdd3d8','#dfe3e1','#c9d1d6','#e6e8ea','#c3ccd6','#d4dbd6','#dad6de','#eceeef'];
 const STK=['♥','Reread me','Partway','Duplicate','Donor'];
 const stkOf=b=>{const m=new Set(b.stickers||[]);if(+b.pages>0&&+b.pages<=150)m.add('Short read');const e=(b.edition||'').split(', ');if(e.includes('Signed'))m.add('Signed');if(e.includes('Inscribed'))m.add('Inscribed');if(e.includes('First edition, first printing'))m.add('1st edition');return m};
 const STK_ORDER=['♥','Signed','Inscribed','1st edition','Reread me','Partway','Short read','Duplicate','Donor'];

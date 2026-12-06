@@ -1,4 +1,4 @@
-const V = 'little-shelf-v2';
+const V = 'little-shelf-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'vendor/zxing.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const IMG_HOSTS = ['covers.openlibrary.org', 'archive.org', 'books.google.com', 'books.googleusercontent.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

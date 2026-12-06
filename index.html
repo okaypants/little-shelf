@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Little Shelf</title>
 <meta name="description" content="A personal library catalogue">
-<meta name="theme-color" content="#f4f2ed">
+<meta name="theme-color" content="#eceff1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -154,9 +154,9 @@ dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0
 .pxc{width:100%;height:100%;image-rendering:pixelated;display:block}
 .seg button[aria-pressed=true]{background:var(--sky)}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}nav .tabscan{display:flex;order:2;justify-self:center;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:var(--mint);border:2.5px solid var(--line);box-shadow:3px 3px 0 var(--sh);padding:0;align-items:center;justify-content:center}#n-playlists{order:3}#scan{display:none}}
-/* ARCHIVAL: library catalogue paper, black ink, one rust accent; Inter Tight + IBM Plex Mono */
-:root{color-scheme:light;--bg:#f4f2ed;--card:#fbfaf6;--ink:#161616;--mute:#6e6a62;--line:#161616;--sh:#161616;--soft:#ebe8e1;--acc:#c4572a;
---butter:#ebe8e1;--mint:#fbfaf6;--peach:#f3e2d8;--sky:#ebe8e1;--lilac:#fbfaf6;--rose:#f3e2d8}
+/* ARCHIVAL: cool fog-grey paper, near-black ink, one violet accent; Inter Tight + IBM Plex Mono */
+:root{color-scheme:light;--bg:#eceff1;--card:#f7f8f9;--ink:#14171a;--mute:#666d73;--line:#14171a;--sh:#14171a;--soft:#e4e7ea;--acc:#7c6ad6;--acc-text:#5b49c4;
+--butter:#e4e7ea;--mint:#f7f8f9;--peach:#e9e6f8;--sky:#e4e7ea;--lilac:#f7f8f9;--rose:#e9e6f8}
 body{font:16px/1.5 'Inter Tight',Inter,system-ui,sans-serif;letter-spacing:-.005em}
 h1,h2,h3,.f{font-family:'Inter Tight',Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em}
 .mono,.pill,.stats,th,.hint,.late,.chip small{font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em}
@@ -180,14 +180,14 @@ nav a[aria-current]{background:none;box-shadow:none;border-color:var(--acc)}
 .box{box-shadow:none}
 details.filters summary{font:600 15px 'Inter Tight',sans-serif}
 .grp h3{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.chip{box-shadow:none;font-weight:500;background:transparent;border-color:#bdb8ad!important}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)!important}.chip[aria-pressed=true] small{color:#bdb8ad}
+.chip{box-shadow:none;font-weight:500;background:transparent;border-color:#b9bfc5!important}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)!important}.chip[aria-pressed=true] small{color:#b9bfc5}
 .bar .n{font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
 .seg{box-shadow:none}.seg button{box-shadow:none;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;min-height:36px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .looks{display:flex;width:100%;margin:-6px 0 18px}.looks button{flex:1}
-.pill{font-weight:500;font-size:10px;text-transform:uppercase;background:transparent!important;border-color:#bdb8ad!important}
+.pill{font-weight:500;font-size:10px;text-transform:uppercase;background:transparent!important;border-color:#b9bfc5!important}
 .sticker{background:var(--acc);color:#fff;transform:none;font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;box-shadow:none;border-width:0}
 .tile{background:var(--card)!important;box-shadow:none}
 .tile h3{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -198,9 +198,9 @@ fieldset{background:var(--card);border-width:1px}
 .loan{background:var(--peach)}.late{background:var(--acc);color:#fff;border-color:var(--acc)}
 .toast{background:var(--ink);color:var(--bg);box-shadow:none;font-weight:500}
 dialog{box-shadow:none}
-.lentk{color:var(--acc)}
+.lentk{color:var(--acc-text)}
 /* covers */
-.cv2{display:block;aspect-ratio:2/3;border:1px solid var(--line);overflow:hidden;position:relative;color:#161616}
+.cv2{display:block;aspect-ratio:2/3;border:1px solid var(--line);overflow:hidden;position:relative;color:#14171a}
 .cv2>span{display:block;padding:6px 7px;font:600 12px/1.2 'Inter Tight',sans-serif;overflow-wrap:anywhere}
 .cv2.pic{background:var(--soft)}.cv2 img,.cv2 .pxc,.mini.pic img,.cv.pic img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:pixelated}
 img.pxi{image-rendering:pixelated}
@@ -211,14 +211,14 @@ button.icard,button.gcell,button.lrow,button.gal{all:unset;cursor:pointer;box-si
 button.icard{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line)!important;box-shadow:3px 3px 0 var(--sh);background:linear-gradient(var(--card) 0 22px,#b9c7d6 22px 23px,var(--card) 23px)}
 .icard b{font-weight:600;font-size:15px;line-height:1.25;display:block}
 .icard .r{text-align:right;font-size:11px;line-height:1.7;color:var(--mute);text-transform:uppercase;white-space:nowrap}
-.icard .r .lentk{color:var(--acc)}
+.icard .r .lentk{color:var(--acc-text)}
 .L-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}
 @media(min-width:700px){.L-tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 button.gcell{display:grid!important;gap:6px;align-content:start}button.gcell b{font-weight:600;font-size:14px;line-height:1.2}
 .gcell .mono{font-size:10px;color:var(--mute);text-transform:uppercase}
 .L-ledger{display:grid}
 .lhd{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:14px;font-size:10px;text-transform:uppercase;color:var(--mute);padding:0 0 8px;border-bottom:1px solid var(--line)}
-button.lrow{display:grid!important;grid-template-columns:16px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #d6d2c8}
+button.lrow{display:grid!important;grid-template-columns:16px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #d3d8dc}
 .lrow .spine{width:16px;height:42px;border:1px solid var(--line)}
 .lrow b{font-weight:600;font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrow .mono{font-size:12px}
@@ -252,6 +252,7 @@ table.stack{display:table;padding:0}
 .stk.heart{font-size:13px;padding:3px 7px;color:var(--acc)}
 .stk2{font-style:normal;display:inline-block;margin-top:4px;border:1px solid var(--ink);box-shadow:1px 1px 0 var(--ink);padding:2px 5px;background:var(--card);color:var(--ink)}
 .lrow .st{text-align:right}
+.stack{gap:5px;padding-left:0}.stack .mini{margin-left:0!important;width:28px;height:42px;box-shadow:2px 2px 0 var(--sh)}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
