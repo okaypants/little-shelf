@@ -326,13 +326,30 @@ button.link:not([data-open]){cursor:default}
 button.link:focus-visible{outline:2px solid var(--acc)}
 .sugrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #d3d8dc}
 .sugrow button{min-height:36px;padding:4px 10px}
+
+/* calendar out front */
+@media(max-width:600px){nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}nav>*{order:0!important}nav a{padding:6px 2px!important;font-size:11px!important;letter-spacing:.04em!important}}
+.nook{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}@media(max-width:900px){.nook{grid-template-columns:minmax(0,1fr)}}
+button.tile.calt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:4px;align-content:start;padding:18px 20px;border:1px solid var(--line);background:var(--card)}
+.calt h3{margin:0 0 4px}.calt .mono{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}.calt b{font-size:20px;line-height:1.15}.calt .go{text-decoration:underline;font-weight:600;margin-top:6px}
+.calt:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.thlist{display:grid;border-top:1px solid #c9ced3}
+button.thm{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 2px;border-bottom:1px solid #c9ced3}
+.thm .mono{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);grid-column:1}.thm b{grid-column:1;font-size:16px;line-height:1.25}
+.thm .n{grid-column:2;grid-row:1/3;align-self:center;color:var(--acc-text);border:1px solid var(--acc);padding:2px 6px;background:var(--card)}
+.thm:focus-visible{outline:2px solid var(--acc)}.thm:hover b{text-decoration:underline}
+details.thgrp{border-top:1px solid var(--line)}details.thgrp:last-child{border-bottom:1px solid var(--line)}
+.thgrp summary{cursor:pointer;padding:14px 2px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.thgrp summary::-webkit-details-marker{display:none}
+.thgrp summary::after{content:'+';font-family:'IBM Plex Mono',monospace}.thgrp[open] summary::after{content:'–'}.thgrp summary .mono{margin-left:auto;margin-right:12px;color:var(--mute);font-size:12px}
+.thgrp .thlist{margin-bottom:12px}
+.mono.acc{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
   <div class="logo">
    <div><h1>Little Shelf</h1><div class="stats" id="stats">Your library catalogue</div></div>
   </div>
-  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a></nav>
+  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#calendar" id="n-calendar">Calendar</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a><a href="#review" id="n-review">Year</a></nav>
  </div>
  <div class="srow">
   <label class="sr" for="q">Search your books</label>

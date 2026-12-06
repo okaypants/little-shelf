@@ -19,7 +19,7 @@ Everything is saved on your phone. Use **Backup & restore** now and then to keep
 - Free-form tags, filters you can combine, and stickers (♥, Reread me, Partway, Duplicate, Donor, Short read, Signed, 1st edition)
 - Edition and condition notes for each copy
 - Literary journals: issues, contents and the issues you're still looking for
-- Lists, a monthly reading calendar with no pressure, and a year in review you can save as an image
+- Lists, a reading calendar with seasons, months, weeks and lead-ups to reading events (never any pressure), and a year in review you can save as an image
 - Share my shelf: a read-only page friends can open to see what they can borrow
 - More about a book, fetched only when you open it
 

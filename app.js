@@ -6,7 +6,9 @@ const STATUS=[['want','Want'],['tbr','To read'],['reading','Reading'],['read','R
 const BINDINGS=['Trade paperback','Mass market paperback','Hardcover','Hardcover with jacket','Library binding','Leather / fine binding','Spiral / staple bound','Ebook','Audiobook'];
 const EDITIONS=['First edition, first printing','First edition, later printing','Later edition','Reprint','Book club edition','Advance copy / ARC','Uncorrected proof','Limited / numbered','Signed','Inscribed','Translation','Annotated / teaching edition','Zine / small press'];
 const GRADES=['As New','Fine','Near Fine','Very Good','Good','Fair','Poor','Reading copy'];
-const FLAWS=['Spine sunned / faded','Spine discolored','Reading creases','Spine cocked / leaning','Bumped corners','Edge wear','Shelf wear','Foxing','Toned / tanned pages','Dog-eared','Water damage / tide marks','Stains','Loose hinges','Cracked spine','Loose pages','Ex-library','Remainder mark','Previous owner name','Underlining / highlighting','Marginalia','Sticker / residue','Jacket chipped','Jacket torn','Price-clipped','Missing jacket'];
+const FLAWS=['Faded or toned','Worn edges or corners','Creased or cracked spine','Loose binding','Marks or stains','Writing inside','Ex-library','Jacket worn'];
+const OLDFLAW={'Spine sunned / faded':0,'Spine discolored':0,'Toned / tanned pages':0,'Foxing':0,'Bumped corners':1,'Edge wear':1,'Shelf wear':1,'Dog-eared':1,'Reading creases':2,'Spine cocked / leaning':2,'Cracked spine':2,'Loose hinges':3,'Loose pages':3,'Water damage / tide marks':4,'Stains':4,'Sticker / residue':4,'Remainder mark':4,'Previous owner name':5,'Underlining / highlighting':5,'Marginalia':5,'Ex-library':6,'Jacket chipped':7,'Jacket torn':7,'Price-clipped':7};
+function tidyFlaws(b){const f=b.flaws||[];if(f.every(x=>FLAWS.includes(x)))return false;if(f.includes('Missing jacket')&&!b.jacket)b.jacket='No jacket';b.flaws=[...new Set(f.map(x=>FLAWS.includes(x)?x:OLDFLAW[x]!=null?FLAWS[OLDFLAW[x]]:null).filter(Boolean))].sort((p,q)=>FLAWS.indexOf(p)-FLAWS.indexOf(q));return true}
 const COVERS=['#d9dde0','#e3e6e8','#cdd3d8','#dfe3e1','#c9d1d6','#e6e8ea','#c3ccd6','#d4dbd6','#dad6de','#eceeef'];
 const STK=['♥','Reread me','Partway','Duplicate','Donor'];
 const stkOf=b=>{const m=new Set(b.stickers||[]);if(+b.pages>0&&+b.pages<=150)m.add('Short read');const e=(b.edition||'').split(', ');if(e.includes('Signed'))m.add('Signed');if(e.includes('Inscribed'))m.add('Inscribed');if(e.includes('First edition, first printing'))m.add('1st edition');return m};
@@ -61,7 +63,7 @@ function sorted(arr){const s=st.sort;return arr.sort((a,b)=>s==='title'?a.title.
 
 function render(){
  const view=['lent','playlists','calendar','review'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
- for(const v of['shelf','playlists']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent'||v==='playlists'&&(view==='calendar'||view==='review'))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+ for(const v of['shelf','playlists','calendar','review']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
  const all=[...books.values()],lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
  $('#stats').textContent=all.length?`${all.length} book${all.length===1?'':'s'} · ${read} read · ${lists.size} list${lists.size===1?'':'s'}`:'Your library catalogue';
  $('#main').innerHTML=view==='lent'?lentView():view==='playlists'?listsView():view==='calendar'?calendarView():view==='review'?reviewView():shelfView();
@@ -91,6 +93,7 @@ function shelfView(){
 function nook(all){
  const rd=all.filter(b=>b.status==='reading').slice(0,2),out=all.filter(b=>b.loan).sort((a,b)=>String(a.loan.since).localeCompare(String(b.loan.since))),ls=[...lists.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,3);
  return`<div class="nook"><div class="tile" style="background:var(--lilac)"><h3>Reading now</h3>${rd.length?rd.map(b=>`<div class="now">${cardHTML(b).replace(/<span class="meta">[\s\S]*<\/span><\/button>$/,'</button>')}<div><div class="f" style="font-size:22px">${esc(b.title)}</div><div class="hint">${esc(b.author)}</div></div></div>`).join(''):'<p class="hint" style="margin:0">Nothing on the go. Set a book to Reading and it shows up here.</p>'}</div>
+ ${(()=>{const now=new Date(),m=now.getMonth(),t=themeFor(m),act=LIB.filter(x=>inWin(x,now)&&(x.kind==='week'||x.kind==='day'||x.kind==='leadup')).slice(0,2);return`<button class="tile calt" data-go="calendar"><h3>Calendar</h3><span class="mono">${MONTHS[m]}</span><b>${esc(t.name)}</b>${act.length?`<span class="hint">Also now: ${act.map(x=>esc(x.name)).join(', ')}</span>`:''}<span class="go">See the calendar</span></button>`})()}
  <div class="tile" style="background:var(--mint)"><h3>Lists</h3>${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="plain" style="justify-content:flex-start;text-decoration:none;padding:0" data-list-go="${esc(l.id)}"><span class="stack">${bs.slice(0,5).map(b=>mini(b)).join('')}</span><b>${esc(l.name)}</b></button>`}).join('')||'<p class="hint" style="margin:0">Make little stacks like winter novellas.</p>'}<a href="#playlists">All lists</a></div></div>`}
 const IC=(d)=>`<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">${d}</svg>`;
 const LOOKS=[['gallery','Big covers',IC('<rect x="2.5" y="3" width="7.5" height="16"/><rect x="12" y="3" width="7.5" height="16"/>')],['tiles','Small covers',IC('<rect x="2" y="2" width="5" height="7"/><rect x="8.5" y="2" width="5" height="7"/><rect x="15" y="2" width="5" height="7"/><rect x="2" y="12" width="5" height="7"/><rect x="8.5" y="12" width="5" height="7"/><rect x="15" y="12" width="5" height="7"/>')],['ledger','List',IC('<rect x="2" y="3" width="3" height="4"/><rect x="7" y="4" width="13" height="2"/><rect x="2" y="9" width="3" height="4"/><rect x="7" y="10" width="13" height="2"/><rect x="2" y="15" width="3" height="4"/><rect x="7" y="16" width="13" height="2"/>')]];
@@ -236,20 +239,20 @@ function backup(){
  <fieldset><legend>Restore</legend><p class="hint" style="margin:0">Books already here stay, and matching ones are updated. This also brings over books from the first version of Little Shelf: use its Backup button, copy, and paste here.</p><label class="btn" style="justify-self:start">Open a backup file<input type="file" id="impFile" accept="application/json,.json,text/plain" class="sr"></label><label>Or paste a backup<textarea id="imp" rows="4"></textarea></label><div><button data-act="import">Restore from pasted text</button></div></fieldset></div>`;
  if(!$('#dlg').open)$('#dlg').showModal()}
 const dump=()=>JSON.stringify({app:'little-shelf',saved:new Date().toISOString(),books:[...books.values()],lists:[...lists.values()]});
-function restore(text){try{const o=JSON.parse(text);let n=0;(o.books||[]).forEach(b=>{if(b&&b.id&&b.title){putBook(clone(b));n++}});(o.lists||[]).forEach(l=>{if(l&&l.id&&l.name)putList({...clone(l),books:Array.isArray(l.books)?l.books:[]})});$('#dlg').close();render();toast(n+' books restored')}catch(x){toast('That doesn\'t look like a backup')}}
+function restore(text){try{const o=JSON.parse(text);let n=0;(o.books||[]).forEach(b=>{if(b&&b.id&&b.title){const c=clone(b);tidyFlaws(c);putBook(c);n++}});(o.lists||[]).forEach(l=>{if(l&&l.id&&l.name)putList({...clone(l),books:Array.isArray(l.books)?l.books:[]})});$('#dlg').close();render();toast(n+' books restored')}catch(x){toast('That doesn\'t look like a backup')}}
 function marked(){lastBackup=Date.now();prefs();render()}
 function samples(){
  const T=(genre,theme,setting,mood,other)=>({genre,theme,setting,mood,other:other||[]});
  const S=[
- ['Small Things Like These','Claire Keegan','2021','read',5,T(['literary fiction','novella'],['complicity','kindness','christmas'],['ireland','1980s','small town'],['quiet','wintry']),'Trade paperback','Very Good',['Reading creases'],{}],
+ ['Small Things Like These','Claire Keegan','2021','read',5,T(['literary fiction','novella'],['complicity','kindness','christmas'],['ireland','1980s','small town'],['quiet','wintry']),'Trade paperback','Very Good',['Creased or cracked spine'],{}],
  ['Foster','Claire Keegan','2010','read',5,T(['literary fiction','novella'],['childhood','belonging'],['ireland','farm','summer'],['tender']),'Hardcover with jacket','Fine',[],{loan:{to:'Maya',since:'2026-11-20',note:'Swapping for her copy of Stoner'}}],
- ['Ethan Frome','Edith Wharton','1911','tbr',0,T(['classic','novella'],['longing','duty'],['new england','winter'],['bleak','wintry'],['teach this']),'Mass market paperback','Good',['Toned / tanned pages','Previous owner name','Spine sunned / faded'],{}],
- ['A Christmas Carol','Charles Dickens','1843','read',4,T(['classic','novella'],['redemption','poverty','christmas'],['london','victorian'],['cozy','wintry'],['teach this']),'Hardcover','Very Good',['Bumped corners'],{}],
+ ['Ethan Frome','Edith Wharton','1911','tbr',0,T(['classic','novella'],['longing','duty'],['new england','winter'],['bleak','wintry'],['teach this']),'Mass market paperback','Good',['Faded or toned','Writing inside'],{}],
+ ['A Christmas Carol','Charles Dickens','1843','read',4,T(['classic','novella'],['redemption','poverty','christmas'],['london','victorian'],['cozy','wintry'],['teach this']),'Hardcover','Very Good',['Worn edges or corners'],{}],
  ['Winter in Sokcho','Elisa Shua Dusapin','2016','reading',0,T(['literary fiction','novella','translated'],['identity','loneliness'],['south korea','seaside town','winter'],['quiet','wintry']),'Trade paperback','Near Fine',[],{}],
  ['Train Dreams','Denis Johnson','2011','want',0,T(['literary fiction','novella'],['grief','change'],['american west','early 1900s'],['melancholy']),'','',[],{}],
- ['Piranesi','Susanna Clarke','2020','read',5,T(['fantasy'],['solitude','wonder'],['endless house'],['dreamy']),'Hardcover with jacket','Near Fine',['Spine discolored'],{loan:{to:'Theo',since:'2026-10-28',note:''},history:[{to:'Jun',since:'2026-03-02',back:'2026-04-10'}]}],
- ['Convenience Store Woman','Sayaka Murata','2016','read',4,T(['literary fiction','translated'],['work','conformity'],['tokyo'],['funny','odd'],['book club']),'Trade paperback','Good',['Dog-eared','Underlining / highlighting'],{}],
- ['The Snow Child','Eowyn Ivey','2012','tbr',0,T(['literary fiction','magical realism'],['grief','longing','parenthood'],['alaska','1920s','winter'],['wintry','fairytale']),'Trade paperback','Very Good',['Remainder mark'],{}]];
+ ['Piranesi','Susanna Clarke','2020','read',5,T(['fantasy'],['solitude','wonder'],['endless house'],['dreamy']),'Hardcover with jacket','Near Fine',['Faded or toned'],{loan:{to:'Theo',since:'2026-10-28',note:''},history:[{to:'Jun',since:'2026-03-02',back:'2026-04-10'}]}],
+ ['Convenience Store Woman','Sayaka Murata','2016','read',4,T(['literary fiction','translated'],['work','conformity'],['tokyo'],['funny','odd'],['book club']),'Trade paperback','Good',['Worn edges or corners','Writing inside'],{}],
+ ['The Snow Child','Eowyn Ivey','2012','tbr',0,T(['literary fiction','magical realism'],['grief','longing','parenthood'],['alaska','1920s','winter'],['wintry','fairytale']),'Trade paperback','Very Good',['Marks or stains'],{}]];
  const ids={};let t=Date.now();
  S.forEach(([title,author,year,status,rating,tags,binding,grade,flaws,x],i)=>{const b={id:mkid('b'),added:t-i*1000,title,author,year,status,rating,tags,binding,grade,flaws,history:[],...x};if(status==='read'&&!b.finished){const d=new Date();d.setMonth(Math.max(0,d.getMonth()-((i*3)%11)));d.setDate(5+i);b.finished=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(Math.min(28,d.getDate()))}ids[title]=b.id;putBook(b)});
  putList({id:mkid('l'),name:'Winter novellas',note:'Short and snowy, for December evenings',books:['Small Things Like These','Ethan Frome','Winter in Sokcho','A Christmas Carol','Train Dreams'].map(n=>ids[n]),added:t});
@@ -279,7 +282,102 @@ const THEMES=[
  {name:'Novellas in November',blurb:'Short books, big feelings.',tags:['novella'],stickers:['Short read'],event:true},
  {name:'Winter novellas',blurb:'Short and snowy, for December evenings.',tags:['wintry','christmas','winter','snow','novella']}];
 function themeFor(m){const o=(st.themes||{})[m]||{};const t=THEMES[m];return{...t,...o,tags:o.tags||t.tags}}
-function fitsTheme(b,t){const all=Object.values(b.tags||{}).flat();const s=stkOf(b);return(t.tags||[]).some(x=>all.includes(x))||(t.stickers||[]).some(x=>s.has(x))||(t.minPages&&+b.pages>=t.minPages)}
+function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.status))return false;const tg=(t.tags||[]).map(x=>String(x).toLowerCase()),sk=t.stickers||[];if(!tg.length&&!sk.length&&!t.minPages)return!!(t.status&&t.status.length);const all=Object.values(b.tags||{}).flat().map(x=>String(x).toLowerCase()),s=stkOf(b);return tg.some(x=>all.some(a=>a.includes(x)))||sk.some(x=>s.has(x))||!!(t.minPages&&+b.pages>=t.minPages)}
+// season, month, week, day, leadup, anytime. Dates are [month(0-11), day]. approx: dates move a little each year.
+const KINDS=[['now','Happening now'],['season','Seasons and stretches'],['month','Months and reading events'],['week','Weeks and days'],['leadup','Getting ready for'],['anytime','Any time at all']];
+const KLAB={season:'Season',month:'Month',week:'Week',day:'Day',leadup:'Lead-up',anytime:'Any time'};
+const LIB=[
+ // seasons and stretches
+ {id:'winter',kind:'season',name:'Deep winter',blurb:'Snow, cold light and books to hide inside.',from:[11,21],to:[2,19],tags:['winter','snow','wintry','cold','cozy']},
+ {id:'spring',kind:'season',name:'Spring awake',blurb:'Gardens, beginnings and lighter evenings.',from:[2,20],to:[5,20],tags:['spring','garden','nature','hopeful']},
+ {id:'summer',kind:'season',name:'Long summer days',blurb:'Islands, heat, holidays and slow afternoons.',from:[5,21],to:[8,21],tags:['summer','beach','island','travel','holiday']},
+ {id:'autumn',kind:'season',name:'Autumn evenings',blurb:'Falling leaves and a lamp on early.',from:[8,22],to:[11,20],tags:['autumn','fall','harvest','melancholy']},
+ {id:'longnights',kind:'season',name:'Big books for long nights',blurb:'The dark comes early. Settle into something long.',from:[11,1],to:[0,31],minPages:450,tags:['doorstopper','epic']},
+ {id:'cabin',kind:'season',name:'Cabin fever',blurb:'Late winter mysteries and locked rooms.',from:[1,1],to:[1,28],tags:['mystery','crime','detective','cozy']},
+ {id:'tidy',kind:'season',name:'Spring clean the shelf',blurb:'Finish it, or pass it on. Either is lovely.',from:[2,20],to:[3,15],stickers:['Partway','Duplicate','Donor']},
+ {id:'twenty',kind:'season',name:'20 Books of Summer',blurb:'A long-running summer reading challenge. Pick 10, 15 or 20, or just one.',from:[5,1],to:[8,1],event:true,status:['tbr']},
+ {id:'bigsummer',kind:'season',name:'One big summer book',blurb:'The long one you save for the holidays.',from:[6,1],to:[7,31],minPages:500},
+ {id:'darkac',kind:'season',name:'Dark academia',blurb:'Old libraries, Latin, secrets on campus.',from:[8,1],to:[9,15],tags:['dark academia','campus','school','academia']},
+ {id:'rip',kind:'season',name:'Readers Imbibing Peril',blurb:'The autumn readalong for mystery, suspense and the gothic.',from:[8,1],to:[9,31],event:true,tags:['mystery','gothic','suspense','thriller','horror']},
+ {id:'prize',kind:'season',name:'Prize season',blurb:'From the Booker longlist in summer to the winners in November.',from:[6,25],to:[10,15],approx:true,event:true,tags:['booker','prize','award','literary fiction']},
+ // months and reading events
+ {id:'japanuary',kind:'month',name:'Japanuary',blurb:'A month of Japanese books, old and new.',from:[0,1],to:[0,31],event:true,tags:['japan','japanese']},
+ {id:'bhm',kind:'month',name:'Black History Month',blurb:'Black writers and Black history (US and Canada).',from:[1,1],to:[1,28],event:true,tags:['black history','black authors','african american','civil rights']},
+ {id:'whm',kind:'month',name:'Women’s History Month',blurb:'Women writers and women’s lives.',from:[2,1],to:[2,31],event:true,tags:['feminism','feminist','women']},
+ {id:'ireland',kind:'month',name:'Reading Ireland Month',blurb:'Irish writing, from Joyce to Keegan.',from:[2,1],to:[2,31],event:true,tags:['ireland','irish','dublin']},
+ {id:'poetrymonth',kind:'month',name:'National Poetry Month',blurb:'A poem a day, or none at all.',from:[3,1],to:[3,30],event:true,tags:['poetry','poems']},
+ {id:'shortstory',kind:'month',name:'Short Story Month',blurb:'Small doors into other lives.',from:[4,1],to:[4,31],event:true,tags:['short stories','stories','story collection']},
+ {id:'aapi',kind:'month',name:'Asian American and Pacific Islander Heritage Month',blurb:'AAPI writers and stories.',from:[4,1],to:[4,31],event:true,tags:['asian american','pacific islander','aapi','diaspora']},
+ {id:'pride',kind:'month',name:'Pride Month',blurb:'Queer writers and stories.',from:[5,1],to:[5,30],event:true,tags:['queer','lgbtq','pride','gay','lesbian','trans']},
+ {id:'paris',kind:'month',name:'Paris in July',blurb:'All things French, on the page.',from:[6,1],to:[6,31],event:true,tags:['paris','france','french']},
+ {id:'wit',kind:'month',name:'Women in Translation Month',blurb:'Books by women, translated into English.',from:[7,1],to:[7,31],event:true,tags:['translated','translation','in translation']},
+ {id:'hhm',kind:'month',name:'Hispanic Heritage Month',blurb:'Latin American and Latinx writers.',from:[8,15],to:[9,15],event:true,tags:['latin america','latin american','latinx','hispanic','mexico','spanish']},
+ {id:'bhmuk',kind:'month',name:'Black History Month (UK)',blurb:'Black British writers and history.',from:[9,1],to:[9,31],event:true,tags:['black history','black british','black authors']},
+ {id:'spooky',kind:'month',name:'Spooky season',blurb:'Ghosts, gothic houses and slow dread.',from:[9,1],to:[9,31],tags:['gothic','horror','ghost','spooky','haunted']},
+ {id:'novnov',kind:'month',name:'Novellas in November',blurb:'Short books, big feelings.',from:[10,1],to:[10,30],event:true,tags:['novella'],stickers:['Short read']},
+ {id:'nonfic',kind:'month',name:'Nonfiction November',blurb:'Memoir, essays, history, the real stuff.',from:[10,1],to:[10,30],event:true,tags:['nonfiction','memoir','essays','history','biography']},
+ {id:'german',kind:'month',name:'German Literature Month',blurb:'Writing in German, from Mann to Erpenbeck.',from:[10,1],to:[10,30],event:true,tags:['german','germany','austria','swiss']},
+ {id:'scifi',kind:'month',name:'Sci-Fi Month',blurb:'Spaceships, futures and strange worlds.',from:[10,1],to:[10,30],event:true,tags:['science fiction','sci-fi','speculative','dystopia']},
+ {id:'aus',kind:'month',name:'AusReading Month',blurb:'Australian and New Zealand writers.',from:[10,1],to:[10,30],event:true,tags:['australia','australian','new zealand']},
+ {id:'nahm',kind:'month',name:'Native American Heritage Month',blurb:'Indigenous writers of North America.',from:[10,1],to:[10,30],event:true,tags:['indigenous','native american','first nations']},
+ {id:'winternov',kind:'month',name:'Winter novellas',blurb:'Short and snowy, for December evenings.',from:[11,1],to:[11,31],tags:['wintry','christmas','winter','snow','novella']},
+ // weeks and days
+ {id:'newyear',kind:'week',name:'New year, old favourites',blurb:'Start the year with a book you already love.',from:[0,1],to:[0,7],stickers:['Reread me','♥']},
+ {id:'valentine',kind:'week',name:'Love letters',blurb:'Romance, longing and letters, around Valentine’s Day.',from:[1,8],to:[1,14],tags:['love','romance','letters','epistolary']},
+ {id:'wbd',kind:'day',name:'World Book Day (UK and Ireland)',blurb:'Dress up optional. A children’s classic, maybe.',from:[2,1],to:[2,7],approx:true,event:true,tags:['childrens','children’s','middle grade','classic']},
+ {id:'iwd',kind:'day',name:'International Women’s Day',blurb:'March 8. Read a woman who changed your mind.',from:[2,8],to:[2,8],event:true,tags:['feminism','feminist','women']},
+ {id:'poetryday',kind:'day',name:'World Poetry Day',blurb:'March 21. One poem counts.',from:[2,21],to:[2,21],event:true,tags:['poetry','poems']},
+ {id:'earth',kind:'day',name:'Earth Day',blurb:'April 22. Nature writing and climate books.',from:[3,22],to:[3,22],event:true,tags:['nature','climate','environment','ecology']},
+ {id:'shakes',kind:'week',name:'Shakespeare week',blurb:'World Book Day and Shakespeare’s birthday, April 23.',from:[3,20],to:[3,26],event:true,tags:['shakespeare','plays','drama','retelling']},
+ {id:'indie',kind:'day',name:'Independent Bookstore Day',blurb:'Late April. Take your want list to a real bookshop.',from:[3,24],to:[3,30],approx:true,event:true,status:['want']},
+ {id:'mayday',kind:'day',name:'May Day',blurb:'May 1. Work, unions and working-class lives.',from:[4,1],to:[4,1],event:true,tags:['labour','labor','working class','union','protest']},
+ {id:'bloomsday',kind:'day',name:'Bloomsday',blurb:'June 16. Joyce, Dublin, and a very long walk.',from:[5,16],to:[5,16],event:true,tags:['joyce','dublin','ireland','modernist']},
+ {id:'juneteenth',kind:'day',name:'Juneteenth',blurb:'June 19. Freedom, memory and Black American history.',from:[5,19],to:[5,19],event:true,tags:['black history','african american','civil rights']},
+ {id:'midsummer',kind:'week',name:'Midsummer',blurb:'The longest days. Fairy tales and strange magic.',from:[5,19],to:[5,25],tags:['fairy tale','magic','folklore','myth']},
+ {id:'banned',kind:'week',name:'Banned Books Week',blurb:'Late September or early October. Read something someone tried to take away.',from:[8,21],to:[9,7],approx:true,event:true,tags:['banned','challenged','censorship']},
+ {id:'nobel',kind:'week',name:'Nobel week',blurb:'Early October. Read a laureate, old or new.',from:[9,1],to:[9,10],approx:true,event:true,tags:['nobel','laureate']},
+ {id:'halloween',kind:'week',name:'Halloween week',blurb:'Ghost stories for the darkest nights of October.',from:[9,25],to:[9,31],tags:['ghost','horror','haunted','witches','gothic']},
+ {id:'solstice',kind:'day',name:'Longest night',blurb:'Around December 21. Myths, folklore and candlelight.',from:[11,21],to:[11,21],tags:['myth','folklore','fairy tale']},
+ {id:'ghosts',kind:'week',name:'Christmas ghost stories',blurb:'An old tradition: a ghost story on Christmas Eve.',from:[11,18],to:[11,24],tags:['ghost','christmas','victorian','dickens']},
+ {id:'twixt',kind:'week',name:'The quiet week',blurb:'Between Christmas and New Year. Reread something kind.',from:[11,26],to:[11,31],stickers:['Reread me','♥']},
+ // lead-ups
+ {id:'pre-bloom',kind:'leadup',name:'Before Bloomsday',blurb:'Start Dubliners or Ulysses now and finish on June 16.',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
+ {id:'pre-hall',kind:'leadup',name:'Countdown to Halloween',blurb:'Ease in with something eerie but gentle.',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
+ {id:'pre-xmas',kind:'leadup',name:'Advent reading',blurb:'A short book or a chapter a day until Christmas.',from:[11,1],to:[11,24],tags:['christmas','winter','wintry'],stickers:['Short read']},
+ {id:'pre-school',kind:'leadup',name:'Before term starts',blurb:'Books worth teaching, and one just for you.',from:[7,15],to:[8,7],tags:['teach this','classic','school','coming of age']},
+ {id:'pre-booker',kind:'leadup',name:'Before the Booker shortlist',blurb:'Read one from the longlist before mid-September.',from:[7,1],to:[8,15],approx:true,tags:['booker','prize','literary fiction']},
+ {id:'pre-holiday',kind:'leadup',name:'Packing for holidays',blurb:'Pick the one book that goes in the bag.',from:[5,20],to:[6,10],tags:['summer','beach','travel','holiday'],status:['tbr']},
+ {id:'pre-shakes',kind:'leadup',name:'Before Shakespeare’s birthday',blurb:'A play, a sonnet, or a retelling, before April 23.',from:[3,1],to:[3,19],tags:['shakespeare','plays','drama','retelling']},
+ {id:'pre-novnov',kind:'leadup',name:'Gather your novellas',blurb:'Pull together a short stack for November.',from:[9,15],to:[9,31],tags:['novella'],stickers:['Short read']},
+ {id:'pre-val',kind:'leadup',name:'Before Valentine’s',blurb:'Something tender, or something heartbroken.',from:[0,25],to:[1,7],tags:['love','romance','letters']},
+ // any time
+ {id:'short',kind:'anytime',name:'Short and sweet',blurb:'Done in an evening or two.',stickers:['Short read']},
+ {id:'comfort',kind:'anytime',name:'Comfort rereads',blurb:'Old friends for tired days.',stickers:['Reread me','♥']},
+ {id:'finish',kind:'anytime',name:'Finish me',blurb:'A gentle second chance for books you set down.',stickers:['Partway']},
+ {id:'passon',kind:'anytime',name:'Pass it on',blurb:'Read it, then give it away.',stickers:['Duplicate','Donor']},
+ {id:'doorstop',kind:'anytime',name:'Doorstoppers',blurb:'The big ones, for when you have time.',minPages:500},
+ {id:'translated',kind:'anytime',name:'Around the world',blurb:'A book from somewhere you have never been.',tags:['translated','translation','travel','abroad']},
+ {id:'rainy',kind:'anytime',name:'Rainy-day reads',blurb:'Quiet, cosy and a little melancholy.',tags:['cozy','cosy','quiet','melancholy','rain']},
+ {id:'teach',kind:'anytime',name:'Teach this',blurb:'Books you would put in front of a class.',tags:['teach this','classic','school']}];
+const LIBM=Object.fromEntries(LIB.map(t=>[t.id,t]));
+const dn=(m,d)=>m*32+d;
+function inWin(t,dt){if(!t.from)return false;const x=dn(dt.getMonth(),dt.getDate()),a=dn(...t.from),b=dn(...t.to);return a<=b?x>=a&&x<=b:x>=a||x<=b}
+function inMonth(t,m){if(!t.from)return false;for(let d=1;d<=31;d++){if(inWin(t,new Date(2025,m,Math.min(d,new Date(2025,m+1,0).getDate()))))return true}return false}
+const SM=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function whenOf(t){if(!t.from)return'Any time';const[m1,d1]=t.from,[m2,d2]=t.to;let s;if(m1===m2&&d1===1&&d2>=new Date(2025,m1+1,0).getDate())s='All of '+MONTHS[m1];else if(m1===m2&&d1===d2)s=SM[m1]+' '+d1;else s=SM[m1]+' '+d1+' – '+SM[m2]+' '+d2;return(t.approx?'Around ':'')+s}
+function daysUntil(t,now){const s=new Date(now.getFullYear(),t.from[0],t.from[1]);if(s<new Date(now.getFullYear(),now.getMonth(),now.getDate()))s.setFullYear(s.getFullYear()+1);return Math.round((s-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5)}
+const KORD={day:0,week:1,leadup:2,month:3,season:4,anytime:5};
+function shelfFits(t,only){return[...books.values()].filter(b=>(!only||b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t))}
+function thRow(t,extra){const n=shelfFits(t,1).length;return`<button class="thm" data-theme="${esc(t.id)}"><span class="mono">${esc(t.kind==='anytime'?'Any time':whenOf(t))}${t.event?' · event':''}${extra?' · '+esc(extra):''}</span><b>${esc(t.name)}</b>${n?`<span class="mono n">${n} on your shelf</span>`:''}</button>`}
+function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFullYear(),key=y+'-'+id,waved=new Set((st.waved||{})[key]||[]);
+ const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
+ const hint=[...(t.tags||[]).slice(0,4),...(t.stickers||[]).map(s=>s+' sticker')];
+ $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${esc(t.name)}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:16px">
+ <span class="mono acc">${esc(KLAB[t.kind])} · ${esc(whenOf(t))}${t.event?' · reading event':''}</span><p style="margin:0">${esc(t.blurb)}</p>
+ ${pool.length?`<div class="picks">${pool.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-thwave="${esc(id)}|${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing waiting on your shelf fits yet.${hint.length?' Books with '+esc(hint.join(', '))+' show up here.':''}</p>`}
+ ${done.length?`<p class="hint" style="margin:0">Already read ${done.length} that fit${done.length===1?'s':''}: ${done.slice(0,4).map(b=>esc(b.title)).join(', ')}${done.length>4?'…':''}</p>`:''}
+ ${t.from?`<div class="btns">${[...new Set(MONTHS.map((_,i)=>i).filter(i=>inMonth(t,i)))].slice(0,3).map(i=>`<button class="plain" data-usetheme="${esc(id)}|${i}" style="padding:0">Make it ${MONTHS[i]}’s theme</button>`).join('')}</div>`:`<div class="btns"><button class="plain" data-usetheme="${esc(id)}|${st.calM??new Date().getMonth()}" style="padding:0">Make it ${MONTHS[st.calM??new Date().getMonth()]}’s theme</button></div>`}
+ </div>`;const d=$('#dlg');if(!d.open)d.showModal()}
 function finishedIn(y,m){return[...books.values()].filter(b=>b.status==='read'&&b.finished&&pd(b.finished).getFullYear()===y&&(m==null||pd(b.finished).getMonth()===m))}
 function calendarView(){
  const now=new Date(),m=st.calM??now.getMonth(),y=now.getFullYear(),t=themeFor(m),key=y+'-'+m;
@@ -289,14 +387,24 @@ function calendarView(){
  const readY=finishedIn(y).length,last=finishedIn(y-1,m);
  const goalLine=st.goal?`${readY} of ${st.goal} this year. ${readY>=st.goal?'You did it, anything more is a bonus.':'A lovely pace, whatever it is.'}`:`${readY} read this year.`;
  return`<div style="display:grid;gap:26px">
- <div class="bar" style="margin:0"><button class="plain" data-go="playlists">← Lists</button></div>
+ <div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Calendar</h2></div>
  <section class="calhero"><span class="mono">${MONTHS[m]}${t.event?' · reading event':''}</span><h2>${esc(t.name)}</h2><p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>
  ${picks.length?`<div class="picks">${picks.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}" aria-label="Not this one">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing on your shelf fits this one yet. That's fine. Tag books with ${esc((t.tags||[]).slice(0,3).join(', '))||'a theme'} and they'll show up here.</p>`}
  <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Make this month yours</button></section>
+ ${calLib(m,now)}
  ${last.length?`<section class="bsec"><h3>This time last year</h3><div class="chips">${last.map(b=>`<button class="chip" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join('')}</div></section>`:''}
  <section class="bsec"><h3>The year</h3><div class="months">${MONTHS.map((n,i)=>{const th=themeFor(i),c=finishedIn(y,i).length;return`<button class="mcard${i===m?' on':''}${i===now.getMonth()?' now':''}" data-calm="${i}"><span class="mono">${n.slice(0,3)}</span><b>${esc(th.name)}</b>${c?`<span class="mono">${c} read</span>`:''}</button>`}).join('')}</div></section>
+ <section class="bsec"><h3>All themes</h3><p class="hint" style="margin:0 0 6px">Something for every week. Tap one to see what on your shelf fits.</p>${allThemes()}</section>
  <section class="bsec"><h3>Your year so far</h3><p style="margin:0">${goalLine}</p><div class="btns"><button data-go="review">See your year in books</button><button class="plain" data-act="goal">${st.goal?'Change goal':'Set a goal (optional)'}</button></div></section>
  </div>`}
+function calLib(m,now){
+ if(m===now.getMonth()){const hn=themeFor(m).name,act=LIB.filter(t=>inWin(t,now)&&t.name!==hn).sort((a,b)=>KORD[a.kind]-KORD[b.kind]);
+  const up=LIB.filter(t=>t.from&&!inWin(t,now)).map(t=>[t,daysUntil(t,now)]).filter(([,d])=>d<=60).sort((a,b)=>a[1]-b[1]).slice(0,6);
+  return`${act.length?`<section class="bsec"><h3>Happening now</h3><div class="thlist">${act.map(t=>thRow(t)).join('')}</div></section>`:''}${up.length?`<section class="bsec"><h3>Coming up</h3><div class="thlist">${up.map(([t,d])=>thRow(t,d===1?'tomorrow':d<=7?'in '+d+' days':d<=13?'next week':'in '+Math.round(d/7)+' weeks')).join('')}</div></section>`:''}`}
+ const inm=LIB.filter(t=>inMonth(t,m)).sort((a,b)=>KORD[a.kind]-KORD[b.kind]);
+ return inm.length?`<section class="bsec"><h3>Also in ${MONTHS[m]}</h3><div class="thlist">${inm.map(t=>thRow(t)).join('')}</div></section>`:''}
+function allThemes(){const g=[['season','Seasons and stretches'],['month','Months and reading events'],['week','Weeks and days'],['leadup','Getting ready for'],['anytime','Any time at all']];
+ return g.map(([k,n])=>{const ts=LIB.filter(t=>k==='week'?t.kind==='week'||t.kind==='day':t.kind===k).sort((a,b)=>a.from&&b.from?dn(...a.from)-dn(...b.from):0);return`<details class="thgrp"><summary>${n} <span class="mono">${ts.length}</span></summary><div class="thlist">${ts.map(t=>thRow(t)).join('')}</div></details>`}).join('')}
 function themeEditor(m){const t=themeFor(m);$('#dlg').innerHTML=`<form id="tf" novalidate><div class="dh"><h2 style="font-size:24px">${MONTHS[m]}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
  <label>Theme<input name="name" value="${esc(t.name)}"></label><label>Short note<input name="blurb" value="${esc(t.blurb)}"></label>
  <label>Tags that fit<input name="tags" value="${esc((t.tags||[]).join(', '))}"><span class="hint">Books with any of these tags show up as gentle picks.</span></label>
@@ -307,7 +415,7 @@ function reviewView(){
  const years=[...new Set([...books.values()].filter(b=>b.status==='read'&&b.finished).map(b=>pd(b.finished).getFullYear()))].sort((a,b)=>b-a);
  const y=st.revY||years[0]||new Date().getFullYear();
  const rd=finishedIn(y).sort((a,b)=>String(a.finished).localeCompare(String(b.finished)));
- const head=`<div class="bar" style="margin:0"><button class="plain" data-go="calendar">← Calendar</button>${years.length>1?`<span class="seg">${years.map(v=>`<button data-revy="${v}" aria-pressed="${v===y}">${v}</button>`).join('')}</span>`:''}</div>`;
+ const head=`<div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Your year</h2>${years.length>1?`<span class="seg">${years.map(v=>`<button data-revy="${v}" aria-pressed="${v===y}">${v}</button>`).join('')}</span>`:''}</div>`;
  if(!rd.length)return`<div style="display:grid;gap:22px">${head}<div class="box empty"><h2>Your ${y} in books</h2><p>Mark books as read (with a finished date) and your year fills in here, all on its own.</p></div></div>`;
  const pages=rd.reduce((s,b)=>s+(+b.pages||0),0),withP=rd.filter(b=>+b.pages>0).sort((a,b)=>a.pages-b.pages);
  const count=(f)=>{const c={};rd.forEach(b=>f(b).forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1])};
@@ -534,6 +642,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.go){location.hash=d.go;return}
  if(d.want){const[ti,au]=d.want.split('|');if([...books.values()].some(x=>x.title.toLowerCase()===ti.toLowerCase())){toast('Already on your shelf');return}putBook({id:mkid('b'),added:Date.now(),title:ti,author:au,status:'want',tags:{},flaws:[],history:[]});render();t.textContent='Added';t.disabled=true;toast('Added to your wants');return}
  if(d.calm){st.calM=+d.calm;render();return}
+ if(d.theme){themeSheet(d.theme);return}
+ if(d.thwave){const[id,bid]=d.thwave.split('|'),k=new Date().getFullYear()+'-'+id;st.waved={...st.waved,[k]:[...((st.waved||{})[k]||[]),bid]};prefs();themeSheet(id);return}
+ if(d.usetheme){const[id,mm]=d.usetheme.split('|'),t=LIBM[id];st.themes={...st.themes,[+mm]:{name:t.name,blurb:t.blurb,tags:t.tags||[],stickers:t.stickers||[],minPages:t.minPages||0,status:t.status||[],event:!!t.event}};prefs();$('#dlg').close();st.calM=+mm;if(location.hash!=='#calendar')location.hash='calendar';else render();toast('Saved ✓');return}
  if(d.wave){const k=new Date().getFullYear()+'-'+(st.calM??new Date().getMonth());st.waved={[k]:[...((st.waved||{})[k]||[]),d.wave]};prefs();render();return}
  if(d.edittheme!==undefined){themeEditor(+d.edittheme);return}
  if(d.resettheme!==undefined){delete st.themes[+d.resettheme];prefs();$('#dlg').close();render();return}
@@ -575,7 +686,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});render();setTimeout(shrinkOld,1500);
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{if(tidyFlaws(b))putBook(b)});render();setTimeout(shrinkOld,1500);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?'Saved on this phone. Time for a backup?':'Saved on this phone ✓'):'Saved on this phone');
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
