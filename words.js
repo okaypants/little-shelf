@@ -106,6 +106,11 @@ const W = {
   draftRestore: "Restore",
   draftUntitled: "untitled",
 
+  removeFromShelf: "Remove from shelf",
+  backOnShelf: "Back on my shelf",
+  deleteCompletely: "Delete completely",
+  selectSeveral: "Select several…",
+
   // ---- Removing a book ----
   leaveHint: "It stays in your history and ranking.",
   leaveNote: "To whom, or where (optional)",

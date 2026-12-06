@@ -288,6 +288,7 @@ function viewBook(id){
   ${(b.binding||ed.length||b.grade||(b.flaws||[]).length||b.cnotes||b.bought||b.boughtAt)?`<section class="bsec"><h3>This copy</h3>${row('Bought',esc([fd(b.bought),b.boughtAt].filter(Boolean).join(' · ')))}${row('Binding',esc(b.binding))}${row('Edition',esc(ed.join(', ')))}${row('Condition',esc([b.grade,b.jacket&&'Jacket: '+b.jacket].filter(Boolean).join(' · ')))}${row('Wear',esc((b.flaws||[]).join(', ')))}${row('Notes',esc(b.cnotes))}${row('Publisher',esc([b.publisher,b.eyear].filter(Boolean).join(', ')))}${row('ISBN',esc(b.isbn))}${row('Lives',esc(b.where))}</section>`:''}
   ${inLists.length?`<section class="bsec"><h3>In your lists</h3><div class="chips">${inLists.map(l=>`<button class="chip" data-list-go="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div></section>`:''}
   <section class="bsec" id="more"></section>
+  <section class="bsec bpact">${b.gone?`<button data-ungone="${esc(b.id)}">${W.backOnShelf}</button><button class="plain" data-act="delforever1" data-id="${esc(b.id)}">${W.deleteCompletely}</button>`:`<button data-qrm="${esc(b.id)}">${W.removeFromShelf}</button>`}<button class="plain" data-qsel="${esc(b.id)}">${W.selectSeveral}</button></section>
   ${(b.history||[]).length?`<section class="bsec"><h3>Lending history</h3><ul class="hist">${b.history.map(h=>`<li>${esc(h.to)}, ${fd(h.since)} to ${fd(h.back)}</li>`).join('')}</ul></section>`:''}
  </div>`;
  const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0;
@@ -906,13 +907,6 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
-// double tap a book for its quick menu; a single tap opens it
-let dtId=null,dtT=null;
-document.addEventListener('click',e=>{const el=e.target.closest('#main [data-open]');if(!el||st.sel)return;if(el.dataset.dtgo){delete el.dataset.dtgo;return}
- e.preventDefault();e.stopPropagation();const id=el.dataset.open;
- if(dtId===id){clearTimeout(dtT);dtId=null;navigator.vibrate&&navigator.vibrate(10);quickSheet(id);return}
- clearTimeout(dtT);dtId=id;dtT=setTimeout(()=>{dtId=null;el.dataset.dtgo='1';el.click()},260)},true);
-document.addEventListener('contextmenu',e=>{const el=e.target.closest('#main [data-open]');if(!el)return;e.preventDefault();if(e.button===2)quickSheet(el.dataset.open)});
 document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#main [data-open]'))e.preventDefault()});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
