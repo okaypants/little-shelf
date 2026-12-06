@@ -341,13 +341,54 @@ async function yearCard(y){
  const cols=8,cw=100,ch=150,gap=14,x0=80;let y0=420;
  for(let i=0;i<Math.min(rd.length,40);i++){const b=rd[i],cx=x0+(i%cols)*(cw+gap),cy=y0+Math.floor(i/cols)*(ch+gap);x.fillStyle=col(b);x.fillRect(cx,cy,cw,ch);
   const u=img(b);if(u){try{const im=new Image();im.crossOrigin='anonymous';im.src=u.replace(/&amp;/g,'&');await im.decode();x.imageSmoothingEnabled=false;x.drawImage(im,cx,cy,cw,ch)}catch(e){}}
+  else{x.fillStyle='#14171a';x.font='600 15px "Inter Tight",Inter,sans-serif';const w=b.title.split(' ');let ln='',ly=cy+24;for(const wd of w){if(ln&&x.measureText(ln+wd).width>cw-14){x.fillText(ln.trim(),cx+7,ly);ly+=18;ln=''}ln+=wd+' '}if(ly<cy+ch-6)x.fillText(ln.trim(),cx+7,ly)}
   x.strokeStyle='#14171a';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch)}
+ let ty=y0+Math.ceil(Math.min(rd.length,40)/cols)*(ch+gap)+60;const cnt=f=>{const c={};rd.forEach(b=>f(b).forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0])};
+ const fav=rd.find(b=>stkOf(b).has('♥'))||[...rd].sort((a,b)=>(b.rating||0)-(a.rating||0))[0];
+ const lines=[['FAVOURITE',fav&&fav.title],['MOSTLY',cnt(b=>(b.tags||{}).mood||[]).join(', ')],['WHERE YOU WENT',cnt(b=>(b.tags||{}).setting||[]).join(', ')]].filter(l=>l[1]);
+ for(const [k,v] of lines){if(ty>H-170)break;x.fillStyle='#5b49c4';x.font='500 22px "IBM Plex Mono",monospace';x.fillText(k,80,ty);x.fillStyle='#14171a';x.font='600 38px "Inter Tight",Inter,sans-serif';x.fillText(String(v).slice(0,40),80,ty+46);ty+=100}
  x.fillStyle='#7c6ad6';x.fillRect(80,H-110,24,24);x.fillStyle='#14171a';x.font='500 26px "IBM Plex Mono",monospace';x.fillText('LITTLE SHELF',118,H-90);
  let blob;try{blob=await new Promise(ok=>c.toBlob(ok,'image/png'))}catch(e){}
  if(!blob){toast('Couldn\'t make the card');return}
  const f=new File([blob],`year-in-books-${y}.png`,{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+// ---- share my shelf (read-only file for friends) ----
+function friendTag(b){const s=stkOf(b);if(b.loan)return'Out right now';if(s.has('Donor'))return'Free to a good home';if(s.has('Signed')||s.has('Inscribed')||s.has('1st edition'))return'Stays home';return'Ask to borrow'}
+function shareDialog(){$('#dlg').innerHTML=`<form id="shf" novalidate><div class="dh"><h2 style="font-size:24px">Share your shelf</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
+ <p style="margin:0">Makes a single page friends can open on any phone to browse your books and see what they can borrow. They can't change anything, and it's a snapshot, so share a fresh one whenever you like.</p>
+ <label>Title on the page<input name="title" value="A little shelf" maxlength="60"></label>
+ <label class="ck"><input type="checkbox" name="lendable"> Only books I'm happy to lend</label>
+ <label class="ck"><input type="checkbox" name="journals" checked> Include journals</label>
+ <p class="hint" style="margin:0">Friends see small stickers: Ask to borrow, Out right now, Stays home (signed and first editions), Free to a good home (Donor). They never see who has a book, your notes or prices.</p>
+ <div class="btns"><button class="pri" type="submit">Make the page</button></div></div></form>`;const d=$('#dlg');if(!d.open)d.showModal()}
+async function makeShare(opt){
+ const items=[...books.values()].filter(b=>b.status!=='want'&&(opt.journals||b.type!=='journal')).map(b=>({t:b.title,a:b.type==='journal'?jlabel(b):b.author||'',y:b.year||'',j:b.type==='journal'?1:0,c:/^data:image\/(png|webp|jpeg);base64,/.test(b.img||'')?b.img:'',k:col(b),f:friendTag(b),g:Object.values(b.tags||{}).flat().slice(0,8)})).filter(x=>!opt.lendable||x.f==='Ask to borrow'||x.f==='Free to a good home').sort((a,b)=>a.t.localeCompare(b.t));
+ const data=JSON.stringify(items).replace(/</g,'\\u003c');
+ const title=opt.title||'A little shelf';
+ const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eceff1;color:#14171a;font:16px/1.45 "Inter Tight",Inter,system-ui,-apple-system,sans-serif}
+header{padding:28px 18px 14px;border-bottom:1px solid #14171a}h1{margin:0;font-size:34px;letter-spacing:-.02em;line-height:1.05}
+.m{font:500 11px ui-monospace,"IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#666d73}
+input{width:100%;margin-top:14px;font:16px inherit;border:0;border-bottom:1px solid #14171a;background:transparent;padding:10px 0}
+.f{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.f button{font:500 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;border:1px solid #14171a;background:#f7f8f9;color:#14171a;padding:7px 9px;box-shadow:2px 2px 0 #14171a;cursor:pointer}
+.f button[aria-pressed=true]{background:#14171a;color:#eceff1}
+main{padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}@media(min-width:700px){main{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.b{display:grid;gap:4px;align-content:start}.c{aspect-ratio:2/3;border:1px solid #14171a;position:relative;overflow:hidden}.c img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.c span{display:block;padding:6px;font-weight:600;font-size:12px}.t{font-weight:600;font-size:14px;line-height:1.2}.a{font-size:12px;color:#666d73}
+.s{position:absolute;right:5px;bottom:7px;font:500 9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;background:#f7f8f9;border:1px solid #14171a;box-shadow:2px 2px 0 #14171a;padding:4px 5px;transform:rotate(-3deg);white-space:nowrap;max-width:calc(100% - 10px);overflow:hidden}
+.s.o{background:#7c6ad6;color:#fff}.s.h{background:#14171a;color:#f7f8f9}
+footer{padding:24px 18px 40px}</style></head><body>
+<header><span class="m" id="n"></span><h1>${esc(title)}</h1><input id="q" type="search" placeholder="Search titles, authors, tags…" aria-label="Search"><div class="f" id="fs"></div></header><main id="g"></main>
+<footer class="m">Made with Little Shelf · a snapshot from ${new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'})}</footer>
+<script>const D=${data};const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let F='';
+const FS=['Ask to borrow','Free to a good home'];document.getElementById('fs').innerHTML=FS.map(x=>'<button data-f="'+x+'" aria-pressed="false">'+x+'</button>').join('');
+function r(){const q=document.getElementById('q').value.toLowerCase().trim();const v=D.filter(b=>(!F||b.f===F)&&(!q||(b.t+' '+b.a+' '+b.g.join(' ')).toLowerCase().includes(q)));
+document.getElementById('n').textContent=v.length+' of '+D.length;document.getElementById('g').innerHTML=v.map(b=>'<div class="b"><div class="c" style="background:'+E(b.k)+'">'+(b.c?'<img alt="" src="'+b.c+'">':'<span>'+E(b.t)+'</span>')+(b.f!=='Ask to borrow'?'<i class="s'+(b.f==='Out right now'?' o':b.f==='Stays home'?' h':'')+'">'+E(b.f)+'</i>':'')+'</div><div class="t">'+E(b.t)+'</div><div class="a">'+E(b.a)+'</div></div>').join('')}
+document.getElementById('q').oninput=r;document.getElementById('fs').onclick=e=>{const b=e.target.closest('button');if(!b)return;F=F===b.dataset.f?'':b.dataset.f;document.querySelectorAll('#fs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===F));r()};r()<\/script></body></html>`;
+ const file=new File([html],'shelf.html',{type:'text/html'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='shelf.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Shelf page saved. Send it to a friend.')}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
@@ -425,6 +466,7 @@ document.addEventListener('change',async e=>{const t=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
  if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;st.themes={...st.themes,[m]:{name:String(v.get('name')||'').trim()||THEMES[m].name,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast('Saved ✓')}
+ if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -457,6 +499,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'noimg':pend=null;$('#cvPrev').innerHTML=coverPrev(books.get(editing)||{});t.hidden=true;break;
  case'close':$('#dlg').close();break;
  case'goal':goalEditor();break;
+ case'share':shareDialog();break;
  case'yearcard':yearCard(+t.dataset.y);break;
  case'samples':samples();break;
  case'backup':backup();break;
