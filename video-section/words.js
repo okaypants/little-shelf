@@ -1,8 +1,8 @@
-// All the wording in Movie Binder, grouped by screen.
+// All the wording in Video Section, grouped by screen.
 // Change the text between the quotes. Leave a line as '' to show nothing there.
 
 const W = {
-  appName: "Movie Binder",
+  appName: "Video Section",
 
   // ---- Shelf (front page) ----
   searchPh: "Title, director, actor, tag…",
@@ -34,7 +34,7 @@ const W = {
   addOwn: "On my shelf",
   addSeen: "Watched, don't own it",
   addWant: "Want to see",
-  dupe: "Already in your binder",
+  dupe: "Already in your video section",
   needTitle: "Add a title",
   saved: "Saved",
   lookFail: "Couldn't reach the film search. You can type the details in.",
@@ -87,6 +87,28 @@ const W = {
   draftFound: "Unsaved film: #",
   draftRestore: "Restore",
   draftUntitled: "untitled",
+
+  // ---- Box sets ----
+  boxAddLink: "Adding a box set?",
+  boxAdd: "Add a box set",
+  boxEdit: "Box set",
+  boxName: "Box set name",
+  boxNamePh: "e.g. Three Colours Trilogy",
+  boxFilms: "Films in this set",
+  boxAddFilm: "Add a film",
+  boxAddMore: "+ Add films to this set",
+  boxHint: "Search for each film in the set and tap it to add it.",
+  boxTyped: "Add “#” as typed",
+  boxCopy: "The set itself",
+  boxNot: "This isn't a box set",
+  boxSave: "Save box set",
+  boxNeedName: "Give the set a name",
+  boxNeedFilm: "Add at least one film",
+  boxSaved: "Box set added: #",
+  boxSets: "Box sets",
+  boxPart: "Part of a box set",
+  boxSeeAll: "See all # films",
+  boxLeave: "The whole set left (# films)",
 
   // ---- Logging a watch ----
   watchTitle: "When did you watch it?",
@@ -165,7 +187,7 @@ const W = {
   rankNotNow: "Not now",
 
   // ---- Settings ----
-  menuTitle: "Your binder",
+  menuTitle: "Backup",
   backupTitle: "Backup",
   backupText: "Everything is saved on this phone. Save a backup file now and then and keep it somewhere safe.",
   backupSave: "Save a backup file",

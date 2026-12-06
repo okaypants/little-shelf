@@ -1,6 +1,6 @@
 {
-  "name": "Movie Binder",
-  "short_name": "Movie Binder",
+  "name": "Video Section",
+  "short_name": "Video Section",
   "description": "A personal film library",
   "start_url": "./",
   "scope": "./",

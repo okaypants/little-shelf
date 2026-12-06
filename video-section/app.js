@@ -1,5 +1,5 @@
 'use strict';
-// Movie Binder: a personal film library. Everything is saved on the device (IndexedDB).
+// Video Section: a personal film library. Everything is saved on the device (IndexedDB).
 
 // ---------- small helpers ----------
 const $ = s => document.querySelector(s);
@@ -65,6 +65,7 @@ function stkOf(f) {
   const m = new Set(f.stickers || []);
   if (f.kind === 'Short' || (+f.runtime > 0 && +f.runtime <= 45)) m.add('Short');
   if (copiesOf(f).some(c => c.slip)) m.add('Slipcover');
+  if (copiesOf(f).some(c => c.set)) m.add('Box set');
   return m;
 }
 const STK_ORDER = ['Rewatch me', 'Box set', 'Partway', 'Duplicate', 'Donor', 'Short', 'Slipcover'];
@@ -93,12 +94,12 @@ const statusText = f => f.gone ? (LEFT[f.gone.how] || 'Gone') : onShelf(f) ? W.s
 // ---------- search, filters, sort ----------
 function hay(f) {
   return [f.title, f.otitle, f.director, f.year, f.country, f.kind, f.cast, f.notes, f.loan && f.loan.to, ...stkOf(f), ...Object.values(f.tags || {}).flat(),
-    ...copiesOf(f).flatMap(c => [c.format, c.label, c.spine, c.edition, c.extras, c.where, c.boughtAt, c.condNote, c.upc]),
+    ...copiesOf(f).flatMap(c => [c.format, c.label, c.set && c.set.name, c.spine, c.edition, c.extras, c.where, c.boughtAt, c.condNote, c.upc]),
     ...(f.watches || []).flatMap(w => [w.where, w.with, w.note])].join(' \u0001 ').toLowerCase();
 }
 function keysOf(f) {
   const k = new Set();
-  copiesOf(f).forEach(c => { if (c.format) k.add('fmt:' + c.format); if (c.label) k.add('label:' + c.label); });
+  copiesOf(f).forEach(c => { if (c.format) k.add('fmt:' + c.format); if (c.label) k.add('label:' + c.label); if (c.set) k.add('set:' + c.set.name); });
   if (f.kind) k.add('kind:' + f.kind);
   stkOf(f).forEach(t => k.add('stk:' + t)); if (f.heart) k.add('stk:♥');
   TAG_GROUPS.forEach(([g]) => ((f.tags || {})[g] || []).forEach(t => k.add(g + ':' + t)));
@@ -156,7 +157,7 @@ function shelfView(all) {
   const fmts = FORMATS.filter(x => counts['fmt:' + x]);
   const quick = [...fmts.map(x => chip('fmt:' + x, x, null)), ...[...st.f].filter(k => !k.startsWith('fmt:')).map(k => `<button class="chip" data-f="${esc(k)}" aria-pressed="true">${esc(k === 'lent' ? 'Lent out' : k.replace(/^[a-z]+:/, ''))} ✕</button>`)].join('');
   const nOn = st.f.size + (st.gone ? 1 : 0);
-  const panel = st.fOpen ? `<div class="filters">${grp('fmt', 'Format', FORMATS)}${grp('label', 'Label')}${grp('kind', 'Kind', KINDS)}${grp('stk', 'Stickers', ['♥', ...STK_ORDER])}${TAG_GROUPS.map(([g, n]) => grp(g, n)).join('')}
+  const panel = st.fOpen ? `<div class="filters">${grp('fmt', 'Format', FORMATS)}${grp('label', 'Label')}${grp('set', W.boxSets)}${grp('kind', 'Kind', KINDS)}${grp('stk', 'Stickers', ['♥', ...STK_ORDER])}${TAG_GROUPS.map(([g, n]) => grp(g, n)).join('')}
    <h3>Out of the house</h3><div class="chips"><button class="chip" data-f="lent" aria-pressed="${st.f.has('lent')}">Lent out <small>${counts.lent || 0}</small></button>${st.tab === 'shelf' && goneN ? `<button class="chip" data-act="gonef" aria-pressed="${st.gone}">${W.goneFilter} <small>${goneN}</small></button>` : ''}</div>
    <p class="hint" style="margin-top:12px">${W.filtersHint}</p></div>` : '';
   const smp = all.filter(f => f.sample).length;
@@ -210,7 +211,10 @@ function copyCard(c) {
   const cond = PARTS.filter(([k]) => c[k]).map(([k, n]) => (k === 'booklet' ? 'Booklet' : n) + ' ' + c[k].toLowerCase()).join(' · ');
   const rows = [['Format', fmt], ['Edition', [c.edition, c.slip ? 'slipcover' : ''].filter(Boolean).join(', ')], ['Extras', c.extras], ['Condition', [cond, c.condNote].filter(Boolean).join('. ')], ['Bought', [fd(c.bought), c.boughtAt].filter(Boolean).join(' · ')], ['Where', c.where], ['Barcode', c.upc]].filter(r => r[1]);
   const head = [c.label, c.spine ? '№ ' + c.spine : ''].filter(Boolean).join(' · ') || c.format || 'Copy';
-  return `<button class="copy" data-copy="${esc(c.id)}"><h3>${esc(head)}</h3><dl class="dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></button>`;
+  const card = `<button class="copy" data-copy="${esc(c.id)}">${c.set ? `<span class="mono" style="color:var(--coralt)">${W.boxPart}</span><h3>${esc(c.set.name)}</h3>${head !== c.format ? `<span class="who">${esc(head)}</span>` : ''}` : `<h3>${esc(head)}</h3>`}<dl class="dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></button>`;
+  if (!c.set) return card;
+  const n = setFilms(c.set.id).length;
+  return card + `<div style="display:flex;flex-wrap:wrap;gap:10px"><button data-setshow="${esc(c.set.id)}">${W.boxSeeAll.replace('#', n)}</button><button class="plain" data-bxedit="${esc(c.set.id)}">${W.boxAddMore}</button></div>`;
 }
 
 // ---------- add a film ----------
@@ -222,7 +226,7 @@ function addSheet(p) {
   d.innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button data-act="close" aria-label="Close">✕</button></div>
   <div class="db"><form id="findf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><label class="f">${W.addFind}<input id="findq" placeholder="${esc(W.addFindPh)}" value="${esc(preset.q || '')}" autocomplete="off"></label><button class="pri">Search</button></form>
   <p class="hint">${W.addFindHint}</p><div class="found" id="found"></div>
-  <button class="plain" data-act="manual" style="justify-self:start">${W.addManual}</button></div>`;
+  <div style="display:flex;flex-wrap:wrap;gap:6px 18px"><button class="plain" data-act="manual">${W.addManual}</button><button class="plain" data-act="addbox">${W.boxAddLink}</button></div></div>`;
   if (!d.open) d.showModal();
   if (preset.q) findRun(preset.q); else setTimeout(() => $('#findq')?.focus(), 50);
 }
@@ -241,6 +245,73 @@ async function pickHit(i) {
   const p = { ...preset, title: h.title, year: x.year || h.year || '', director: x.director || h.director || '', country: x.country || '', runtime: x.runtime || '', cast: x.cast || '', otitle: x.otitle && x.otitle !== h.title ? x.otitle : '', kind: /documentary/i.test(h.desc) ? 'Documentary' : /animated/i.test(h.desc) ? 'Animation' : /short/i.test(h.desc) ? 'Short' : /series/i.test(h.desc) ? 'Series' : 'Feature' };
   if (h.thumb) { p.coverSrc = h.big || h.thumb; }
   openForm(null, p);
+}
+
+// ---------- box sets: one physical set, many films ----------
+const BOXY = /\b(box ?set|boxset|trilogy|quadrilogy|collection|complete|anthology|double feature|triple feature|films of|the films|\d+[- ]?(film|movie|disc)s?\b|volumes?\s*\d|vol\.?\s*\d|set)\b/i;
+const isBoxTitle = t => BOXY.test(String(t || '').replace(/\b(the )?criterion collection\b/ig, ''));
+const setFilms = sid => [...films.values()].filter(f => copiesOf(f).some(c => c.set && c.set.id === sid));
+const setCopy = (f, sid) => copiesOf(f).find(c => c.set && c.set.id === sid);
+const SHARED = ['format', 'label', 'spine', 'region', 'discs', 'edition', 'extras', 'slip', 'disc', 'case', 'booklet', 'condNote', 'bought', 'boughtAt', 'where', 'upc'];
+let bx = null;
+function boxSheet(sid, p) {
+  const ex = sid ? setFilms(sid) : [], c0 = sid && ex.length ? setCopy(ex[0], sid) : (p && p.copy) || {};
+  bx = { sid: sid || '', name: sid && ex.length ? c0.set.name : (p && p.name) || '', items: [], imgs: (p && p.upcImgs) || [] };
+  const d = $('#dlg');
+  d.innerHTML = `<div class="dh"><h2>${sid ? W.boxEdit : W.boxAdd}</h2><button data-act="close" aria-label="Close">✕</button></div>
+  <form id="bxf" class="db" autocomplete="off">
+   <label class="f">${W.boxName}<input name="b_name" value="${esc(bx.name)}" placeholder="${esc(W.boxNamePh)}" required></label>
+   <fieldset><legend>${W.boxFilms}</legend>
+    ${ex.length ? `<div>${ex.map(f => `<div class="li" style="grid-template-columns:34px minmax(0,1fr)">${coverHTML(f, false)}<span><b>${esc(f.title)}</b><span class="who" style="display:block">${esc([f.director, f.year].filter(Boolean).join(' · '))}</span></span></div>`).join('')}</div>` : ''}
+    <div id="bxlist"></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><label class="f">${ex.length ? W.boxAddMore : W.boxAddFilm}<input id="bxq" placeholder="${esc(W.addFindPh)}"></label><button type="button" class="pri" data-act="bxfind">Search</button></div>
+    <div class="found" id="bxfound"></div>
+    <p class="hint">${W.boxHint}</p>
+   </fieldset>
+   <fieldset><legend>${W.boxCopy}</legend>${copyFields(c0)}</fieldset>
+   ${sid ? '' : `<button type="button" class="plain" data-act="bxnot" style="justify-self:start">${W.boxNot}</button>`}
+   <div class="foot" style="margin:0 -18px -28px"><button type="button" data-act="close">Cancel</button><button class="pri" type="submit">${W.boxSave}</button></div>
+  </form>`;
+  d.dataset.edit = ''; if (!d.open) d.showModal(); d.scrollTop = 0;
+  bxDraw();
+  const q = (p && p.name) || ''; if (q && !sid) bxFind(q.replace(/\b(box ?set|boxset|collection|complete|the films of|films of|\d+[- ]?(film|movie|disc)s?)\b/ig, ' ').replace(/\s+/g, ' ').trim() || q);
+}
+function bxDraw() {
+  const b = $('#bxlist'); if (!b || !bx) return;
+  b.innerHTML = bx.items.map((h, i) => `<div class="li" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="cv">${h.thumb ? `<img src="${esc(h.thumb)}" alt="" class="smooth">` : `<span class="art" style="background:${GREYS[i % GREYS.length]}"></span>`}</span><span><b>${esc(h.title)}</b><span class="who" style="display:block">${esc([h.director, h.year].filter(Boolean).join(' · '))}</span></span><span class="acts"><button type="button" data-bxrm="${i}" aria-label="Take out">✕</button></span></div>`).join('');
+}
+async function bxFind(q) {
+  const box = $('#bxfound'); if (!box || !q) return; box.innerHTML = `<p class="hint">Searching…</p>`;
+  let hits = [];
+  try { hits = await findFilms(q); } catch (e) { box.innerHTML = `<p class="hint">${W.lookFail}</p><button type="button" class="plain" data-bxtyped="${esc(q)}">${W.boxTyped.replace('#', q)}</button>`; return; }
+  box._hits = hits;
+  box.innerHTML = hits.map((h, i) => `<button type="button" class="hit" data-bxadd="${i}"><span class="cv">${h.thumb ? `<img src="${esc(h.thumb)}" alt="" class="smooth">` : `<span class="art" style="background:${GREYS[i % GREYS.length]}"></span>`}</span><span><b>+ ${esc(h.title)}</b><span class="who">${esc(h.desc || '')}</span></span></button>`).join('') + `<button type="button" class="plain" data-bxtyped="${esc(q)}">${W.boxTyped.replace('#', q)}</button>`;
+}
+function bxAdd(h) { if (!bx) return; if (!bx.items.some(x => x.title.toLowerCase() === h.title.toLowerCase() && (x.year || '') === (h.year || ''))) bx.items.push(h); bxDraw(); const q = $('#bxq'); if (q) { q.value = ''; } }
+async function saveBox() {
+  const fm = $('#bxf'), name = fm.b_name.value.trim(); if (!name) { toast(W.boxNeedName); return; }
+  const old = bx.sid ? setFilms(bx.sid) : [];
+  if (!old.length && !bx.items.length) { toast(W.boxNeedFilm); return; }
+  const sid = bx.sid || mkid('s'), base = readCopy(fm); delete base.id;
+  // details shared by every film in the set
+  old.forEach(f0 => { const f = clone(f0); f.copies = copiesOf(f).map(c => c.set && c.set.id === sid ? { ...c, ...Object.fromEntries(SHARED.map(k => [k, base[k]])), set: { id: sid, name } } : c); f.copies.forEach(c => SHARED.forEach(k => { if (c[k] === undefined || c[k] === '') delete c[k]; })); putFilm(f); });
+  const made = [];
+  for (const h of bx.items) {
+    const copy = { ...base, id: mkid('c'), set: { id: sid, name } };
+    const have = [...films.values()].find(x => x.title.toLowerCase() === h.title.toLowerCase() && (!x.year || !h.year || x.year === h.year));
+    if (have) { const f = clone(have); f.copies = [...copiesOf(f), copy]; delete f.gone; putFilm(f); continue; }
+    const f = { id: mkid('f'), added: Date.now(), title: h.title, year: h.year || '', director: h.director || '', kind: /documentary/i.test(h.desc || '') ? 'Documentary' : /animated/i.test(h.desc || '') ? 'Animation' : /short/i.test(h.desc || '') ? 'Short' : 'Feature', tags: {}, stickers: [], copies: [copy], watches: [], history: [] };
+    putFilm(f); made.push([f.id, h]);
+  }
+  bx = null; $('#dlg').close();
+  st.tab = 'shelf'; st.gone = false; st.f = new Set(['set:' + name]); prefs(); if (view() !== 'shelf') location.hash = 'shelf'; lastView = null; render(); scrollTo(0, 0);
+  toast(W.boxSaved.replace('#', name));
+  // fill in details and posters quietly afterwards
+  for (const [id, h] of made) {
+    try { const x = await filmDetails(h); const f = films.get(id); if (f) { const n = clone(f); ['director', 'year', 'country', 'runtime', 'cast'].forEach(k => { if (!n[k] && x[k]) n[k] = x[k]; }); if (x.otitle && x.otitle !== n.title && !n.otitle) n.otitle = x.otitle; putFilm(n); } } catch (e) {}
+    if (h.thumb) { const c = await urlToCover(h.big || h.thumb); const f = films.get(id); if (f && !f.img && !f.coverUrl) { const n = clone(f); if (c.startsWith('data:')) n.img = c; else n.coverUrl = c; putFilm(n); } }
+  }
+  if (made.length) render();
 }
 
 // ---------- edit form ----------
@@ -410,7 +481,9 @@ function saveCopy() {
   const old = copiesOf(f).find(x => x.id === cid), c = readCopy($('#cf'), old);
   f.copies = old ? copiesOf(f).map(x => x.id === cid ? c : x) : [...copiesOf(f), c];
   if (!old && f.gone) delete f.gone;
-  putFilm(f); s.close(); render(); viewFilm(f.id); toast(W.saved);
+  putFilm(f);
+  if (c.set) setFilms(c.set.id).filter(x => x.id !== f.id).forEach(x0 => { const x = clone(x0); x.copies = copiesOf(x).map(k => { if (!k.set || k.set.id !== c.set.id) return k; const n = { ...k }; SHARED.forEach(p => { if (c[p] === undefined) delete n[p]; else n[p] = c[p]; }); return n; }); putFilm(x); });
+  s.close(); render(); viewFilm(f.id); toast(W.saved);
 }
 
 // ---------- watch sheet ----------
@@ -456,30 +529,33 @@ function returned(fid) {
 function leaveSheet(ids, cid) {
   const one = ids.length === 1 && films.get(ids[0]);
   const cps = one ? copiesOf(one) : [];
+  const lc = one ? (cid ? cps.find(c => c.id === cid) : cps.length === 1 ? cps[0] : null) : null, setLeave = lc && lc.set && setFilms(lc.set.id).length > 1 ? lc.set : null;
   const s = $('#sheet');
   s.innerHTML = `<div class="dh"><h2>How did ${one ? esc(one.title) : ids.length + ' films'} leave your shelf?</h2><button data-act="close" aria-label="Close">✕</button></div>
   <div class="db"><p class="hint">${W.leaveHint}</p>
   ${one && cps.length > 1 ? `<label class="f">${W.leaveWhich}<select id="leaveCopy">${cps.map(c => `<option value="${esc(c.id)}" ${c.id === cid ? 'selected' : ''}>${esc([c.format, c.label, c.spine ? '№ ' + c.spine : ''].filter(Boolean).join(' · '))}</option>`).join('')}<option value="*">All of them</option></select></label>` : ''}
+  ${setLeave ? `<div class="picks"><label><input type="checkbox" id="leaveSet" value="${esc(setLeave.id)}" checked><span>${esc(W.boxLeave.replace('#', setFilms(setLeave.id).length))}</span></label></div>` : ''}
   <div class="opts">${Object.entries(LEFT).map(([k, n]) => `<button data-leave="${k}">${n}</button>`).join('')}</div>
   <label class="f">${W.leaveNote}<input id="leaveNote" placeholder="${esc(W.leaveNotePh)}"></label>
   <button class="plain" data-act="delforever" style="color:var(--mute)">${ids.length === 1 ? W.leaveDelete : 'Delete them completely (added by mistake)'}</button></div>`;
   s.dataset.ids = ids.join(','); if (!s.open) s.showModal();
 }
-function markGone(ids, how, note, cid) {
+function markGone(ids, how, note, cid, sid) {
+  if (sid) { ids = setFilms(sid).map(f => f.id); }
   const before = ids.map(id => films.get(id)).filter(Boolean).map(clone);
   let partial = false;
   ids.forEach(id => {
     const f = clone(films.get(id)); if (!f) return;
-    const cps = copiesOf(f), which = cid && cid !== '*' ? cps.find(c => c.id === cid) : null;
-    const label = which ? [which.format, which.label].filter(Boolean).join(' ') : 'It';
-    (f.history = f.history || []).unshift({ text: `${fd(today())}: ${which ? label + ' copy' : ''} ${LEFT[how].toLowerCase()}${note ? ' · ' + note : ''}`.replace(': ', ': ').replace(/:\s+/, ': ') });
+    const cps = copiesOf(f), which = sid ? setCopy(f, sid) : cid && cid !== '*' ? cps.find(c => c.id === cid) : null;
+    const label = which ? (which.set ? which.set.name + ' box set' : [which.format, which.label].filter(Boolean).join(' ') + ' copy') : '';
+    (f.history = f.history || []).unshift({ text: `${fd(today())}: ${label} ${LEFT[how].toLowerCase()}${note ? ' · ' + note : ''}`.replace(': ', ': ').replace(/:\s+/, ': ') });
     if (which && cps.length > 1) { f.copies = cps.filter(c => c.id !== which.id); partial = true; }
     else { f.gone = { how, note, at: today() }; delete f.loan; }
     putFilm(f);
   });
   if (st.sel) { st.sel = null; }
   $('#sheet').close(); render(); if ($('#dlg').open && openId && films.get(openId)) viewFilm(openId);
-  toastUndo(partial ? W.leaveCopyGone : ids.length === 1 ? `${before[0].title}: ${LEFT[how]}` : `${ids.length} films: ${LEFT[how]}`, () => { before.forEach(putFilm); render(); if ($('#dlg').open && openId) viewFilm(openId); });
+  toastUndo(sid ? `${(setCopy(before[0], sid) || { set: { name: 'Box set' } }).set.name}: ${LEFT[how]}` : partial ? W.leaveCopyGone : ids.length === 1 ? `${before[0].title}: ${LEFT[how]}` : `${ids.length} films: ${LEFT[how]}`, () => { before.forEach(putFilm); render(); if ($('#dlg').open && openId) viewFilm(openId); });
   if (how === 'replaced' && ids.length === 1) setTimeout(() => { if ($('#dlg').open) copySheet(ids[0]); }, 400);
 }
 function deleteForever(ids) {
@@ -710,7 +786,7 @@ function parseUPCTitle(t) {
 async function lookupUPC(code) {
   const d = await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`); const it = (d.items || [])[0]; if (!it) return null;
   const p = parseUPCTitle(it.title); if (!p.label && it.brand) p.label = LABELS.find(l => it.brand.toLowerCase().includes(l.toLowerCase())) || '';
-  return { ...p, imgs: (it.images || []).filter(u => /^https:\/\//.test(u)).slice(0, 6).map(u => ({ thumb: u, big: u, fmt: p.fmt, label: p.label, upc: true })) };
+  return { ...p, raw: it.title, imgs: (it.images || []).filter(u => /^https:\/\//.test(u)).slice(0, 6).map(u => ({ thumb: u, big: u, fmt: p.fmt, label: p.label, upc: true })) };
 }
 
 // ---------- scanning ----------
@@ -746,16 +822,17 @@ async function decodePhoto(file) {
 async function handleUPC(code) {
   if (!code) return;
   const have = [...films.values()].find(f => copiesOf(f).some(c => c.upc === code));
-  if (have) { toast(W.dupe); viewFilm(have.id); return; }
+  if (have) { const c = copiesOf(have).find(x => x.upc === code); toast(W.dupe); if (c.set) { st.tab = 'shelf'; st.f = new Set(['set:' + c.set.name]); location.hash = 'shelf'; lastView = null; render(); } else viewFilm(have.id); return; }
   toast(W.scanLooking);
   let x = null; try { x = await lookupUPC(code); } catch (e) {}
   const p = { how: 'own', copy: { upc: code, format: x && x.fmt || 'Blu-ray', label: x && x.label || '' }, upcImgs: x ? x.imgs : [], q: x ? x.title : '' };
   if (!x) toast(W.scanNotFound);
+  if (x && isBoxTitle(x.title + ' ' + (x.raw || ''))) { boxSheet(null, { name: x.title, copy: p.copy, upcImgs: p.upcImgs }); return; }
   addSheet(p);
 }
 
 // ---------- backup + samples ----------
-const dump = () => JSON.stringify({ app: 'movie-binder', saved: new Date().toISOString(), films: [...films.values()], lists: [...lists.values()] });
+const dump = () => JSON.stringify({ app: 'video-section', saved: new Date().toISOString(), films: [...films.values()], lists: [...lists.values()] });
 function menuSheet() {
   const s = $('#sheet'), n = films.size;
   s.innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button data-act="close" aria-label="Close">✕</button></div><div class="db"><p class="mono mute">${W.savedPhone}${st.lastBackup ? ' · last backup ' + new Date(st.lastBackup).toLocaleDateString() : ''}</p>
@@ -765,7 +842,7 @@ function menuSheet() {
 }
 function backup() {
   const b = new Blob([dump()], { type: 'application/json' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(b); a.download = 'movie-binder-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.href = URL.createObjectURL(b); a.download = 'video-section-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   st.lastBackup = Date.now(); prefs(); toast(W.backupDone);
 }
 function restore(text) {
@@ -815,9 +892,14 @@ document.addEventListener('click', async e => {
   if (ds.watch) { watchSheet(openId, ds.watch); return; }
   if (ds.tg) { tagToggle(ds.tg, ds.v, t.getAttribute('aria-pressed') !== 'true'); return; }
   if (ds.tadd) { tagAddTyped(ds.tadd); return; }
+  if (ds.bxadd) { const h = ($('#bxfound') || {})._hits?.[+ds.bxadd]; if (h) { bxAdd(h); t.remove(); } return; }
+  if (ds.bxtyped) { bxAdd({ title: ds.bxtyped }); t.remove(); return; }
+  if (ds.bxrm) { bx.items.splice(+ds.bxrm, 1); bxDraw(); return; }
+  if (ds.bxedit) { boxSheet(ds.bxedit); return; }
+  if (ds.setshow) { const f = setFilms(ds.setshow)[0], c = f && setCopy(f, ds.setshow); if (!c) return; $('#dlg').close(); st.tab = 'shelf'; st.gone = false; st.f = new Set(['set:' + c.set.name]); prefs(); if (view() !== 'shelf') location.hash = 'shelf'; lastView = null; render(); scrollTo(0, 0); return; }
   if (ds.hit) { pickHit(+ds.hit); return; }
   if (ds.ldtoday) { const f = t.closest('form'), [y, m, d] = today().split('-'); f[ds.ldtoday + '_y'].value = y; f[ds.ldtoday + '_m'].value = +m; f[ds.ldtoday + '_d'].value = +d; return; }
-  if (ds.leave) { const s = $('#sheet'); markGone(s.dataset.ids.split(','), ds.leave, ($('#leaveNote') || {}).value?.trim() || '', ($('#leaveCopy') || {}).value || ''); return; }
+  if (ds.leave) { const s = $('#sheet'); const ls = $('#leaveSet'); markGone(s.dataset.ids.split(','), ds.leave, ($('#leaveNote') || {}).value?.trim() || '', ($('#leaveCopy') || {}).value || '', ls && ls.checked ? ls.value : ''); return; }
   if (ds.hold) {
     const fromSheet = !!t.closest('#sheet'), id = fromSheet ? $('#sheet').dataset.f : openId, k = ds.hold; if (fromSheet) $('#sheet').close();
     if (k === 'open') { viewFilm(id); return; }
@@ -843,6 +925,9 @@ document.addEventListener('click', async e => {
     case 'keepediting': { const b = $('#discardBar'); if (b) b.remove(); afterDiscard = null; break; }
     case 'discard': { draftClear(); const fn = afterDiscard || closeTop; afterDiscard = null; pend = undefined; fn(); break; }
     case 'add': addSheet(); break;
+    case 'addbox': boxSheet(null, { name: ($('#findq') || {}).value || '', copy: (preset || {}).copy, upcImgs: (preset || {}).upcImgs }); break;
+    case 'bxfind': bxFind(($('#bxq') || {}).value?.trim()); break;
+    case 'bxnot': addSheet({ how: 'own', copy: readCopy($('#bxf')), q: '' }); break;
     case 'manual': openForm(null, { ...preset, title: ($('#findq') || {}).value || '' }); break;
     case 'scan': startScan(); break;
     case 'scanclose': stopScan(); $('#sdlg').close(); break;
@@ -888,6 +973,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'ff') saveForm();
   else if (id === 'cf') saveCopy();
+  else if (id === 'bxf') saveBox();
   else if (id === 'wf') saveWatch();
   else if (id === 'findf') findRun($('#findq').value.trim());
   else if (id === 'csf') coverSearch($('#cq').value.trim());
@@ -911,6 +997,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'restoreIn' && t.files[0]) restore(await t.files[0].text());
 });
 $('#dlg').addEventListener('cancel', e => { if ($('#ff') && ffDirty()) { e.preventDefault(); afterDiscard = null; askDiscard(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'bxq') { e.preventDefault(); bxFind(e.target.value.trim()); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.tnew) { e.preventDefault(); tagAddTyped(e.target.dataset.tnew); } });
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#ff')) draftSave(); });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#ff')) draftSave(); });
