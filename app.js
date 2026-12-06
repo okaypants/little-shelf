@@ -560,7 +560,7 @@ const LIB=[
  {id:'halloween',kind:'week',from:[9,25],to:[9,31],tags:['ghost','horror','haunted','witches','gothic']},
  {id:'solstice',kind:'day',from:[11,21],to:[11,21],tags:['myth','folklore','fairy tale']},
  {id:'ghosts',kind:'week',from:[11,18],to:[11,24],tags:['ghost','christmas','victorian','dickens']},
- {id:'twixt',kind:'week',from:[11,26],to:[11,31],stickers:['Reread me','♥']},
+ 
  // lead-ups
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
