@@ -1,6 +1,6 @@
 # Video Section
 
-A personal film library for your phone, built alongside Ex Libris and sharing its look. Catalogue the films on your shelf (4K, Blu-ray, DVD, VHS, digital), keep a log of every time you watch something, and keep lists, a watch calendar and a ranking of what stays with you.
+A personal film library for your phone, built alongside Book Section and sharing its look. Catalogue the films on your shelf (4K, Blu-ray, DVD, VHS, digital), keep a log of every time you watch something, and keep lists, a watch calendar and a ranking of what stays with you.
 
 ## Use it
 

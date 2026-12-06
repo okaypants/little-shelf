@@ -1,6 +1,6 @@
 {
-  "name": "Ex Libris",
-  "short_name": "Ex Libris",
+  "name": "Book Section",
+  "short_name": "Book Section",
   "description": "A personal library catalogue",
   "start_url": "./",
   "scope": "./",
