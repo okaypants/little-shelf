@@ -1071,7 +1071,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
 // one tap on a book opens its short menu (Open, Edit, heart, status, Remove)
-document.addEventListener('click',e=>{const el=e.target.closest('#main [data-open]');if(!el||st.sel||el.closest('.rklist,.lastyr,.calx,.picks'))return;e.preventDefault();e.stopPropagation();quickSheet(el.dataset.open)},true);
+// one tap on a book opens its page
+
 document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#main [data-open]'))e.preventDefault()});
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.cover!==undefined&&t.closest('#cdlg')){const u=d.cover;$('#cdlg').close();toast('Saving cover…');const v=await keepCover(u);coverCb&&coverCb(v);return}
