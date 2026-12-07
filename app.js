@@ -478,6 +478,19 @@ function pixelate(){
    c.className='pxc';c.setAttribute('aria-hidden','true');im.style.display='none';im.after(c)};
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
+// the year a work first came out, not this edition: Wikidata's publication date for the work, else Open Library's first year for title + author
+async function firstYear(title,author){const t=String(title||'').split(':')[0].trim().replace(/"/g,''),sur=String(author||'').split(',')[0].trim().split(/\s+/).pop().toLowerCase().replace(/"/g,'');if(!t||!sur)return 0;
+ const bare=t.replace(/^(the|a|an) /i,''),labs=[...new Set([t,bare,'The '+bare])].map(x=>`"${x}"@en`).join(' ');const ys=[];
+ const q=`SELECT (MIN(YEAR(?d)) AS ?y) WHERE{VALUES ?l{${labs}}?w rdfs:label ?l;wdt:P50 ?a;wdt:P577 ?d.?a rdfs:label ?al.FILTER(lang(?al)="en"&&CONTAINS(LCASE(?al),"${sur}"))}`;
+ const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),8000);const wy=d&&d.results&&d.results.bindings[0]&&d.results.bindings[0].y;if(wy&&+wy.value>0)ys.push(+wy.value);
+ const nt=x=>String(x||'').toLowerCase().replace(/^(the|a|an) /,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const r=await jget(`https://openlibrary.org/search.json?title=${encodeURIComponent(bare)}&author=${encodeURIComponent(sur)}&fields=title,first_publish_year&sort=editions&limit=5`);(r&&r.docs||[]).forEach(x=>{if(x.first_publish_year&&nt(x.title)===nt(t))ys.push(x.first_publish_year)});
+ const y=ys.filter(y=>y<=new Date().getFullYear());return y.length?Math.min(...y):0}
+// books saved with an edition's year instead of the work's: check each once
+async function fixYears(){if(!navigator.onLine)return;let n=0;
+ for(const b of [...books.values()]){if(n>=30)break;if(b.type==='journal'||b.need||b.yrTried||!b.title||!b.author)continue;n++;
+  const y=await firstYear(b.title,b.author);const c=books.get(b.id);if(!c)continue;c.yrTried=1;if(y&&(!+c.year||y<+c.year))c.year=String(y);putBook(c)}
+ render()}
 async function sharpenCovers(){if(!navigator.onLine)return;let n=0;
  for(const b of [...books.values()]){if(n>=40)break;if(b.type==='journal'||!b.isbn||b.sharpTried||typeof b.img!=='string'||!b.img.startsWith('data:'))continue;
   try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth>120)continue}catch(e){continue}
@@ -1011,6 +1024,7 @@ async function lookup(isbn){
  if(!o.title||!o.author){const t=isbn10(isbn);gmap(await gq(isbn));if(t&&(!o.title||!o.author))gmap(await gq('isbn:'+t))}
  o._subj=o.subjects.join(' ').toLowerCase();
  if(o.title){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&fields=first_publish_year,ddc,lcc&limit=1`);const x=d.docs&&d.docs[0];const y=x&&x.first_publish_year;if(y)o.year=String(y);if(!o.ddc&&x&&x.ddc&&x.ddc[0])o.ddc=x.ddc[0];if(!o.lcc&&x&&x.lcc&&x.lcc[0])o.lcc=lccTidy(x.lcc[0])}catch(e){}}
+ if(o.title&&o.author){try{const y=await firstYear(o.title,o.author);if(y&&(!+o.year||y<+o.year))o.year=String(y)}catch(e){}}
  if(!o.year&&o.eyear)o.year=o.eyear;
  const gs=ddcSec(o.ddc,o._subj);if(gs)o.sec=gs;delete o._subj;
  return o}
@@ -1238,7 +1252,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);const md=(b.tags||{}).mood;if(md&&md.includes('wintry')){b.tags.mood=[...new Set(md.map(t=>t==='wintry'?'winter':t))];ch=true}const eds=(b.edition||'').split(', ');if(eds.includes('Zine / small press')){b.type='zine';b.edition=eds.filter(x=>x!=='Zine / small press').join(', ');ch=true}if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(retryNeed,2500);setTimeout(shrinkOld,1500);setTimeout(sharpenCovers,4000);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);const md=(b.tags||{}).mood;if(md&&md.includes('wintry')){b.tags.mood=[...new Set(md.map(t=>t==='wintry'?'winter':t))];ch=true}const eds=(b.edition||'').split(', ');if(eds.includes('Zine / small press')){b.type='zine';b.edition=eds.filter(x=>x!=='Zine / small press').join(', ');ch=true}if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(retryNeed,2500);setTimeout(shrinkOld,1500);setTimeout(sharpenCovers,4000);setTimeout(fixYears,7000);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?W.savedBackupDue:W.savedPhone):W.savedPhone);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
