@@ -54,6 +54,10 @@ const W = {
   moreDetails: "More details",
   frTitle: "Further reading",
   alikeTitle: "Similar on your shelf",
+  relook: "Look it up again",
+  relookNeed: "No details found yet for this ISBN.",
+  relookFound: "Found more details",
+  relookNone: "Still nothing online for this ISBN. Try again another day, or fill it in.",
   frGutenberg: "Read it free",
   frGutenbergSub: "Full text on Project Gutenberg",
   frParis: "The Paris Review",
@@ -410,13 +414,13 @@ const CATEGORIES = {
 const TAGS = {
   theme: ['ambition', 'art', 'belonging', 'betrayal', 'childhood', 'class', 'coming of age', 'colonialism', 'consciousness', 'death', 'desire', 'ethics', 'faith', 'family', 'freedom', 'friendship', 'gender', 'grief', 'home', 'identity', 'justice', 'labor', 'language', 'loneliness', 'love', 'madness', 'memory', 'migration', 'money', 'nature', 'politics', 'power', 'queerness', 'race', 'redemption', 'solitude', 'time', 'violence', 'war', 'work'],
   setting: ['city', 'small town', 'countryside', 'island', 'seaside', 'farm', 'school', 'university', 'big house', 'ancient world', 'medieval', '19th century', '20th century', 'wartime', 'the future'],
-  mood: ['bleak', 'challenging', 'cozy', 'dark', 'dreamy', 'eerie', 'funny', 'hopeful', 'intense', 'lyrical', 'meditative', 'melancholy', 'odd', 'playful', 'quiet', 'romantic', 'slow', 'tender', 'unsettling', 'wintry'],
+  mood: ['bleak', 'challenging', 'cozy', 'dark', 'dreamy', 'eerie', 'funny', 'hopeful', 'intense', 'lyrical', 'meditative', 'melancholy', 'odd', 'playful', 'quiet', 'romantic', 'slow', 'tender', 'unsettling', 'winter', 'spring', 'summer', 'autumn'],
   other: ['book club', 'teach this', 'gift idea', 'recommended to me'],
 };
 
 // Words that mean the same tag. Left side is folded into the right side.
 const TAG_ALIASES = {
-  'cosy': 'cozy', 'humour': 'funny', 'humor': 'funny', 'comic': 'funny', 'labour': 'labor', 'fall': 'autumn',
+  'cosy': 'cozy', 'humour': 'funny', 'humor': 'funny', 'comic': 'funny', 'labour': 'labor', 'fall': 'autumn', 'wintry': 'winter', 'wintery': 'winter', 'snowy': 'winter', 'summery': 'summer', 'autumnal': 'autumn', 'springtime': 'spring', 'springlike': 'spring',
   'coming-of-age': 'coming of age', 'lgbtq': 'queerness', 'lgbt': 'queerness', 'queer': 'queerness',
   'religion': 'faith', 'spirituality': 'faith', 'mourning': 'grief', 'loss': 'grief', 'immigration': 'migration',
   'emigration': 'migration', 'exile': 'migration', 'creepy': 'eerie', 'spooky': 'eerie', 'sad': 'melancholy',
