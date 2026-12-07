@@ -304,6 +304,7 @@ function viewBook(id){
   ${(b.binding||ed.length||b.grade||(b.flaws||[]).length||b.cnotes||b.bought||b.boughtAt)?`<section class="bsec"><h3>This copy</h3>${row('Bought',esc([fd(b.bought),b.boughtAt].filter(Boolean).join(' · ')))}${row('Binding',esc(b.binding))}${row('Edition',esc(ed.join(', ')))}${row('Condition',esc([b.grade,b.jacket&&'Jacket: '+b.jacket].filter(Boolean).join(' · ')))}${row('Wear',esc((b.flaws||[]).join(', ')))}${row('Notes',esc(b.cnotes))}${row('Publisher',esc([b.publisher,b.eyear].filter(Boolean).join(', ')))}${row('ISBN',esc(b.isbn))}${row('Lives',esc(b.where))}</section>`:''}
   ${inLists.length?`<section class="bsec"><h3>In your lists</h3><div class="chips">${inLists.map(l=>`<button class="chip" data-list-go="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div></section>`:''}
   <section class="bsec" id="more"></section>
+  <section class="bsec" id="alike"></section>
   <section class="bsec bpact">${b.gone?`<button data-ungone="${esc(b.id)}">${W.backOnShelf}</button><button class="plain" data-act="delforever1" data-id="${esc(b.id)}">${W.deleteCompletely}</button>`:`<button data-qrm="${esc(b.id)}">${W.removeFromShelf}</button>`}<button class="plain" data-qsel="${esc(b.id)}">${W.selectSeveral}</button></section>
   ${(b.history||[]).length?`<section class="bsec"><h3>Lending history</h3><ul class="hist">${b.history.map(h=>`<li>${esc(h.to)}, ${fd(h.since)} to ${fd(h.back)}</li>`).join('')}</ul></section>`:''}
  </div>`;
@@ -841,9 +842,10 @@ async function moreAbout(b){
  const ng=o=>Object.entries(o.tags||{}).filter(([g])=>g!=='genre').flatMap(([,v])=>v);const tg=new Set(ng(b));
  const sameA=b.author?[...books.values()].filter(x=>x.id!==b.id&&x.type!=='journal'&&x.author&&x.author===b.author):[];
  const near=[...books.values()].filter(x=>x.id!==b.id&&!sameA.includes(x)).map(x=>({x,s:ng(x).filter(t=>tg.has(t))})).filter(o=>o.s.length>=2).sort((a,c)=>c.s.length-a.s.length).slice(0,4);
- let local='';if(sameA.length||near.length)local=`<div class="morepart"><h4 class="mono">On your shelf</h4>${sameA.map(x=>`<button class="link" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span class="au">also by ${esc(b.author)}</span></button>`).join('')}${near.map(o=>`<button class="link" data-open="${esc(o.x.id)}"><b>${esc(o.x.title)}</b><span class="au">both ${esc(o.s.slice(0,3).join(', '))}</span></button>`).join('')}</div>`;
- box.innerHTML=`<h3>More about this book</h3>${local}<p class="hint" id="moreNote" style="margin:0">${navigator.onLine===false?'Connect to the internet for facts and connections.':'Looking things up…'}</p>`;
- if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();if(!local)box.innerHTML='';return}
+ let local='';if(sameA.length||near.length)local=`<div class="morepart">${sameA.map(x=>`<button class="link" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span class="au">also by ${esc(b.author)}</span></button>`).join('')}${near.map(o=>`<button class="link" data-open="${esc(o.x.id)}"><b>${esc(o.x.title)}</b><span class="au">both ${esc(o.s.slice(0,3).join(', '))}</span></button>`).join('')}</div>`;
+ const al=$('#alike');if(al)al.innerHTML=local?`<h3>${W.alikeTitle}</h3>${local}`:'';
+ box.innerHTML=`<h3>More about this book</h3><p class="hint" id="moreNote" style="margin:0">${navigator.onLine===false?'Connect to the internet for facts and connections.':'Looking things up…'}</p>`;
+ if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();box.innerHTML='';return}
  const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s*\(.*?\)\s*/g,' ').replace(/[^a-z0-9 ]/g,'').trim();
  const sur=nrm((b.author||'').split(/[ ,]/).filter(Boolean).pop());
  const bookOk=p=>{const pt=nrm(p.title),bt=nrm(b.title).replace(/^(the|a|an) /,'');return(pt===nrm(b.title)||pt.replace(/^(the|a|an) /,'')===bt)&&(!sur||nrm(p.description).includes(sur))};
@@ -874,7 +876,7 @@ async function moreAbout(b){
   if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
  html+=await furtherReading(b,nrm,sur);if(!same())return;
- box.innerHTML=`<h3>More about this book</h3>${local}${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
+ box.innerHTML=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
 async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${b.title} ${b.author||''}`.trim(),A=b.author||b.title;
  const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;let out='';
  // a free full text, only on an exact title and author match

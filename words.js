@@ -53,6 +53,7 @@ const W = {
   needFoundMany: "scanned books filled in",
   moreDetails: "More details",
   frTitle: "Further reading",
+  alikeTitle: "Similar on your shelf",
   frGutenberg: "Read it free",
   frGutenbergSub: "Full text on Project Gutenberg",
   frParis: "The Paris Review",
