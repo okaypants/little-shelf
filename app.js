@@ -145,7 +145,7 @@ function shelfView(){
  const selbar=st.sel?`<div class="selbar" role="toolbar" aria-label="Selected books"><span class="mono">${st.sel.size} selected</span><button class="plain" data-act="selall">Select all</button><button class="qrm" data-act="selrm" ${st.sel.size?'':'disabled'}>Remove</button><button data-act="select">Done</button></div>`:'';
  const narrow=innerWidth<=820;const FD=`<details class="box filters" ${st.fOpen?'open':''}><summary>Filters${st.f.size+(st.status?1:0)+(st.lent?1:0)?` · ${st.f.size+(st.status?1:0)+(st.lent?1:0)} on`:''}</summary>
  ${grp('sec',W.secLabel)}${grp('genre',W.genreLabel)}${grp('form',W.formLabel)}${grp('olang',W.olangFilter)}<div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button>${goneN?`<button class="chip" data-act="gonef" aria-pressed="${!!st.goneF}">${W.goneFilter} <small>${goneN}</small></button>`:''}</div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
- ${grp('stk','Stickers')}${GROUPS.filter(([g])=>g!=='genre').map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
+ ${grp('stk','Stickers')}${GROUPS.filter(([g])=>g!=='genre'&&g!=='other').map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
  <p class="hint" style="margin:14px 0 0">${W.filtersHint}</p></details>`;
  const need=all.filter(b=>b.need).length;
  return`${need?`<div class="smpbar needbar"><span>${need} ${need===1?W.needOne:W.needMany}</span><button data-act="fillneed">${W.needFill}</button></div>`:''}${smp?`<div class="smpbar"><span>${smp} ${smp===1?W.sampleOne:W.sampleMany}</span><button data-act="rmsamples">${W.removeSamples}</button></div>`:''}${selbar}<div class="${narrow?'':'cols'}">${narrow?'':FD}
@@ -249,7 +249,7 @@ async function suggestTags(){const f=$('#bf');if(!f)return;const btn=$('#bf [dat
 
 // ---- your tags: see, rename, merge and remove tags on purpose ----
 function tagDupes(g){const v=vocabOf(g),out=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const a=v[i],b=v[j];if(sing(a.t)===sing(b.t)||a.t.replace(/[-\s]/g,'')===b.t.replace(/[-\s]/g,'')||TAG_ALIASES[a.t]===b.t||TAG_ALIASES[b.t]===a.t){const[keep,drop]=a.n>=b.n?[a,b]:[b,a];out.push([drop.t,keep.t])}}return out}
-function tagManager(){const G=GROUPS.filter(([g])=>g!=='genre');
+function tagManager(){const G=GROUPS.filter(([g])=>g!=='genre'&&g!=='other');
  const body=G.map(([g,n],i)=>{const v=vocabOf(g),used=v.filter(x=>x.n).sort((a,b)=>b.n-a.n||a.t.localeCompare(b.t)),un=v.filter(x=>!x.n).sort((a,b)=>a.t.localeCompare(b.t)),du=tagDupes(g);
   const row=x=>`<button class="tmrow" data-tm="${g}|${esc(x.t)}"><span>${esc(x.t)}</span><small class="mono">${x.n||''}</small></button>`;
   return`<details class="tmg"${i===0?' open':''}><summary><b>${n}</b> <small class="mono">${v.length}</small></summary>
@@ -287,7 +287,7 @@ function personSheet(n){const by=byPerson(n),ab=aboutThing(n),tr=transBy(n);
 function viewBook(id){
  const b=books.get(id);if(!b)return;editing=null;
  const m=[...stkOf(b)];const ed=(b.edition||'').split(', ').filter(Boolean);
- const tags=GROUPS.filter(([g])=>g!=='genre').flatMap(([g])=>((b.tags||{})[g]||[]).map(t=>[g,t]));
+ const tags=GROUPS.filter(([g])=>g!=='genre'&&g!=='other').flatMap(([g])=>((b.tags||{})[g]||[]).map(t=>[g,t]));
  const inLists=[...lists.values()].filter(l=>(l.books||[]).includes(b.id));
  const row=(k,v)=>v?`<div class="kv"><span class="mono">${k}</span><span>${v}</span></div>`:'';
  const nextSt=b.status==='reading'?['read','Mark as read']:b.status==='read'?null:['reading','Start reading'];
@@ -335,7 +335,7 @@ function openBook(id,preset){
  <fieldset class="bonly"><legend>${W.secLabel}</legend><div class="secpick" role="radiogroup" aria-label="Section">${SECS.map(k=>`<label><input type="radio" name="sec" value="${esc(k)}" ${secOf(b)===k?'checked':''}><span>${esc(k)}</span></label>`).join('')}<label><input type="radio" name="sec" value="" ${secOf(b)?'':'checked'}><span>${W.notSet}</span></label></div>
  <label>${W.genreLabel}<input name="t_genre" value="${esc(((b.tags||{}).genre||[]).join(', '))}" placeholder="${W.genrePh}" autocomplete="off"></label><div class="sugs" id="gsugs"></div>
  <label>${W.formLabel}<select name="form" id="formSel"></select></label><label>${W.lccLabel}<input name="lcc" value="${esc(b.lcc)}" placeholder="e.g. PR6061.E37" autocomplete="off" autocapitalize="characters"></label></fieldset>
- <fieldset class="tagsfs"><legend>Tags</legend><div class="tghead"><p class="hint" style="margin:0">${W.tagsHint}</p><button type="button" class="plain" data-act="tagsuggest">${W.tagsSuggest}</button></div>${GROUPS.filter(([g])=>g!=='genre').map(([g,n])=>tagPicker(g,n,((b.tags||{})[g]||[]),((b._auto||{})[g]||[]))).join('')}<p class="hint tplaces"></p></fieldset>
+ <fieldset class="tagsfs"><legend>Tags</legend><div class="tghead"><p class="hint" style="margin:0">${W.tagsHint}</p><button type="button" class="plain" data-act="tagsuggest">${W.tagsSuggest}</button></div>${GROUPS.filter(([g])=>g!=='genre'&&g!=='other').map(([g,n])=>tagPicker(g,n,((b.tags||{})[g]||[]),((b._auto||{})[g]||[]))).join('')}<p class="hint tplaces"></p></fieldset>
  <fieldset><legend>This copy</legend><div class="fg">${ldF('bought','Bought',b.bought)}<label>Bought at<input name="boughtAt" value="${esc(b.boughtAt)}" placeholder="${W.boughtAtPh}" autocomplete="off" list="shops"></label><datalist id="shops">${[...new Set([...books.values()].map(x=>x.boughtAt).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label>Binding<select name="binding">${opt(BINDINGS,b.binding,'Not set')}</select></label><label>Publisher<input name="publisher" value="${esc(b.publisher)}"></label><label>Edition year<input name="eyear" inputmode="numeric" value="${esc(b.eyear)}"></label><label>ISBN<input name="isbn" inputmode="numeric" value="${esc(b.isbn)}"></label><label>Printing / number line<input name="printing" value="${esc(b.printing)}" placeholder="10 9 8 7 6 5 4 3 2 1"></label><label>Paid<input name="paid" value="${esc(b.paid)}" placeholder="$4 at a stoop sale"></label></div>
  <div class="checks">${EDMARKS.map(e=>`<label class="ck"><input type="checkbox" name="edition" value="${esc(e)}" ${ed.includes(e)?'checked':''}>${esc(e)}</label>`).join('')}</div>${ed.filter(e=>!EDMARKS.includes(e)).map(e=>`<input type="hidden" name="edition" value="${esc(e)}">`).join('')}</fieldset>
  <fieldset><legend>Condition</legend><div class="fg"><label>Book<select name="grade">${opt(GRADES,b.grade,'Not graded')}</select></label><label>Jacket<select name="jacket">${opt(['No jacket',...GRADES],b.jacket,'Not set')}</select></label></div>
@@ -377,7 +377,7 @@ function bfFill(data){const f=$('#bf');if(!f)return;const multi={};data.forEach(
  Object.entries(multi).forEach(([k,vs])=>{const els=[...f.querySelectorAll(`[name="${CSS.escape(k)}"]`)];if(!els.length)return;
   if(els[0].type==='radio'||els[0].type==='checkbox')els.forEach(e=>e.checked=vs.includes(e.value));else els[0].value=vs[0]});
  f.querySelectorAll('[type=checkbox]').forEach(e=>{if(!multi[e.name])e.checked=false});
- GROUPS.forEach(([g])=>{if(g!=='genre')tagRedraw(g)});if(typeof secForm==='function'){const fs=f.elements.form;const keep=multi.form&&multi.form[0];secForm({});if(keep&&fs)fs.value=keep}}
+ GROUPS.forEach(([g])=>{if(g!=='genre'&&g!=='other')tagRedraw(g)});if(typeof secForm==='function'){const fs=f.elements.form;const keep=multi.form&&multi.form[0];secForm({});if(keep&&fs)fs.value=keep}}
 function askDiscard(){const f=$('#bf');if(!f)return;let bar=$('#discardBar');if(bar){bar.scrollIntoView({block:'nearest'});return}
  bar=document.createElement('div');bar.id='discardBar';bar.className='discard';bar.innerHTML=`<span>${W.discardAsk}</span><button type="button" class="pri" data-act="keepediting">${W.discardKeep}</button><button type="button" data-act="discard">${W.discardYes}</button>`;
  f.querySelector('.dh').after(bar);bar.querySelector('.pri').focus()}
@@ -398,7 +398,7 @@ function saveForm(mode){
  if(!Number.isInteger(b.cover))delete b.cover;
  delete b.need;
  if(pend===null){delete b.img;delete b.coverUrl}else if(pend&&pend.startsWith('data:')){b.img=pend;delete b.coverUrl}else if(pend){b.coverUrl=pend;delete b.img}
- b.tags={};GROUPS.forEach(([k])=>b.tags[k]=[...new Set(tagsOf(v.get('t_'+k)).map(t=>foldTag(k,t)).filter(Boolean))]);delete b._auto;
+ const oldOther=(b.tags||{}).other||[];b.tags={other:oldOther};GROUPS.filter(([k])=>v.has('t_'+k)).forEach(([k])=>b.tags[k]=[...new Set(tagsOf(v.get('t_'+k)).map(t=>foldTag(k,t)).filter(Boolean))]);delete b._auto;
  if(!b.loan&&g('lendTo'))b.loan={to:g('lendTo'),since:ldV(f,'lendSince')||today(),note:g('lendNote')};
  if(mode==='lend'&&!b.loan){f.lendTo.focus();toast('Who is borrowing it?');return}
  if(mode==='return'&&b.loan){(b.history=b.history||[]).unshift({to:b.loan.to,since:b.loan.since,back:today()});delete b.loan;toast(W.returnedToast+title)}
