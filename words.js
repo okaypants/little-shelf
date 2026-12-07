@@ -47,6 +47,7 @@ const W = {
   needFoundOne: "Found the details for a scanned book",
   needFoundMany: "scanned books filled in",
   moreDetails: "More details",
+  calBrowse: "Other themes",
   zine: "Zine",
   stickersBtn: "Stickers",
   needTitle: "Add a title",

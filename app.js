@@ -642,9 +642,7 @@ function calendarView(){
  ${picks.length?`<h3 class="mono sub">${W.stackTitle}</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">${W.stackNone}</p>`}
  <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Change this month's theme</button></section>
  ${last.length?`<p class="lastyr">Last ${MONTHS[m]} you read ${last.slice(0,3).map(b=>`<button class="plain" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}${last.length>3?' and more':''}.</p>`:''}
- ${rows.length?`<section class="bsec"><h3>Also in ${MONTHS[m]}</h3><div class="tlx">${rows.map(row).join('')}</div></section>`:''}
- ${next.length?`<section class="bsec"><h3>Coming in ${MONTHS[nm]}</h3><div class="nextr">${next.map(x=>`<button class="ncard${x.event?' ev':''}" data-theme="${esc(x.id)}"><i class="dst">${esc(whenOf(x).replace('All of ','All '))}</i><b>${esc(x.name)}</b></button>`).join('')}</div></section>`:''}
- <div class="calfoot"><button data-act="allthemes">Browse all ${LIB.length} themes</button><p class="hint">${W.calFoot}${(()=>{const r=finishedIn(now.getFullYear()).length;return st.goal?`${r} of ${st.goal} read this year.`:''})()} <button class="plain" data-act="goal" style="padding:0;min-height:0;display:inline;font-size:inherit">${st.goal?W.goalChange:W.goalSet}</button></p></div>
+ <div class="calfoot"><button class="plain" data-act="allthemes">${W.calBrowse}</button></div>
  </div>`}
 function calLib(m,now){
  if(m===now.getMonth()){const hn=themeFor(m).name,act=LIB.filter(t=>inWin(t,now)&&t.name!==hn).sort((a,b)=>KORD[a.kind]-KORD[b.kind]);
