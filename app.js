@@ -50,8 +50,8 @@ let books=new Map(),lists=new Map(),coll=null,editing=null,pend;
 const chains={};
 const st={q:'',f:new Set(),status:'',lent:false,sort:'added',look:'tiles',open:null,fOpen:innerWidth>820,del:null};
 const LK='littleshelf.v1';let lastBackup=0;
-try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort==='rating'?'added':s.sort==='library'?'lc':s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.moods=s.moods||{};st.vocab=s.vocab||{};st.vhide=s.vhide||{};st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
-const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet,moods:st.moods,vocab:st.vocab,vhide:st.vhide}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LK+'.prefs')||'{}');if(s.look)st.look={covers:'tiles',list:'ledger',cards:'ledger'}[s.look]||s.look;if(s.sort)st.sort=s.sort==='rating'?'added':s.sort==='library'?'lc':s.sort;st.goal=s.goal||0;st.themes=s.themes||{};st.waved=s.waved||{};st.px=s.px||0;st.yirSeen=s.yirSeen||0;st.rkmode=s.rkmode||'';st.scanAs=s.scanAs||'';st.moods=s.moods||{};st.vocab=s.vocab||{};st.vhide=s.vhide||{};st.quiet=!!s.quiet;lastBackup=s.lastBackup||0}catch(e){}
+const prefs=()=>{try{localStorage.setItem(LK+'.prefs',JSON.stringify({look:st.look,sort:st.sort,px:st.px,lastBackup,goal:st.goal,themes:st.themes,waved:st.waved,yirSeen:st.yirSeen,rkmode:st.rkmode,quiet:st.quiet,scanAs:st.scanAs,moods:st.moods,vocab:st.vocab,vhide:st.vhide}))}catch(e){}};
 function note(t,bad){const n=$('#saveNote');n.textContent=t;n.classList.toggle('bad',!!bad)}
 let tt;function sticker(t){toast(t);$('#toast').classList.add('stk-toast')}
 function toast(t){const e=$('#toast');e.classList.remove('stk-toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
@@ -132,7 +132,8 @@ function shelfView(){
  ${grp('sec',W.secLabel)}${grp('genre',W.genreLabel)}${grp('form',W.formLabel)}${grp('olang',W.olangFilter)}<div class="grp"><h3>Reading</h3><div class="chips">${STATUS.map(([k,n])=>`<button class="chip" data-st="${k}" aria-pressed="${st.status===k}">${n} <small>${sc(k)}</small></button>`).join('')}<button class="chip" data-act="lentf" aria-pressed="${st.lent}">Lent out <small>${all.filter(b=>b.loan).length}</small></button>${goneN?`<button class="chip" data-act="gonef" aria-pressed="${!!st.goneF}">${W.goneFilter} <small>${goneN}</small></button>`:''}</div><a class="hint" href="#lent" style="display:inline-block;margin-top:8px;color:inherit">Lending log and history</a></div>
  ${grp('stk','Stickers')}${GROUPS.filter(([g])=>g!=='genre').map(([g,n])=>grp(g,n)).join('')}${grp('bind','Binding & edition')}${grp('cond','Condition')}
  <p class="hint" style="margin:14px 0 0">${W.filtersHint}</p></details>`;
- return`${smp?`<div class="smpbar"><span>${smp} ${smp===1?W.sampleOne:W.sampleMany}</span><button data-act="rmsamples">${W.removeSamples}</button></div>`:''}${selbar}<div class="${narrow?'':'cols'}">${narrow?'':FD}
+ const need=all.filter(b=>b.need).length;
+ return`${need?`<div class="smpbar needbar"><span>${need} ${need===1?W.needOne:W.needMany}</span><button data-act="fillneed">${W.needFill}</button></div>`:''}${smp?`<div class="smpbar"><span>${smp} ${smp===1?W.sampleOne:W.sampleMany}</span><button data-act="rmsamples">${W.removeSamples}</button></div>`:''}${selbar}<div class="${narrow?'':'cols'}">${narrow?'':FD}
  <section aria-label="Books"><div class="tools1"><div class="seg kinds" role="group" aria-label="Books or journals"><button data-kind="books" aria-pressed="${!isJ}">Books</button><button data-kind="journals" aria-pressed="${isJ}">Journals</button></div>${isJ&&!st.q?'':`<div class="seg looks" role="group" aria-label="Layout">${LOOKS.map(([k,n,i])=>`<button data-look="${k}" aria-pressed="${st.look===k}" aria-label="${n}" title="${n}">${i}</button>`).join('')}</div>`}</div>
  <div class="tools2">${narrow?FD:''}<label class="sr" for="sort">Sort</label><select id="sort">${[['added','Recently added'],['rank','My ranking'],['title','Title'],['author','Author'],['section',W.sortSection],['lc',W.sortLibrary],['year','Year']].map(([k,n])=>`<option value="${k}" ${st.sort===k?'selected':''}>${n}</option>`).join('')}</select><button data-act="select" aria-pressed="${!!st.sel}">${st.sel?'Done':'Select'}</button><button data-act="pick" class="dice" aria-label="Pick one for me" title="Pick one for me"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/><circle cx="13" cy="13" r="1.5" fill="currentColor"/><circle cx="13" cy="7" r="1.5" fill="currentColor"/><circle cx="7" cy="13" r="1.5" fill="currentColor"/></svg></button></div>
  ${anyF?`<div class="bar fcount"><span class="n">${(()=>{const tot=st.q?all.length:all.filter(kindOk).length,w=isJ&&!st.q?'issue':'book';return`${res.length} of ${tot} ${w}${tot===1?'':'s'}`})()}</span><button class="plain" data-act="clear">Clear filters</button></div>`:''}
@@ -304,14 +305,14 @@ function openBook(id,preset){
  $('#dlg').innerHTML=`<form id="bf" novalidate><div class="dh"><h2 id="dt" style="font-size:24px">${id?(b.type==='journal'?'Edit issue':'Edit book'):'Add to your shelf'}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
  ${dupe?`<div class="loan" style="background:var(--butter)"><b>You already have this one: ${esc(dupe.title)}</b><button type="button" data-open="${esc(dupe.id)}">Open it</button></div>`:''}
  <div class="kindpick" role="radiogroup" aria-label="What is it"><label><input type="radio" name="kind" value="book" ${b.type!=='journal'?'checked':''}><span>Book</span></label><label><input type="radio" name="kind" value="journal" ${b.type==='journal'?'checked':''}><span>Journal issue</span></label></div>
- <div class="fg"><label style="grid-column:1/-1"><span class="bonly">Title</span><span class="jonly">Journal name</span><input name="title" required value="${esc(b.title)}" autocomplete="off" list="jnames"></label><datalist id="jnames">${[...new Set([...books.values()].filter(x=>x.type==='journal').map(x=>x.title))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="fg"><label style="grid-column:1/-1"><span class="bonly">Title</span><span class="jonly">Journal name</span><input name="title" required value="${esc(b.need?'':b.title)}" autocomplete="off" list="jnames"></label><datalist id="jnames">${[...new Set([...books.values()].filter(x=>x.type==='journal').map(x=>x.title))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <label class="jonly">Issue number<input name="issue" inputmode="numeric" value="${esc(b.issue)}" placeholder="247"></label>
  <label class="jonly">Season or date<input name="season" value="${esc(b.season)}" placeholder="Winter 2024"></label>
  <label class="jonly" style="grid-column:1/-1">What's inside<textarea name="contents" placeholder="One per line, like:&#10;Interview: The Art of Fiction — Annie Ernaux&#10;Essay: On Rent — Jane Doe">${esc((b.contents||[]).map(c=>(c.kind?c.kind+': ':'')+c.title+(c.by?' — '+c.by:'')).join('\n'))}</textarea><span class="hint">${W.contentsHint}</span></label>
  <label class="bonly">Author<input name="author" value="${esc(b.author)}" autocomplete="off"></label>
- <label class="bonly">Year<input name="year" inputmode="numeric" value="${esc(b.year)}"></label>
+ <label>Reading<select name="status">${STATUS.map(([k,n])=>`<option value="${k}" ${b.status===k?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ <details class="moredet"><summary>${W.moreDetails}</summary><div class="fg"><label class="bonly">Year<input name="year" inputmode="numeric" value="${esc(b.year)}"></label>
  <label class="bonly">Series<input name="series" value="${esc(b.series)}"></label><label class="bonly">${W.transLabel}<input name="trans" value="${esc(b.trans)}" autocomplete="off" list="transl"></label><datalist id="transl">${[...new Set([...books.values()].map(x=>x.trans).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label class="bonly">${W.olangLabel}<input name="olang" value="${esc(b.olang)}" autocomplete="off" list="olangs" placeholder="${W.olangPh}"></label><datalist id="olangs">${[...new Set([...W.languages,...[...books.values()].map(x=>x.olang).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label class="bonly" style="grid-column:1/-1">${W.otitleLabel}<input name="otitle" value="${esc(b.otitle)}" autocomplete="off"></label><label class="bonly" style="grid-column:1/-1">${W.aboutLabel}<input name="about" value="${esc((b.about||[]).join('; '))}" autocomplete="off" placeholder="${W.aboutPh}"><span class="hint">${W.aboutHint}</span></label>
- <label>Reading<select name="status">${STATUS.map(([k,n])=>`<option value="${k}" ${b.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
  
  ${ldF('finished','Finished',b.finished)}
  <label>Pages<input name="pages" inputmode="numeric" value="${esc(b.pages)}"></label>
@@ -328,7 +329,7 @@ function openBook(id,preset){
  <fieldset><legend>Lending</legend>${b.loan?`<div class="loan"><span>With <b>${esc(b.loan.to)}</b> since ${fd(b.loan.since)}${daysSince(b.loan.since)==null?'':' · '+daysSince(b.loan.since)+' days'}${b.loan.note?`<br><span class="hint" style="color:inherit">${esc(b.loan.note)}</span>`:''}</span><button type="button" class="pri" data-act="return">${W.returnedBtn}</button></div>`:`<div class="fg"><label>Lend to<input name="lendTo" placeholder="Name" autocomplete="off"></label>${ldF('lendSince','Since',today())}<label>Note<input name="lendNote" placeholder="${W.lendNotePh}"></label></div>${id?'<div><button type="button" class="sun" data-act="lend">Lend it</button></div>':''}`}
  ${(b.history||[]).length?`<div><b style="font-size:14px">Lent before</b><ul class="hist">${b.history.map(h=>`<li>${esc(h.to)}, ${fd(h.since)} to ${fd(h.back)}</li>`).join('')}</ul></div>`:''}</fieldset>
  <fieldset><legend>Lists</legend>${ls.length?`<div class="checks">${ls.map(l=>`<label class="ck"><input type="checkbox" name="lists" value="${esc(l.id)}" ${id&&(l.books||[]).includes(id)?'checked':''}>${esc(l.name)}</label>`).join('')}</div>`:''}<label>Start a new list with this book<input name="newList" placeholder="List name" autocomplete="off"></label></fieldset>
- <label>Notes<textarea name="notes" placeholder="${W.notesPh}">${esc(b.notes)}</textarea></label>
+ <label>Notes<textarea name="notes" placeholder="${W.notesPh}">${esc(b.notes)}</textarea></label></details>
  <fieldset><legend>Cover</legend><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span id="cvPrev">${coverPrev(b)}</span><div style="display:grid;gap:8px"><button type="button" class="pri" data-act="findcover">Find a cover online</button><label class="btn sun" style="display:inline-flex;font-size:15px">${W.coverSnap}<input type="file" id="cvFile" accept="image/*" class="sr"></label><button type="button" class="plain" data-act="noimg" ${img(b)?"":"hidden"}>Remove photo</button><span class="hint">${W.coverHint}</span></div></div><div><b style="font-size:14px">Or a colour</b><div class="sw" style="margin-top:6px">${COVERS.map((c,i)=>`<label><input type="radio" name="cover" value="${i}" ${COVERS.indexOf(col(b))===i?'checked':''}><span style="background:${c}" title="Colour ${i+1}"></span></label>`).join('')}</div></div></fieldset>
  </div><div class="foot">${id?`<button type="button" class="warn" data-act="delbook">Delete</button>`:'<span></span>'}<span class="btns"><button type="button" data-act="close">Cancel</button><button class="pri">Save</button></span></div></form>`;
  const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0;secForm(b);bfInit=bfSnap();
@@ -380,6 +381,7 @@ function saveForm(mode){
  const b=editing&&books.get(editing)?clone(books.get(editing)):{id:mkid('b'),added:Date.now(),history:[]};const wasRead=b.status==='read',wasExisting=!!(editing&&books.get(editing));
  Object.assign(b,{title,author:g('author'),year:g('year'),series:g('series'),status:g('status'),trans:g('trans'),olang:g('olang'),otitle:g('otitle'),about:String(v.get('about')||'').split(';').map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean),sec:g('sec'),form:g('form'),lcc:g('lcc'),finished:ldV(f,'finished'),bought:ldV(f,'bought'),boughtAt:g('boughtAt'),where:g('where'),pages:g('pages'),binding:g('binding'),publisher:g('publisher'),eyear:g('eyear'),isbn:g('isbn'),printing:g('printing'),paid:g('paid'),edition:v.getAll('edition').join(', '),grade:g('grade'),jacket:g('jacket'),type:g('kind')==='journal'?'journal':'book',issue:g('issue'),season:g('season'),contents:parseContents(g('contents')),flaws:v.getAll('flaws'),stickers:v.getAll('stickers').filter(x=>STK.includes(x)),cnotes:g('cnotes'),notes:g('notes'),cover:+g('cover')});
  if(!Number.isInteger(b.cover))delete b.cover;
+ delete b.need;
  if(pend===null){delete b.img;delete b.coverUrl}else if(pend&&pend.startsWith('data:')){b.img=pend;delete b.coverUrl}else if(pend){b.coverUrl=pend;delete b.img}
  b.tags={};GROUPS.forEach(([k])=>b.tags[k]=[...new Set(tagsOf(v.get('t_'+k)).map(t=>foldTag(k,t)).filter(Boolean))]);delete b._auto;
  if(!b.loan&&g('lendTo'))b.loan={to:g('lendTo'),since:ldV(f,'lendSince')||today(),note:g('lendNote')};
@@ -787,33 +789,74 @@ async function moreAbout(b){
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
+let scanSeen=new Map(),scanN=0;
 async function startScan(){
- const d=$('#sdlg');
- d.innerHTML=`<div class="dh"><h2 style="font-size:24px">Scan a book</h2><button type="button" data-act="scanclose" aria-label="Close">✕</button></div><div class="db"><div class="vf"><video id="vid" playsinline muted autoplay></video><span class="aim" aria-hidden="true"></span></div><p class="hint" id="scanMsg" style="margin:0">Point your camera at the barcode on the back.</p><div class="fg" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Or type the ISBN<input id="isbnIn" inputmode="numeric" autocomplete="off" placeholder="978…"></label><button class="pri" data-act="isbngo">Go</button></div><label class="btn" style="justify-self:start">Use a photo instead<input type="file" accept="image/*" id="scanFile" class="sr"></label></div>`;
+ const d=$('#sdlg');tickOn();scanSeen=new Map();scanN=0;
+ d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.scanTitle}</h2><button type="button" data-act="scanclose" aria-label="Close">✕</button></div><div class="db"><div class="vf"><video id="vid" playsinline muted autoplay></video><span class="aim" aria-hidden="true"></span><span class="vflash" id="vflash"></span></div>
+ <div class="scanbar"><p class="hint" id="scanMsg" style="margin:0">${W.scanAim}</p><label class="scanas">${W.scanAs}<select id="scanAs">${STATUS.map(([k,n])=>`<option value="${k}" ${(st.scanAs||'tbr')===k?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ <div id="scanList" class="scanlist" aria-live="polite"></div>
+ <details class="scanmore"><summary>${W.scanOther}</summary><div class="fg" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>ISBN<input id="isbnIn" inputmode="numeric" autocomplete="off" placeholder="978…"></label><button class="pri" data-act="isbngo">Add</button></div><label class="btn" style="justify-self:start;margin-top:8px">${W.scanPhoto}<input type="file" accept="image/*" id="scanFile" class="sr"></label></details></div>
+ <div class="foot"><span class="hint" id="scanCount"></span><button class="pri" data-act="scanclose">${W.scanDone}</button></div>`;
  d.showModal();
- const v=$('#vid');let done=false;const got=c=>{if(done)return;const n=isbnNorm(c);if(!/^97[89]\d{10}$/.test(n)&&n.length!==10){$('#scanMsg').textContent='That barcode isn\'t a book ISBN. Try the other barcode.';return}done=true;stopScan();d.close();handleIsbn(n)};
+ const v=$('#vid');let hold=0;
+ const msg=t=>{const m=$('#scanMsg');if(m)m.textContent=t};
+ const got=c=>{const n=isbnNorm(c),now=Date.now();if(now<hold)return;
+  if(!/^97[89]\d{10}$/.test(n)&&!/^\d{9}[\dX]$/.test(n)){if((scanSeen.get('x'+n)||0)<now-3000){scanSeen.set('x'+n,now);msg(W.scanNotIsbn)}return}
+  if(scanSeen.has(n)){if(scanSeen.get(n)<now-3000){scanSeen.set(n,now);msg(W.scanAgain)}return}
+  scanSeen.set(n,now);hold=now+1300;tick();const f=$('#vflash');if(f){f.classList.add('on');setTimeout(()=>f.classList.remove('on'),180)}msg(W.scanAim);scanOne(n)};
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
   if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('ean_13')){
-   const bd=new BarcodeDetector({formats:['ean_13','upc_a','ean_8']});const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=s;await v.play();let on=true;scanStop=()=>{on=false;s.getTracks().forEach(t=>t.stop())};
-   const loop=async()=>{if(!on||done)return;try{const r=await bd.detect(v);if(r[0])return got(r[0].rawValue)}catch(e){}setTimeout(loop,180)};loop();
+   const bd=new BarcodeDetector({formats:['ean_13','upc_a']});const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=s;await v.play();let on=true;scanStop=()=>{on=false;s.getTracks().forEach(t=>t.stop())};
+   const loop=async()=>{if(!on)return;try{const r=await bd.detect(v);const isb=r.find(x=>/^97[89]/.test(x.rawValue));if(isb)got(isb.rawValue);else if(r[0])got(r[0].rawValue)}catch(e){}setTimeout(loop,160)};loop();
   }else{
    const H=new Map();H.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A]);
-   const R=new ZXing.BrowserMultiFormatReader(H,250);scanStop=()=>R.reset();
+   const R=new ZXing.BrowserMultiFormatReader(H,200);scanStop=()=>R.reset();
    await R.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},v,res=>{if(res)got(res.getText())});
   }
- }catch(e){$('#scanMsg').textContent='The camera isn\'t available. Allow camera access, or use a photo or type the ISBN.'}
+ }catch(e){msg(W.scanNoCamera);const m=d.querySelector('details.scanmore');if(m)m.open=true}
 }
+async function scanCover(isbn,o){if(await probe(`https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`))return`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;return o&&o.gthumb||''}
+function scanRow(b,extra){return`${mini(b)}<span class="st"><b>${esc(b.need?W.scanUnknown:b.title)}</b><span class="hint">${esc(b.need?W.scanNeedHint:b.author||'')}</span></span><span class="sact">${extra||`<button data-scanedit="${esc(b.id)}">${W.scanEdit}</button><button class="plain" data-scanundo="${esc(b.id)}">${W.scanUndo}</button>`}</span>`}
+function scanCountShow(){const c=$('#scanCount');if(c)c.textContent=scanN?`${scanN} ${scanN===1?W.scanCountOne:W.scanCountMany}`:''}
+async function scanOne(n,dupOk){
+ const list=$('#scanList');if(!list)return;
+ const row=document.createElement('div');row.className='scrow new';row.innerHTML=`<span class="mini sload"></span><span class="st"><b>${W.scanLooking}</b><span class="hint mono">${esc(n)}</span></span><span></span>`;list.prepend(row);
+ const have=!dupOk&&[...books.values()].find(b=>!b.gone&&isbnNorm(b.isbn)===n);
+ if(have){row.innerHTML=scanRow(have,`<button data-scandup="${esc(n)}">${W.scanAnother}</button>`);row.querySelector('.hint').textContent=W.dupe;return}
+ const info=await lookup(n);
+ let more={subjects:[]};if(info.title&&!info.subjects.length){try{more=await fetchSubjects(info)}catch(e){}}
+ const b={id:mkid('b'),added:Date.now(),history:[],status:($('#scanAs')||{}).value||st.scanAs||'tbr',flaws:[],isbn:n,type:'book',tags:{}};
+ ['title','author','year','publisher','eyear','pages','ddc','lcc','sec'].forEach(k=>{if(info[k])b[k]=info[k]});
+ const au=autoTags([...(info.subjects||[]),...(more.subjects||[])]);Object.keys(au).forEach(g=>{if((au[g]||[]).length)b.tags[g]=au[g]});
+ if(!b.title){b.title=W.scanUnknown;b.need=true}
+ const u=await scanCover(n,info);if(u)b.coverUrl=u;
+ putBook(b);scanN++;scanCountShow();render();
+ row.innerHTML=scanRow(b);
+ if(b.coverUrl){const k=await keepCover(b.coverUrl);const c=books.get(b.id);if(c&&k&&k.startsWith('data:')&&c.coverUrl===b.coverUrl){c.img=k;delete c.coverUrl;putBook(c);render()}}
+}
+async function retryNeed(){if(!navigator.onLine)return;const ns=[...books.values()].filter(b=>b.need&&!b.gone&&b.isbn).slice(0,10);let ch=0;
+ for(const b of ns){const o=await lookup(isbnNorm(b.isbn));const c=books.get(b.id);if(!o.title||!c||!c.need)continue;const n=clone(c);n.title=o.title;delete n.need;['author','year','publisher','eyear','pages','ddc','lcc','sec'].forEach(k=>{if(o[k]&&!n[k])n[k]=o[k]});if(!img(n)){const u=await scanCover(n.isbn,o);if(u)n.coverUrl=u}putBook(n);ch++}
+ if(ch){render();toast(ch===1?W.needFoundOne:ch+' '+W.needFoundMany)}}
 async function decodePhoto(file){
  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','upc_a']}).detect(await createImageBitmap(file));if(r[0])return r[0].rawValue}catch(e){}}
  const url=URL.createObjectURL(file);try{const r=await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);return r&&r.getText()}catch(e){return null}finally{URL.revokeObjectURL(url)}}
 const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
 const yr=s=>(String(s||'').match(/\d{4}/)||[''])[0];
+function isbn10(n){if(!/^978\d{10}$/.test(n))return'';const c=n.slice(3,12);let s=0;for(let i=0;i<9;i++)s+=(10-i)*+c[i];const k=(11-s%11)%11;return c+(k===10?'X':String(k))}
 async function lookup(isbn){
- const o={isbn};
- try{const d=await J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),v=d['ISBN:'+isbn];if(v){o.title=v.title+(v.subtitle?': '+v.subtitle:'');o.author=(v.authors||[]).map(a=>a.name).join(', ');o.publisher=((v.publishers||[])[0]||{}).name||'';o.eyear=yr(v.publish_date);if(v.number_of_pages)o.pages=String(v.number_of_pages);const cl=v.classifications||{};if(cl.dewey_decimal_class&&cl.dewey_decimal_class[0])o.ddc=cl.dewey_decimal_class[0];if(cl.lc_classifications&&cl.lc_classifications[0])o.lcc=cl.lc_classifications[0].trim();o.subjects=(v.subjects||[]).map(x=>x.name||x);o._subj=o.subjects.join(' ').toLowerCase()}}catch(e){}
- if(!o.title){try{const d=await J(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`),v=d.items&&d.items[0]&&d.items[0].volumeInfo;if(v){o.title=v.title+(v.subtitle?': '+v.subtitle:'');o.author=(v.authors||[]).join(', ');o.publisher=v.publisher||'';o.eyear=yr(v.publishedDate);if(v.pageCount)o.pages=String(v.pageCount)}}catch(e){}}
+ const o={isbn,subjects:[]},fill=(k,v)=>{if(v&&!o[k])o[k]=v};
+ const gmap=v=>{if(!v)return;fill('title',v.title&&v.title+(v.subtitle?': '+v.subtitle:''));fill('author',(v.authors||[]).join(', '));fill('publisher',v.publisher);fill('eyear',yr(v.publishedDate));if(v.pageCount)fill('pages',String(v.pageCount));(v.categories||[]).forEach(c=>o.subjects.push(c));const t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);if(t)fill('gthumb',t.replace(/^http:/,'https:').replace('&edge=curl',''))};
+ const gq=q=>J(`https://www.googleapis.com/books/v1/volumes?q=${q}`).then(d=>d.items&&d.items[0]&&d.items[0].volumeInfo).catch(()=>null);
+ const [ol,gb]=await Promise.all([J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`).then(d=>d['ISBN:'+isbn]).catch(()=>null),gq('isbn:'+isbn)]);
+ if(ol){fill('title',ol.title&&ol.title+(ol.subtitle?': '+ol.subtitle:''));fill('author',(ol.authors||[]).map(a=>a.name).join(', '));fill('publisher',((ol.publishers||[])[0]||{}).name);fill('eyear',yr(ol.publish_date));if(ol.number_of_pages)fill('pages',String(ol.number_of_pages));const cl=ol.classifications||{};if(cl.dewey_decimal_class&&cl.dewey_decimal_class[0])o.ddc=cl.dewey_decimal_class[0];if(cl.lc_classifications&&cl.lc_classifications[0])o.lcc=cl.lc_classifications[0].trim();(ol.subjects||[]).forEach(x=>o.subjects.push(x.name||x))}
+ gmap(gb);
+ // newer books: Open Library's ISBN page fetches them from partner catalogues when it doesn't have them yet
+ if(!o.title||!o.author){try{const e=await J(`https://openlibrary.org/isbn/${isbn}.json`);fill('title',e.title&&e.title+(e.subtitle?': '+e.subtitle:''));fill('publisher',(e.publishers||[])[0]);fill('eyear',yr(e.publish_date));if(e.number_of_pages)fill('pages',String(e.number_of_pages));if(!o.author&&e.authors)o.author=(await Promise.all(e.authors.slice(0,3).map(x=>J(`https://openlibrary.org${x.key}.json`).then(r=>r.name||'').catch(()=>'')))).filter(Boolean).join(', ')}catch(e){}}
+ if(!o.title||!o.author){const t=isbn10(isbn);gmap(await gq(isbn));if(t&&(!o.title||!o.author))gmap(await gq('isbn:'+t))}
+ o._subj=o.subjects.join(' ').toLowerCase();
  if(o.title){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&fields=first_publish_year,ddc,lcc&limit=1`);const x=d.docs&&d.docs[0];const y=x&&x.first_publish_year;if(y)o.year=String(y);if(!o.ddc&&x&&x.ddc&&x.ddc[0])o.ddc=x.ddc[0];if(!o.lcc&&x&&x.lcc&&x.lcc[0])o.lcc=lccTidy(x.lcc[0])}catch(e){}}
+ if(!o.year&&o.eyear)o.year=o.eyear;
  const gs=ddcSec(o.ddc,o._subj);if(gs)o.sec=gs;delete o._subj;
  return o}
 function probe(url){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i.naturalWidth>20);i.onerror=()=>ok(false);i.src=url;setTimeout(()=>ok(false),8000)})}
@@ -893,9 +936,10 @@ let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.filters'))st.fOpen=e.target.open},true);
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='impFile'){const f=t.files[0];if(f)restore(await f.text());return}
- if(t.id==='scanFile'){const f=t.files[0];t.value='';if(!f)return;$('#scanMsg').textContent='Reading the photo…';const c=await decodePhoto(f);if(c){stopScan();$('#sdlg').close();handleIsbn(isbnNorm(c))}else $('#scanMsg').textContent='Couldn\'t find a barcode in that photo. Try closer and sharper, or type the ISBN.';return}
+ if(t.id==='scanFile'){const f=t.files[0];t.value='';if(!f)return;$('#scanMsg').textContent='Reading the photo…';const c=await decodePhoto(f);if(c){$('#scanMsg').textContent=W.scanAim;scanOne(isbnNorm(c))}else $('#scanMsg').textContent='Couldn\'t find a barcode in that photo. Try closer and sharper, or type the ISBN.';return}
  if(t.id==='coverFile'){const f=t.files[0];if(!f)return;try{const u=await toCover(f);$('#cdlg').close();coverCb&&coverCb(u)}catch(x){toast('Couldn\'t open that picture')}return}
  if(t.id==='cvFile'){const f=t.files[0];if(!f)return;try{pend=await toCover(f);$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false}catch(x){toast('Couldn\'t open that picture')}return}
+ if(t.id==='scanAs'){st.scanAs=t.value;prefs();return}
  if(t.id==='sort'){st.sort=t.value;prefs();render()}
  if((t.id==='lname'||t.id==='lnote')&&st.open){const l=clone(lists.get(st.open));if(t.id==='lname')l.name=t.value.trim()||l.name;else l.note=t.value.trim();putList(l);toast(W.saved)}});
 document.addEventListener('input',e=>{if(e.target.id==='cpub'){st.cf.pub=e.target.value;st.cfAll=false;clearTimeout(window._cpT);window._cpT=setTimeout(()=>{showCovers();recover()},700);return}if(e.target.id==='lq'){st.lq=e.target.value;const p=e.target.selectionStart;render();const i=$('#lq');i.focus();i.setSelectionRange(p,p)}});
@@ -914,6 +958,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
+ if(d.scandup){t.closest('.scrow').remove();scanOne(d.scandup,true);return}
+ if(d.scanedit){stopScan();$('#sdlg').close();openBook(d.scanedit);return}
+ if(d.scanundo){const id=d.scanundo;drop(id);t.closest('.scrow').remove();scanN=Math.max(0,scanN-1);scanCountShow();render();return}
  if(d.rerank){const b=books.get(d.rerank);if(!b)return;const was=rankNo(b)-1,old=b.rk;delete b.rk;putBook(b);const list=ranked().filter(x=>x.id!==b.id);if(!list.length){b.rk=old;putBook(b);return}tickOn();rk={id:b.id,lo:0,hi:list.length,list,queue:[],undo:old};rankScroll(was);return}
  if(d.ldtoday){const f=t.form,n=d.ldtoday,x=new Date();f[n+'_d'].value=x.getDate();f[n+'_m'].value=x.getMonth()+1;f[n+'_y'].value=x.getFullYear();return}
  if(d.qsave){const b=books.get(d.qsave),t=$('#qText').value.trim();if(!b||!t)return;b.quotes=[...(b.quotes||[]),{t,p:$('#qPage').value.trim(),at:today()}];putBook(b);viewBook(b.id);setTimeout(()=>{const q=$('#quotes');q&&q.scrollIntoView({block:'start'})},30);return}
@@ -1000,7 +1047,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'savefile':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='book-section-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);marked();toast('Backup saved');break}
  case'findcover':{const f=$('#bf'),q={isbn:isbnNorm(f.isbn.value),title:f.title.value.trim(),author:f.author.value.trim()};if(!q.title&&!q.isbn){toast('Add a title first');break}pickCover(q,u=>{if(u===undefined)return;pend=u;$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false});break}
  case'scanclose':stopScan();$('#sdlg').close();break;
- case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}stopScan();$('#sdlg').close();handleIsbn(v);break}
+ case'fillneed':{const b=[...books.values()].find(x=>x.need&&!x.gone);if(b)openBook(b.id);break}
+ case'isbngo':{const v=isbnNorm($('#isbnIn').value);if(v.length<10){toast('That ISBN looks too short');break}$('#isbnIn').value='';scanOne(v);break}
  case'rkskip':{if(rk&&rk.undo!=null){const b=books.get(rk.id);if(b){b.rk=rk.undo;putBook(b)}}rk=null;$('#rdlg').close();render();break}
   case'rsgo':{tickOn();st.rkmode='scroll';prefs();rankScroll(rk&&rk.mid);break}
   case'rsask':{if(!rk)break;st.rkmode='';prefs();rk.lo=0;rk.hi=rk.list.length;rankAsk();break}
@@ -1020,7 +1068,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(shrinkOld,1500);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(retryNeed,2500);setTimeout(shrinkOld,1500);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?W.savedBackupDue:W.savedPhone):W.savedPhone);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));

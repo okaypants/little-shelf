@@ -568,6 +568,22 @@ button.tmrow small{font-size:11px;color:var(--mute)}
 .bpact{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .bpact .plain{font-size:14px;color:var(--mute)}
 .qsheet button[data-qopen]{background:#f6e7a6!important;border-color:var(--ink)}
+
+.scanbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.scanas{display:flex!important;gap:6px;align-items:center;font-size:13px;flex-direction:row!important}.scanas select{width:auto;padding:4px 8px;min-height:34px}
+.scanlist{display:grid;gap:6px;max-height:36vh;overflow:auto}
+.scrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);padding:6px 8px}
+.scrow .st{display:grid;font-size:14px;min-width:0;line-height:1.25}.scrow .st b,.scrow .st .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scrow .sact{display:flex;gap:4px}.scrow .sact button{padding:4px 10px;font-size:13px;min-height:34px}
+.scrow.new{animation:srin .25s ease-out}@keyframes srin{from{opacity:0;transform:translateY(-6px)}}
+.sload{background:var(--line);animation:srp .8s infinite alternate}@keyframes srp{to{opacity:.35}}
+.vflash{position:absolute;inset:0;border:5px solid var(--acc);opacity:0;pointer-events:none;transition:opacity .35s}.vflash.on{opacity:1;transition:none}
+details.moredet,details.scanmore{border-top:1px solid var(--line);padding-top:4px}
+details.moredet>summary,details.scanmore>summary{cursor:pointer;font-weight:600;padding:10px 0;font-size:15px}
+details.moredet[open]{display:grid;gap:18px}
+.needbar{border-color:var(--acc);color:var(--ink)}
+
+[hidden]{display:none!important}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
