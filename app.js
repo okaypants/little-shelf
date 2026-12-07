@@ -816,7 +816,8 @@ async function startScan(){
  const v=$('#vid');let hold=0;
  const msg=t=>{const m=$('#scanMsg');if(m)m.textContent=t};
  const got=c=>{const n=isbnNorm(c),now=Date.now();if(now<hold)return;
-  if(!/^97[89]\d{10}$/.test(n)&&!/^\d{9}[\dX]$/.test(n)){if((scanSeen.get('x'+n)||0)<now-3000){scanSeen.set('x'+n,now);msg(W.scanNotIsbn)}return}
+  const known=[...books.values()].some(b=>b.type==='journal'&&b.jcode===n);
+  if(!/^97[789]\d{10}$/.test(n)&&!/^\d{9}[\dX]$/.test(n)&&!known){if(!scanSeen.has('x'+n)){scanSeen.set('x'+n,now);scanOther(n)}return}
   if(scanSeen.has(n)){if(scanSeen.get(n)<now-3000){scanSeen.set(n,now);msg(W.scanAgain)}return}
   scanSeen.set(n,now);hold=now+1300;tick();const f=$('#vflash');if(f){f.classList.add('on');setTimeout(()=>f.classList.remove('on'),180)}msg(W.scanAim);scanOne(n)};
  try{
@@ -834,9 +835,24 @@ async function startScan(){
 async function scanCover(isbn,o){if(await probe(`https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`))return`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;return o&&o.gthumb||''}
 function scanRow(b,extra){return`${mini(b)}<span class="st"><b>${esc(b.need?W.scanUnknown:b.title)}</b><span class="hint">${esc(b.need?W.scanNeedHint:b.author||'')}</span></span><span class="sact">${extra||`<button data-scanedit="${esc(b.id)}">${W.scanEdit}</button><button class="plain" data-scanundo="${esc(b.id)}">${W.scanUndo}</button>`}</span>`}
 function scanCountShow(){const c=$('#scanCount');if(c)c.textContent=scanN?`${scanN} ${scanN===1?W.scanCountOne:W.scanCountMany}`:''}
+function issnOf(n){if(!/^977\d{10}$/.test(n))return'';const s=n.slice(3,10);let t=0;for(let i=0;i<7;i++)t+=(8-i)*+s[i];const c=(11-t%11)%11;return s.slice(0,4)+'-'+s.slice(4)+(c===10?'X':c)}
+async function issnTitle(issn){
+ try{const q=`SELECT ?l WHERE{?j wdt:P236 "${issn}";rdfs:label ?l. FILTER(lang(?l)="en")}LIMIT 1`;const d=await J('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));const v=d.results.bindings[0];if(v)return v.l.value}catch(e){}
+ try{const d=await J('https://api.crossref.org/journals/'+issn);if(d.message&&d.message.title)return d.message.title}catch(e){}
+ return''}
+function scanOther(n){const list=$('#scanList');if(!list)return;const row=document.createElement('div');row.className='scrow new';row.innerHTML=`<span class="mini" style="background:var(--line)"></span><span class="st"><b>${W.scanNotBook}</b><span class="hint mono">${esc(n)}</span></span><span class="sact"><button data-scanj="${esc(n)}">${W.scanAsJournal}</button></span>`;list.prepend(row)}
+async function scanJournal(n,row){
+ const issn=issnOf(n),prev=[...books.values()].filter(b=>b.type==='journal'&&(issn?b.issn===issn:b.jcode===n)).sort((x,y)=>(y.added||0)-(x.added||0))[0];
+ const title=prev?prev.title:issn?await issnTitle(issn):'';
+ const b={id:mkid('b'),added:Date.now(),history:[],status:($('#scanAs')||{}).value||st.scanAs||'tbr',flaws:[],tags:{},type:'journal',jcode:n};
+ if(issn)b.issn=issn;
+ if(title)b.title=title;else{b.title=W.scanUnknownJ;b.need=true}
+ putBook(b);scanN++;scanCountShow();render();
+ row.innerHTML=`${mini(b)}<span class="st"><b>${esc(b.need?W.scanUnknownJ:b.title)}</b><span class="hint">${b.need?W.scanNeedHintJ:''}</span><label class="sciss">${W.scanIssueNo}<input data-scaniss="${esc(b.id)}" inputmode="numeric" autocomplete="off"></label></span><span class="sact"><button data-scanedit="${esc(b.id)}">${W.scanEdit}</button><button class="plain" data-scanundo="${esc(b.id)}">${W.scanUndo}</button></span>`}
 async function scanOne(n,dupOk){
  const list=$('#scanList');if(!list)return;
  const row=document.createElement('div');row.className='scrow new';row.innerHTML=`<span class="mini sload"></span><span class="st"><b>${W.scanLooking}</b><span class="hint mono">${esc(n)}</span></span><span></span>`;list.prepend(row);
+ if(/^977/.test(n)||[...books.values()].some(b=>b.type==='journal'&&b.jcode===n)){scanJournal(n,row);return}
  const have=!dupOk&&[...books.values()].find(b=>!b.gone&&isbnNorm(b.isbn)===n);
  if(have){row.innerHTML=scanRow(have,`<button data-scandup="${esc(n)}">${W.scanAnother}</button>`);row.querySelector('.hint').textContent=W.dupe;return}
  const info=await lookup(n);
@@ -954,6 +970,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='scanFile'){const f=t.files[0];t.value='';if(!f)return;$('#scanMsg').textContent='Reading the photo…';const c=await decodePhoto(f);if(c){$('#scanMsg').textContent=W.scanAim;scanOne(isbnNorm(c))}else $('#scanMsg').textContent='Couldn\'t find a barcode in that photo. Try closer and sharper, or type the ISBN.';return}
  if(t.id==='coverFile'){const f=t.files[0];if(!f)return;try{const u=await toCover(f);$('#cdlg').close();coverCb&&coverCb(u)}catch(x){toast('Couldn\'t open that picture')}return}
  if(t.id==='cvFile'){const f=t.files[0];if(!f)return;try{pend=await toCover(f);$('#cvPrev').innerHTML=coverPrev({});const r=$('[data-act=noimg]');if(r)r.hidden=false}catch(x){toast('Couldn\'t open that picture')}return}
+ if(t.dataset&&t.dataset.scaniss){const b=books.get(t.dataset.scaniss);if(b){b.issue=t.value.trim();putBook(b);render()}return}
  if(t.id==='scanAs'){st.scanAs=t.value;prefs();return}
  if(t.id==='sort'){st.sort=t.value;prefs();render()}
  if((t.id==='lname'||t.id==='lnote')&&st.open){const l=clone(lists.get(st.open));if(t.id==='lname')l.name=t.value.trim()||l.name;else l.note=t.value.trim();putList(l);toast(W.saved)}});
@@ -973,6 +990,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
+ if(d.scanj){const row=t.closest('.scrow');row.innerHTML=`<span class="mini sload"></span><span class="st"><b>${W.scanLooking}</b></span><span></span>`;scanJournal(d.scanj,row);return}
  if(d.scandup){t.closest('.scrow').remove();scanOne(d.scandup,true);return}
  if(d.scanedit){stopScan();$('#sdlg').close();openBook(d.scanedit);return}
  if(d.scanundo){const id=d.scanundo;drop(id);t.closest('.scrow').remove();scanN=Math.max(0,scanN-1);scanCountShow();render();return}
