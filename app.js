@@ -351,9 +351,9 @@ function openBook(id,preset){
  if(!id)setTimeout(()=>{const t=d.querySelector('[name=title]');if(!t.value)t.focus()},30);
 }
 function coverPrev(b){const i=pend===null?'':pend?esc(pend):img(b);return i?`<span class="mini pic" style="width:90px;height:135px;box-shadow:4px 4px 0 var(--sh)"><img src="${i}" alt="Cover photo"></span>`:`<span class="mini" style="width:90px;height:135px;background:${col(b)};box-shadow:4px 4px 0 var(--sh)"></span>`}
-const PXW=96,PXH=144;
+const PXW=300,PXH=450;
 function pxCanvas(src,sw,sh){const c=document.createElement('canvas');c.width=PXW;c.height=PXH;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,PXW,PXH);const r=Math.max(PXW/sw,PXH/sh),w=sw*r,h=sh*r;x.drawImage(src,(PXW-w)/2,(PXH-h)/2,w,h);return{c,x}}
-function pxData(c){const w=c.toDataURL('image/webp',.85);return w.startsWith('data:image/webp')?w:c.toDataURL('image/jpeg',.85)}
+function pxData(c){const w=c.toDataURL('image/webp',.82);return w.startsWith('data:image/webp')?w:c.toDataURL('image/jpeg',.85)}
 async function toCover(file){const bm=await createImageBitmap(file),{c,x}=pxCanvas(bm,bm.width,bm.height);return pxData(c)}
 async function oldToCover(file){const bm=await createImageBitmap(file),W=300,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=Math.max(W/bm.width,H/bm.height),w=bm.width*r,h=bm.height*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(bm,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.78)}
 function parseContents(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,200).map(l=>{let kind='',by='';const k=l.match(/^([A-Za-z ]{2,20}):\s*(.*)$/);if(k){kind=k[1].trim();l=k[2]}const d=l.split(/\s+[—–-]\s+/);if(d.length>1){by=d.pop().trim();l=d.join(' — ')}return{kind,title:l.trim(),by}})}
@@ -445,6 +445,13 @@ function pixelate(){
    c.className='pxc';c.setAttribute('aria-hidden','true');im.style.display='none';im.after(c)};
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
+async function sharpenCovers(){if(!navigator.onLine)return;let n=0;
+ for(const b of [...books.values()]){if(n>=40)break;if(b.type==='journal'||!b.isbn||b.sharpTried||typeof b.img!=='string'||!b.img.startsWith('data:'))continue;
+  try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth>120)continue}catch(e){continue}
+  n++;const isbn=isbnNorm(b.isbn);let k='';
+  if(await probe(`https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`)){k=await keepCover(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`)}
+  const c=books.get(b.id);if(!c)continue;c.sharpTried=1;if(k&&k.startsWith('data:'))c.img=k;putBook(c)}
+ if(n)render()}
 async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='string'&&b.img.startsWith('data:image/jpeg')){try{const im=new Image();im.src=b.img;await im.decode();if(im.naturalWidth<=PXW)continue;const{c,x}=pxCanvas(im,im.naturalWidth,im.naturalHeight);b.img=pxData(c);putBook(b)}catch(e){}}}}
 // ---- personal ranking: a few "which did you like more?" picks place each book ----
 const ranked=()=>[...books.values()].filter(b=>b.rk!=null&&b.type!=='journal').sort((a,b)=>b.rk-a.rk);
@@ -795,7 +802,7 @@ input{width:100%;margin-top:14px;font:16px inherit;border:0;border-bottom:1px so
 .f{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.f button{font:500 11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;border:1px solid #14171a;background:#f7f8f9;color:#14171a;padding:7px 9px;box-shadow:2px 2px 0 #14171a;cursor:pointer}
 .f button[aria-pressed=true]{background:#14171a;color:#eceff1}
 main{padding:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}@media(min-width:700px){main{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
-.b{display:grid;gap:4px;align-content:start}.c{aspect-ratio:2/3;border:1px solid #14171a;position:relative;overflow:hidden}.c img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.b{display:grid;gap:4px;align-content:start}.c{aspect-ratio:2/3;border:1px solid #14171a;position:relative;overflow:hidden}.c img{width:100%;height:100%;object-fit:cover;display:block}
 .c span{display:block;padding:6px;font-weight:600;font-size:12px}.t{font-weight:600;font-size:14px;line-height:1.2}.a{font-size:12px;color:#666d73}
 .s{position:absolute;right:5px;bottom:7px;font:500 9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;background:#f7f8f9;border:1px solid #14171a;box-shadow:2px 2px 0 #14171a;padding:4px 5px;transform:rotate(-3deg);white-space:nowrap;max-width:calc(100% - 10px);overflow:hidden}
 .s.o{background:#7c6ad6;color:#fff}.s.h{background:#14171a;color:#f7f8f9}
@@ -1170,7 +1177,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'owneddup':{$('#sdlg').close();const o=books.get(t.dataset.id);handleIsbn(isbnNorm(o.isbn),true);break}
  case'import':restore($('#imp').value);break;
  }});
-loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);const eds=(b.edition||'').split(', ');if(eds.includes('Zine / small press')){b.type='zine';b.edition=eds.filter(x=>x!=='Zine / small press').join(', ');ch=true}if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(retryNeed,2500);setTimeout(shrinkOld,1500);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
+loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list'?lists:books).set(o.id,o)});books.forEach(b=>{let ch=tidyFlaws(b);const eds=(b.edition||'').split(', ');if(eds.includes('Zine / small press')){b.type='zine';b.edition=eds.filter(x=>x!=='Zine / small press').join(', ');ch=true}if(!b.sample&&SAMPLE_IDS.has(b.title+'|'+b.author)&&b.added&&!b.updatedByUser){b.sample=true;ch=true}if(ch)putBook(b)});lists.forEach(l=>{if(!l.sample&&['Winter novellas','Comfort rereads'].includes(l.name)&&(l.books||[]).length&&(l.books||[]).every(id=>books.get(id)&&books.get(id).sample)){l.sample=true;putList(l)}});render();setTimeout(draftOffer,900);setTimeout(retryNeed,2500);setTimeout(shrinkOld,1500);setTimeout(sharpenCovers,4000);setTimeout(()=>{const y=new Date().getFullYear()-1;if(new Date().getMonth()===0&&st.yirSeen!==y&&finishedIn(y).length&&!$('#dlg').open){$('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${W.yirPopTitle}</h2><button type="button" data-act="yirlater" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:14px"><p style="margin:0">You read ${finishedIn(y).length} book${finishedIn(y).length===1?'':'s'}${W.yirPopAsk}</p><div class="btns"><button class="pri" data-act="yirgo">See your ${y} in books</button><button class="plain" data-act="yirlater">Later</button></div><p class="hint" style="margin:0">It stays on the Calendar all January.</p></div>`;$('#dlg').showModal()}},1200);
  const need=books.size&&(!lastBackup||Date.now()-lastBackup>30*864e5);note(books.size?(need?W.savedBackupDue:W.savedPhone):W.savedPhone);
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
