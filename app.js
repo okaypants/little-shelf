@@ -615,7 +615,7 @@ function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFull
  const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
  const hint=[...(t.tags||[]).slice(0,4),...(t.stickers||[]).map(s=>s+' sticker')];
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:24px">${esc(t.name)}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db" style="display:grid;gap:16px">
- <span class="mono acc">${esc(KLAB[t.kind])} · ${esc(whenOf(t))}${t.event?' · reading event':''}</span>${t.blurb?`<p style="margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}
+ <span class="mono acc">${esc(KLAB[t.kind])} · ${esc(whenOf(t))}${t.event?' · reading event':''}</span>${t.blurb?`<p style="margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}<button class="pri" data-usetheme="${esc(id)}" style="justify-self:start">${W.calUseTheme} ${MONTHS[st.calM??new Date().getMonth()]}</button>
  ${pool.length?`<div class="picks">${pool.map(b=>`<div class="pick"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-thwave="${esc(id)}|${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">Nothing waiting on your shelf fits yet.${hint.length?' Books with '+esc(hint.join(', '))+' show up here.':''}</p>`}
  ${done.length?`<p class="hint" style="margin:0">Already read ${done.length} that fit${done.length===1?'s':''}: ${done.slice(0,4).map(b=>esc(b.title)).join(', ')}${done.length>4?'…':''}</p>`:''}
  ${t.from?`<div class="btns">${[...new Set(MONTHS.map((_,i)=>i).filter(i=>inMonth(t,i)))].slice(0,3).map(i=>`<button class="plain" data-usetheme="${esc(id)}|${i}" style="padding:0">Make it ${MONTHS[i]}’s theme</button>`).join('')}</div>`:`<div class="btns"><button class="plain" data-usetheme="${esc(id)}|${st.calM??new Date().getMonth()}" style="padding:0">Make it ${MONTHS[st.calM??new Date().getMonth()]}’s theme</button></div>`}
@@ -623,14 +623,14 @@ function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFull
 function finishedIn(y,m){return[...books.values()].filter(b=>b.status==='read'&&b.finished&&pd(b.finished).getFullYear()===y&&(m==null||(String(b.finished).length>=7?pd(b.finished).getMonth():-1)===m))}
 const yirOpen=()=>new Date().getMonth()===0&&finishedIn(new Date().getFullYear()-1).length>0;
 function calendarView(){
- const now=new Date(),cm=now.getMonth(),m=st.calM??cm,y=m>=cm?now.getFullYear():now.getFullYear()+1,t=themeFor(m),key=now.getFullYear()+'-'+m,dim=new Date(y,m+1,0).getDate();
+ const now=new Date(),cm=now.getMonth(),m=st.calM??cm,y=m>=cm?now.getFullYear():now.getFullYear()+1,ut=(st.themes||{})[m],t=ut?themeFor(m):null,key=now.getFullYear()+'-'+m,dim=new Date(y,m+1,0).getDate();
  const waved=new Set((st.waved||{})[key]||[]);
- const pool=[...books.values()].filter(b=>!b.gone&&(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t)&&!waved.has(b.id));
+ const pool=[...books.values()].filter(b=>!b.gone&&(b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&t&&fitsTheme(b,t)&&!waved.has(b.id));
  const picks=pool.sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,3);
  const last=finishedIn(now.getFullYear()-(m>cm?0:1),m).filter(b=>m!==cm||pd(b.finished).getFullYear()<now.getFullYear());
  // themes touching this month, as day spans
  const span=t=>{let s0=0,e0=0;for(let d=1;d<=dim;d++){if(inWin(t,new Date(y,m,d))){if(!s0)s0=d;e0=d}}return s0?[s0,e0]:null};
- const rows=LIB.filter(x=>x.kind!=='anytime'&&x.name!==t.name).map(x=>[x,span(x)]).filter(r=>r[1]).sort((p,q)=>p[1][0]-q[1][0]||(q[1][1]-q[1][0])-(p[1][1]-p[1][0]));
+ const rows=LIB.filter(x=>x.kind!=='anytime'&&(!t||x.name!==t.name)).map(x=>[x,span(x)]).filter(r=>r[1]).sort((p,q)=>p[1][0]-q[1][0]||(q[1][1]-q[1][0])-(p[1][1]-p[1][0]));
  const today=m===cm?now.getDate():0;
  const dl=([s0,e0])=>s0===1&&e0===dim?'All month':s0===e0?SM[m]+' '+s0:SM[m]+' '+s0+'–'+e0;
  const row=([x,sp])=>{const n=shelfFits(x,1).length,on=today&&today>=sp[0]&&today<=sp[1];return`<button class="tlr${x.event?' ev':''}" data-theme="${esc(x.id)}"><span class="tlt"><i class="dst">${dl(sp)}</i><b>${esc(x.name)}</b>${on?'<span class="nowk">on now</span>':''}${n?`<span class="tlc">${n} on your shelf</span>`:''}</span><span class="trk"><span class="tbar" style="left:${(sp[0]-1)/dim*100}%;width:${(sp[1]-sp[0]+1)/dim*100}%"></span>${today?`<span class="tdy" style="left:${(today-.5)/dim*100}%"></span>`:''}</span></button>`};
@@ -638,9 +638,9 @@ function calendarView(){
  return`<div class="calx">
  ${yirOpen()?`<button class="calentry yir" data-act="yirgo"><span class="mono">${W.yirCardKicker}</span><b>Your ${now.getFullYear()-1} in books</b><span class="au">${W.yirCardSub}</span></button>`:''}
  <div class="mnav"><button class="plain" data-calm="${(m+11)%12}" aria-label="Previous month">‹</button><span class="mono">${MONTHS[m]} ${y}</span><button class="plain" data-calm="${nm}" aria-label="Next month">›</button>${m!==cm?`<button class="plain tday" data-calm="${cm}">Back to now</button>`:''}</div>
- <section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${esc(t.name)}</h2>${t.blurb?`<p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}
+ ${t?`<section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${esc(t.name)}</h2>${t.blurb?`<p class="au" style="font-size:16px;margin:0">${esc(t.blurb)}</p>`:''}${pickLine(t)}
  ${picks.length?`<h3 class="mono sub">${W.stackTitle}</h3><div class="stack3">${picks.map((b,i)=>`<div class="pick p${i}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button><button class="plain wave" data-wave="${esc(b.id)}">Not now</button></div>`).join('')}</div>`:`<p class="hint" style="margin:0">${W.stackNone}</p>`}
- <button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">Change this month's theme</button></section>
+ <span class="calth"><button class="plain" data-edittheme="${m}" style="padding:0">${W.calChangeTheme}</button><button class="plain" data-resettheme="${m}" style="padding:0">${W.calRemoveTheme}</button></span></section>`:`<section class="calhero">${moodChip(y+'-'+String(m+1).padStart(2,'0'))}<h2>${MONTHS[m]}</h2>${(()=>{const rd=finishedIn(y,m);return rd.length?`<h3 class="mono sub">${W.calReadThis}</h3><div class="stack3">${rd.slice(0,6).map((b,i)=>`<div class="pick p${i%3}"><button class="gcell" data-open="${esc(b.id)}" aria-label="${esc(b.title)}">${cov(b,'',1)}<b>${esc(b.title)}</b></button></div>`).join('')}</div>`:''})()}<button class="plain" data-edittheme="${m}" style="justify-self:start;padding:0">${W.calAddTheme}</button></section>`}
  ${last.length?`<p class="lastyr">Last ${MONTHS[m]} you read ${last.slice(0,3).map(b=>`<button class="plain" data-open="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}${last.length>3?' and more':''}.</p>`:''}
  <div class="calfoot"><button class="plain" data-act="allthemes">${W.calBrowse}</button></div>
  </div>`}
@@ -652,7 +652,7 @@ function calLib(m,now){
  return inm.length?`<section class="bsec"><h3>Also in ${MONTHS[m]}</h3><div class="thlist">${inm.map(t=>thRow(t)).join('')}</div></section>`:''}
 function allThemes(){const g=[['season','Seasons and stretches'],['month','Months and reading events'],['week','Weeks and days'],['leadup','Getting ready for'],['anytime','Any time at all']];
  return g.map(([k,n])=>{const ts=LIB.filter(t=>k==='week'?t.kind==='week'||t.kind==='day':t.kind===k).sort((a,b)=>a.from&&b.from?dn(...a.from)-dn(...b.from):0);return`<details class="thgrp"><summary>${n} <span class="mono">${ts.length}</span></summary><div class="thlist">${ts.map(t=>thRow(t)).join('')}</div></details>`}).join('')}
-function themeEditor(m){const t=themeFor(m);$('#dlg').innerHTML=`<form id="tf" novalidate><div class="dh"><h2 style="font-size:24px">${MONTHS[m]}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
+function themeEditor(m){const t=(st.themes||{})[m]?themeFor(m):{name:'',blurb:'',tags:[]};$('#dlg').innerHTML=`<form id="tf" novalidate><div class="dh"><h2 style="font-size:24px">${MONTHS[m]}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db">
  <label>Theme<input name="name" value="${esc(t.name)}"></label><label>Short note<input name="blurb" value="${esc(t.blurb)}"></label>
  <label>Tags that fit<input name="tags" value="${esc((t.tags||[]).join(', '))}"><span class="hint">${W.themeTagsHint}</span></label>
  <div class="btns"><button class="pri" type="submit">Save</button><button type="button" class="plain" data-resettheme="${m}">Back to the original</button></div></div></form>`;$('#tf').dataset.m=m;const d=$('#dlg');if(!d.open)d.showModal()}
@@ -959,7 +959,7 @@ document.addEventListener('input',e=>{if(e.target.id==='cpub'){st.cf.pub=e.targe
 document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='bf')saveForm();
  if(e.target.id==='cagain'){const v=$('#cq').value.trim();if(!v)return;const n=v.replace(/[^0-9Xx]/g,'');const q=/^[0-9Xx\s-]+$/.test(v)&&(n.length===10||n.length===13)?{isbn:n}:{title:v,free:v};coverQ=q;$('#cgrid').innerHTML='';recover();return}
  if(e.target.id==='clink'){const v=$('#cl').value.trim();if(!/^https:\/\/\S+$/.test(v)){toast('That needs to be a link starting with https://');return}$('#cdlg').close();toast('Saving cover…');const u=await keepCover(v);coverCb&&coverCb(u);return}
- if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;st.themes={...st.themes,[m]:{name:String(v.get('name')||'').trim()||THEMES[m].name,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast(W.saved)}
+ if(e.target.id==='tf'){const v=new FormData(e.target),m=+e.target.dataset.m;const nm=String(v.get('name')||'').trim();if(!nm){delete st.themes[m];prefs();$('#dlg').close();render();return}st.themes={...st.themes,[m]:{name:nm,blurb:String(v.get('blurb')||'').trim(),tags:tagsOf(v.get('tags'))}};prefs();$('#dlg').close();render();toast(W.saved)}
  if(e.target.id==='shf'){const v=new FormData(e.target);$('#dlg').close();makeShare({title:String(v.get('title')||'').trim(),lendable:!!v.get('lendable'),journals:!!v.get('journals')});return}
  if(e.target.id==='gf'){const n=parseInt(new FormData(e.target).get('goal'),10);st.goal=n>0?n:0;prefs();$('#dlg').close();render()}
  if(e.target.id==='newList'){const n=new FormData(e.target).get('name').trim();if(!n)return;const l={id:mkid('l'),name:n,note:'',books:[],added:Date.now()};putList(l);st.open=l.id;st.lq='';render()}});
@@ -1014,6 +1014,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.want){const[ti,au]=d.want.split('|');if([...books.values()].some(x=>x.title.toLowerCase()===ti.toLowerCase())){toast('Already on your shelf');return}putBook({id:mkid('b'),added:Date.now(),title:ti,author:au,status:'want',tags:{},flaws:[],history:[]});render();t.textContent='Added';t.disabled=true;toast('Added to your wants');return}
  if(d.calm){st.calM=+d.calm;render();return}
  if(d.theme){themeSheet(d.theme);return}
+ if(d.usetheme){const t=LIBM[d.usetheme];if(!t)return;const m=st.calM??new Date().getMonth();st.themes={...st.themes,[m]:{name:t.name,blurb:t.blurb||'',tags:t.tags||[]}};prefs();$('#dlg').close();location.hash='calendar';render();return}
  if(d.thwave){const[id,bid]=d.thwave.split('|'),k=new Date().getFullYear()+'-'+id;st.waved={...st.waved,[k]:[...((st.waved||{})[k]||[]),bid]};prefs();themeSheet(id);return}
  if(d.usetheme){const[id,mm]=d.usetheme.split('|'),t=LIBM[id];st.themes={...st.themes,[+mm]:{name:t.name,blurb:t.blurb,tags:t.tags||[],stickers:t.stickers||[],minPages:t.minPages||0,status:t.status||[],event:!!t.event}};prefs();$('#dlg').close();st.calM=+mm;if(location.hash!=='#calendar')location.hash='calendar';else render();toast(W.saved);return}
  if(d.wave){const k=new Date().getFullYear()+'-'+(st.calM??new Date().getMonth());st.waved={[k]:[...((st.waved||{})[k]||[]),d.wave]};prefs();render();return}
