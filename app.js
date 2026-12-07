@@ -873,7 +873,20 @@ async function moreAbout(b){
   if(!same())return;
   if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
+ html+=await furtherReading(b,nrm,sur);if(!same())return;
  box.innerHTML=`<h3>More about this book</h3>${local}${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
+async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${b.title} ${b.author||''}`.trim(),A=b.author||b.title;
+ const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;let out='';
+ // a free full text, only on an exact title and author match
+ if(sur){const r=await jget(`https://gutendex.com/books?search=${q(nrm(b.title)+' '+sur)}`,6000);const g=r&&(r.results||[]).find(x=>nrm(x.title).split(/ ?[;:] ?/)[0]===nrm(b.title).split(/ ?[;:] ?/)[0]&&(x.authors||[]).some(p=>nrm(p.name).includes(sur)));
+  if(g)out+=L(`https://www.gutenberg.org/ebooks/${g.id}`,W.frGutenberg,W.frGutenbergSub)}
+ out+=L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub);
+ out+=L(`https://www.lrb.co.uk/search-results?search=${q(ta)}`,W.frLRB,W.frSearchSub);
+ out+=L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub);
+ out+=L(`https://www.newyorker.com/search/q/${q(ta)}`,W.frNewYorker,W.frSearchSub);
+ out+=L(`https://lithub.com/?s=${q(ta)}`,W.frLitHub,W.frSearchSub);
+ out+=L(b.isbn?`https://openlibrary.org/isbn/${q(isbnNorm(b.isbn))}`:`https://openlibrary.org/search?q=${q(ta)}`,W.frOL,W.frOLSub);
+ return`<div class="morepart"><h4 class="mono">${W.frTitle}</h4>${out}</div>`}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
