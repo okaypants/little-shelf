@@ -56,7 +56,7 @@ const W = {
   moreNone: "",
   notesPh: "Notes",
   lendNotePh: "",
-  stickersHint: "Short read, Signed, Zine and 1st printing (from the number line) are added automatically.",
+  stickersHint: "Stickers come from the details: Short read (150 pages or fewer), Signed, Inscribed, 1st printing, Zine, Partway (set aside), Duplicate and Donor (the worse copy), and Reread me (top of your ranking).",
   contentsHint: "Contents are searchable.",
   wherePh: "e.g. hall shelf",
   boughtAtPh: "Shop, place or person",

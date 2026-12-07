@@ -26,7 +26,19 @@ const OLDFLAW={'Spine sunned / faded':0,'Spine discolored':0,'Toned / tanned pag
 function tidyFlaws(b){const f=b.flaws||[];if(f.every(x=>FLAWS.includes(x)))return false;if(f.includes('Missing jacket')&&!b.jacket)b.jacket='No jacket';b.flaws=[...new Set(f.map(x=>FLAWS.includes(x)?x:OLDFLAW[x]!=null?FLAWS[OLDFLAW[x]]:null).filter(Boolean))].sort((p,q)=>FLAWS.indexOf(p)-FLAWS.indexOf(q));return true}
 const COVERS=['#d9dde0','#e3e6e8','#cdd3d8','#dfe3e1','#c9d1d6','#e6e8ea','#c3ccd6','#d4dbd6','#dad6de','#eceeef'];
 const STK=['♥','Reread me','Partway','Duplicate','Donor'];
-const stkOf=b=>{const m=new Set(b.stickers||[]);if(+b.pages>0&&+b.pages<=150)m.add('Short read');const e=(b.edition||'').split(', ');if(e.includes('Signed'))m.add('Signed');if(e.includes('Inscribed'))m.add('Inscribed');if(b.type==='zine')m.add('Zine');const pn=String(b.printing||'').match(/\d+/g);if(pn&&pn.length>2&&Math.min(...pn.map(Number))===1&&!m.has('1st edition'))m.add('1st printing');if(e.includes('First edition, first printing'))m.add('1st edition');return m};
+// stickers come from the details: only the heart is set by hand
+let autoS=null;
+const wkey=b=>String(b.title||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(':')[0].replace(/^(the|a|an) /,'').replace(/[^a-z0-9]/g,'')+'|'+String(b.author||'').trim().split(/\s+/).pop().toLowerCase();
+function autoStk(){if(autoS)return autoS;autoS=new Map();const add=(id,k)=>{if(!autoS.has(id))autoS.set(id,new Set());autoS.get(id).add(k)};
+ const live=[...books.values()].filter(b=>!b.gone&&b.type!=='journal'&&!b.need),grp=new Map();
+ live.forEach(b=>{const k=wkey(b);grp.set(k,[...(grp.get(k)||[]),b])});
+ const gi=b=>{const i=GRADES.indexOf(b.grade);return i<0?-1:i};
+ grp.forEach(bs=>{if(bs.length<2)return;const graded=bs.filter(b=>gi(b)>=0),best=graded.length?Math.min(...graded.map(gi)):-1;bs.forEach(b=>add(b.id,graded.length>1&&gi(b)>best?'Donor':'Duplicate'))});
+ live.forEach(b=>{if(b.status==='dnf')add(b.id,'Partway')});
+ const r=ranked().filter(b=>!b.gone&&b.status==='read');
+ if(r.length>=6)r.forEach((b,i)=>{if(bandOf(i,r.length)===0)add(b.id,'Reread me')});else live.forEach(b=>{if(b.status==='read'&&(b.stickers||[]).includes('♥'))add(b.id,'Reread me')});
+ return autoS}
+const stkOf=b=>{const m=new Set((b.stickers||[]).filter(x=>x==='♥'));(autoStk().get(b.id)||[]).forEach(x=>m.add(x));if(+b.pages>0&&+b.pages<=150)m.add('Short read');const e=(b.edition||'').split(', ');if(e.includes('Signed'))m.add('Signed');if(e.includes('Inscribed'))m.add('Inscribed');if(b.type==='zine')m.add('Zine');const pn=String(b.printing||'').match(/\d+/g);if(pn&&pn.length>2&&Math.min(...pn.map(Number))===1&&!m.has('1st edition'))m.add('1st printing');if(e.includes('First edition, first printing'))m.add('1st edition');return m};
 const STK_ORDER=['♥','Signed','Inscribed','1st edition','1st printing','Reread me','Partway','Zine','Short read','Duplicate','Donor'];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -59,9 +71,9 @@ let dbp=null;
 function idb(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('littleshelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function tx(fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('items','readwrite');fn(t.objectStore('items'));t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
 function store(o,kind){const c=JSON.parse(JSON.stringify(o));c.kind=kind;tx(s=>s.put(c)).catch(()=>note('That change didn\'t save. Your phone may be out of space.',true))}
-function putBook(b){b.updated=Date.now();books.set(b.id,b);store(b,'book')}
+function putBook(b){autoS=null;b.updated=Date.now();books.set(b.id,b);store(b,'book')}
 function putList(l){l.updated=Date.now();lists.set(l.id,l);store(l,'list')}
-function drop(id){books.delete(id);lists.delete(id);tx(s=>s.delete(id)).catch(()=>{})}
+function drop(id){autoS=null;books.delete(id);lists.delete(id);tx(s=>s.delete(id)).catch(()=>{})}
 async function loadAll(){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('items').objectStore('items').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const clone=o=>JSON.parse(JSON.stringify(o));
 
@@ -102,12 +114,12 @@ function markGone(ids,how,note){const before=ids.map(id=>books.get(id)).filter(B
  toastUndo(before.length===1?`${LEFT[how]}: ${before[0].title}`:`${LEFT[how]}: ${before.length} books`,()=>{before.forEach(b=>{books.set(b.id,b);store(b,'book')});render();toast('Back on your shelf')})}
 function quickSheet(id){const b=books.get(id);if(!b)return;const q=[['read','Mark as read'],['reading','Reading now'],['tbr','To read']].filter(([k])=>k!==b.status);
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px;line-height:1.15">${esc(b.title)}${b.author?`<span class="au" style="display:block;font-size:15px;font-weight:400">${esc(b.author)}</span>`:''}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
- <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-heart="${esc(id)}">${stkOf(b).has('♥')?W.heartOff:W.heartOn}</button><button data-qedit="${esc(id)}">Edit details</button><button data-chcover="${esc(id)}">Change cover</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qstk="${esc(id)}">${W.stickersBtn}</button><button data-qsel="${esc(id)}">Select several…</button>${b.gone?`<button data-ungone="${esc(id)}">Back on my shelf</button><button class="plain" data-act="delforever1" data-id="${esc(id)}">Delete completely</button>`:`<button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button>`}</div>`;
+ <div class="db qsheet"><button data-qopen="${esc(id)}">Open</button><button data-heart="${esc(id)}">${stkOf(b).has('♥')?W.heartOff:W.heartOn}</button><button data-qedit="${esc(id)}">Edit details</button><button data-chcover="${esc(id)}">Change cover</button>${q.map(([k,n])=>`<button data-qset="${esc(id)}|${k}">${n}</button>`).join('')}<button data-qsel="${esc(id)}">Select several…</button>${b.gone?`<button data-ungone="${esc(id)}">Back on my shelf</button><button class="plain" data-act="delforever1" data-id="${esc(id)}">Delete completely</button>`:`<button class="qrm" data-qrm="${esc(id)}">Remove from shelf</button>`}</div>`;
  const d=$('#dlg');if(!d.open)d.showModal()}
 function stkSheet(id){const b=books.get(id);if(!b)return;
  $('#dlg').innerHTML=`<div class="dh"><h2 style="font-size:22px;line-height:1.15">${W.stickersBtn}</h2><button type="button" data-act="close" aria-label="Close">✕</button></div><div class="db qsheet"><p class="hint" style="margin:0">${esc(b.title)}</p><div class="chips">${STK.filter(k=>k!=='♥').map(k=>`<button class="chip" data-stktog="${esc(id)}|${esc(k)}" aria-pressed="${(b.stickers||[]).includes(k)}">${esc(k)}</button>`).join('')}</div><p class="hint" style="margin:0">${W.stickersHint}</p></div>`;
  const d=$('#dlg');if(!d.open)d.showModal()}
-function render(){
+function render(){autoS=null;
  const view=['lent','playlists','calendar','review','ranking'].includes(location.hash.slice(1))?location.hash.slice(1):'shelf';
  for(const v of['shelf','playlists','calendar','ranking']){const a=$('#n-'+v);(v===view||v==='shelf'&&view==='lent'||v==='calendar'&&view==='review')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
  const all=[...books.values()].filter(b=>!b.gone),lent=all.filter(b=>b.loan).length,read=all.filter(b=>b.status==='read').length;
