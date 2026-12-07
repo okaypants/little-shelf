@@ -521,7 +521,16 @@ const THEMES=[
  {tags:['novella'],stickers:['Short read'],event:true},
  {tags:['wintry','christmas','winter','snow','novella']}];
 function themeFor(m){const o=(st.themes||{})[m]||{};const t=THEMES[m];return{...t,...o,tags:o.tags||t.tags}}
-function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.status))return false;const tg=(t.tags||[]).map(x=>String(x).toLowerCase()),sk=t.stickers||[];if(!tg.length&&!sk.length&&!t.minPages)return!!(t.status&&t.status.length);const all=Object.values(b.tags||{}).flat().map(x=>String(x).toLowerCase()),s=stkOf(b);return tg.some(x=>all.some(a=>a.includes(x)))||sk.some(x=>s.has(x))||!!(t.minPages&&+b.pages>=t.minPages)}
+function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.status))return false;
+ const lc=x=>String(x||'').toLowerCase(),tg=(t.tags||[]).map(lc),sk=t.stickers||[],au=(t.au||[]).map(lc);
+ const extra=t.minPages||t.maxPages||t.trans||t.sec||t.form||t.about||t.journal||t.yto||t.oldShelf||t.gift;
+ if(!tg.length&&!sk.length&&!au.length&&!extra)return!!(t.status&&t.status.length);
+ const all=Object.values(b.tags||{}).flat().map(lc),s=stkOf(b);
+ return tg.some(x=>all.some(a=>a.includes(x)))||sk.some(x=>s.has(x))||au.some(x=>lc(b.author).includes(x))
+  ||!!(t.minPages&&+b.pages>=t.minPages)||!!(t.maxPages&&+b.pages>0&&+b.pages<=t.maxPages)
+  ||!!(t.trans&&(b.trans||b.olang))||!!(t.sec&&secOf(b)===t.sec)||!!(t.form&&lc(formOf(b))===t.form)
+  ||!!(t.about&&(b.about||[]).length)||!!(t.journal&&b.type==='journal')||!!(t.yto&&+b.year>0&&+b.year<=t.yto)
+  ||!!(t.oldShelf&&b.added&&Date.now()-b.added>t.oldShelf*864e5&&b.status!=='read')||!!(t.gift&&/gift|gave me|from /i.test(String(b.boughtAt||'')+' '+String(b.paid||'')))}
 // season, month, week, day, leadup, anytime. Dates are [month(0-11), day]. approx: dates move a little each year.
 const KINDS=[['now','Happening now'],['season','Seasons and stretches'],['month','Months and reading events'],['week','Weeks and days'],['leadup','Getting ready for'],['anytime','Any time at all']];
 const KLAB={season:'Season',month:'Month',week:'Week',day:'Day',leadup:'Lead-up',anytime:'Any time'};
@@ -578,6 +587,39 @@ const LIB=[
  {id:'halloween',kind:'week',from:[9,25],to:[9,31],tags:['ghost','horror','haunted','witches','gothic']},
  {id:'solstice',kind:'day',from:[11,21],to:[11,21],tags:['myth','folklore','fairy tale']},
  {id:'ghosts',kind:'week',from:[11,18],to:[11,24],tags:['ghost','christmas','victorian','dickens']},
+ // added from research: real events and dates (approx = date moves each year)
+ {id:'burns',kind:'day',from:[0,25],to:[0,25],event:true,tags:['scotland','scottish','poetry'],au:['burns']},
+ {id:'lunar',kind:'week',from:[0,21],to:[1,20],approx:true,tags:['china','chinese','korea','korean','vietnam','taiwan','lunar new year']},
+ {id:'intbooker',kind:'season',from:[1,25],to:[4,20],approx:true,event:true,tags:['international booker','booker'],trans:true},
+ {id:'wprize',kind:'season',from:[2,3],to:[5,12],approx:true,event:true,tags:["women's prize",'orange prize','baileys']},
+ {id:'wales',kind:'month',from:[2,1],to:[2,31],event:true,tags:['wales','welsh']},
+ {id:'readacross',kind:'day',from:[2,2],to:[2,2],event:true,tags:['picture book','childrens','children’s']},
+ {id:'tolkienday',kind:'day',from:[2,25],to:[2,25],event:true,tags:['middle-earth','tolkien'],au:['tolkien']},
+ {id:'icbd',kind:'day',from:[3,2],to:[3,2],event:true,tags:['childrens','children’s','middle grade','fairy tale']},
+ {id:'arabam',kind:'month',from:[3,1],to:[3,30],event:true,tags:['arab american','arab','arabic','lebanon','palestine','egypt','syria','iraq']},
+ {id:'pocket',kind:'day',from:[3,23],to:[3,30],approx:true,event:true,tags:['poetry','poems'],sec:'Poetry',maxPages:120},
+ {id:'yearclub1',kind:'week',from:[3,12],to:[3,26],approx:true,event:true},
+ {id:'santjordi',kind:'day',from:[3,23],to:[3,23],event:true,tags:['catalan','catalonia','barcelona','spain','spanish'],stickers:['♥']},
+ {id:'deweyspring',kind:'day',from:[3,20],to:[3,30],approx:true,event:true,status:['tbr','want'],maxPages:250},
+ {id:'pulitzer',kind:'week',from:[4,1],to:[4,10],approx:true,event:true,tags:['pulitzer']},
+ {id:'wyrd',kind:'month',from:[4,1],to:[4,31],event:true,tags:['fantasy','myth','folklore','fairy tale','magic']},
+ {id:'jahm',kind:'month',from:[4,1],to:[4,31],event:true,tags:['jewish','judaism','yiddish','hebrew']},
+ {id:'bigbook',kind:'season',from:[4,23],to:[8,1],approx:true,event:true,minPages:400,status:['tbr','want','reading']},
+ {id:'meow',kind:'week',from:[5,9],to:[5,15],approx:true,event:true,tags:['cat','cats']},
+ {id:'caribbean',kind:'month',from:[5,1],to:[5,30],event:true,tags:['caribbean','jamaica','trinidad','haiti','barbados','cuba','antigua','st lucia']},
+ {id:'austen',kind:'month',from:[6,1],to:[6,31],event:true,tags:['austen','regency'],au:['austen']},
+ {id:'moomin',kind:'day',from:[7,9],to:[7,9],tags:['moomin','finland','finnish'],au:['jansson']},
+ {id:'literacy',kind:'day',from:[8,8],to:[8,8],event:true,tags:['literacy','reading','education','teach this']},
+ {id:'tolkienweek',kind:'week',from:[8,18],to:[8,24],approx:true,event:true,tags:['middle-earth','tolkien','hobbit'],au:['tolkien']},
+ {id:'transday',kind:'day',from:[8,30],to:[8,30],event:true,trans:true},
+ {id:'victober',kind:'month',from:[9,1],to:[9,31],event:true,tags:['victorian','19th century'],au:['dickens','brontë','bronte','eliot','hardy','gaskell','collins','trollope','thackeray']},
+ {id:'deweyautumn',kind:'day',from:[9,14],to:[9,25],approx:true,event:true,status:['tbr','want'],maxPages:250},
+ {id:'yearclub2',kind:'week',from:[9,15],to:[9,28],approx:true,event:true},
+ {id:'stoic',kind:'week',from:[9,25],to:[10,3],approx:true,event:true,tags:['stoic','stoicism','philosophy'],au:['seneca','marcus aurelius','epictetus']},
+ {id:'atwood',kind:'month',from:[10,1],to:[10,30],event:true,au:['atwood']},
+ {id:'bwscot',kind:'week',from:[10,15],to:[10,23],approx:true,event:true,tags:['scotland','scottish','edinburgh','glasgow','highlands']},
+ {id:'philday',kind:'day',from:[10,15],to:[10,21],approx:true,event:true,tags:['philosophy','philosophical','ethics'],au:['hegel','adorno','kant','plato','nietzsche','beauvoir','arendt','spinoza']},
+ {id:'bodhi',kind:'day',from:[11,8],to:[11,8],tags:['zen','buddhism','buddhist','meditation','dharma']},
   // lead-ups
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
@@ -596,7 +638,31 @@ const LIB=[
  {id:'doorstop',kind:'anytime',minPages:500},
  {id:'translated',kind:'anytime',tags:['translated','translation','travel','abroad']},
  {id:'rainy',kind:'anytime',tags:['cozy','cosy','quiet','melancholy','rain']},
- {id:'teach',kind:'anytime',tags:['teach this','classic','school']}];
+ {id:'teach',kind:'anytime',tags:['teach this','classic','school']},
+ {id:'classicspin',kind:'anytime',event:true,tags:['classic','classics'],status:['tbr','want']},
+ {id:'longest',kind:'anytime',oldShelf:365},
+ {id:'given',kind:'anytime',gift:true,tags:['gift']},
+ {id:'birthyear',kind:'anytime'},
+ {id:'yourplace',kind:'anytime'},
+ {id:'wholerun',kind:'anytime'},
+ {id:'onepress',kind:'anytime'},
+ {id:'onetranslator',kind:'anytime',trans:true},
+ {id:'debut',kind:'anytime',tags:['debut','first novel']},
+ {id:'letters',kind:'anytime',tags:['letters','epistolary','diary','diaries','journals','correspondence']},
+ {id:'novellaform',kind:'anytime',form:'novella',maxPages:150},
+ {id:'storyaday',kind:'anytime',form:'story collection',tags:['short stories','stories','story collection']},
+ {id:'slowread',kind:'anytime',minPages:700,status:['tbr','want','reading']},
+ {id:'poemmonth',kind:'anytime',sec:'Poetry'},
+ {id:'commentary',kind:'anytime',about:true},
+ {id:'section',kind:'anytime',tags:['philosophy','theory','zen','buddhism'],sec:'Nonfiction',minPages:400},
+ {id:'philfic',kind:'anytime',tags:['philosophical','existential','ideas']},
+ {id:'newlang',kind:'anytime',trans:true},
+ {id:'world',kind:'anytime',tags:['travel','abroad'],trans:true},
+ {id:'bookinbook',kind:'anytime',tags:['books about books','bookshop','library','reading']},
+ {id:'backissues',kind:'anytime',journal:true},
+ {id:'treasures',kind:'anytime',stickers:['Signed','Inscribed','1st edition','1st printing']},
+ {id:'oldbooks',kind:'anytime',yto:1925},
+ {id:'school',kind:'anytime',tags:['teach this','classic','school','coming of age'],status:['read']}];
 LIB.forEach(t=>{const w=THEME_WORDS[t.id]||[t.id,''];t.name=w[0];t.blurb=w[1]||''});THEMES.forEach((t,i)=>{const w=MONTH_THEME_WORDS[i]||['',''];t.name=w[0];t.blurb=w[1]||''});
 const LIBM=Object.fromEntries(LIB.map(t=>[t.id,t]));
 const dn=(m,d)=>m*32+d;
@@ -609,7 +675,7 @@ const KORD={day:0,week:1,leadup:2,month:3,season:4,anytime:5};
 function shelfFits(t,only){return[...books.values()].filter(b=>!b.gone&&(!only||b.status==='tbr'||b.status==='want'||stkOf(b).has('Partway')||stkOf(b).has('Reread me'))&&fitsTheme(b,t))}
 function thRow(t,extra){const n=shelfFits(t,1).length;return`<button class="thm" data-theme="${esc(t.id)}"><span class="mono">${esc(t.kind==='anytime'?'Any time':whenOf(t))}${t.event?' · event':''}${extra?' · '+esc(extra):''}</span><b>${esc(t.name)}</b>${n?`<span class="mono n">${n} on your shelf</span>`:''}</button>`}
 function pickLine(t){const or=a=>a.length>1?a.slice(0,-1).join(', ')+' '+W.pickOr+' '+a[a.length-1]:a[0]||'';const parts=[];
- if((t.tags||[]).length)parts.push(W.pickTagged+' '+or(t.tags.slice(0,6)));if((t.stickers||[]).length)parts.push(W.pickSticker+' '+or(t.stickers));if(t.minPages)parts.push(W.pickPages.replace('#',t.minPages));
+ if((t.tags||[]).length)parts.push(W.pickTagged+' '+or(t.tags.slice(0,6)));if((t.stickers||[]).length)parts.push(W.pickSticker+' '+or(t.stickers));if(t.minPages)parts.push(W.pickPages.replace('#',t.minPages));if(t.maxPages)parts.push(W.pickMaxPages.replace('#',t.maxPages));if((t.au||[]).length)parts.push(W.pickBy+' '+or(t.au.filter(x=>x!=='bronte').slice(0,6)));if(t.trans)parts.push(W.pickTrans);if(t.sec)parts.push(W.pickSec+' '+t.sec);if(t.form)parts.push(W.pickForm+' '+t.form+'s');if(t.about)parts.push(W.pickAbout);if(t.journal)parts.push(W.pickJournal);if(t.yto)parts.push(W.pickYto.replace('#',t.yto));if(t.oldShelf)parts.push(W.pickOld);if(t.gift)parts.push(W.pickGift);
  return parts.length?`<p class="hint pickln">${W.pickIntro} ${parts.join(' '+W.pickOr+' ')}.</p>`:''}
 function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFullYear(),key=y+'-'+id,waved=new Set((st.waved||{})[key]||[]);
  const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
