@@ -867,11 +867,11 @@ async function moreAbout(b){
   if(uniq.length)html+=`<div class="morepart"><h4 class="mono">Connections</h4>${uniq.map(t=>{const o=links.find(l=>(l.t||'').includes(t)||t.includes(l.o.name)).o;const bk2=[...books.values()].find(x=>x.author===o.name);return`<button class="link" ${bk2?`data-open="${esc(bk2.id)}"`:''}><b>${esc(t)}</b>${bk2?`<span class="au">${esc(bk2.title)} is on your shelf</span>`:''}</button>`}).join('')}</div>`}
  if(!same())return;
  // more by this author, from Open Library, most-read first
- if(b.author){const skey='olau:'+nrm(b.author);let sug=rcache[skey];
-  if(sug===undefined){const r=await jget(`https://openlibrary.org/search.json?author=${encodeURIComponent(b.author)}&fields=title,author_name,first_publish_year,edition_count,language&sort=editions&limit=30`);
-   sug=r&&r.docs?r.docs.filter(d=>d.title&&(d.author_name||[]).some(n=>nrm(n).includes(sur))&&(!d.language||d.language.includes('eng'))).map(d=>({t:d.title,y:d.first_publish_year||''})):null;if(r){rcache[skey]=sug;rsave()}}
+ if(b.author){const skey='olau2:'+nrm(b.author),fulln=nrm(b.author);let sug=rcache[skey];
+  if(sug===undefined){const r=await jget(`https://openlibrary.org/search.json?author=${encodeURIComponent(b.author)}&fields=title,author_name,first_publish_year,edition_count,language&sort=editions&limit=40`);
+   sug=r&&r.docs?r.docs.filter(d=>d.title&&d.first_publish_year&&(d.edition_count||0)>=3&&(d.author_name||[]).length<=2&&(d.author_name||[]).some(n=>nrm(n)===fulln)&&(!d.language||d.language.includes('eng'))&&!/summary|study guide|analysis|sparknotes|cliffsnotes|workbook|conversations? with|interviews?|reader's guide|notes on|calendar|journal$|coloring|quotes/i.test(d.title)).map(d=>({t:d.title,y:d.first_publish_year||''})):null;if(r){rcache[skey]=sug;rsave()}}
   if(!same())return;
-  if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const pick=sug.filter(d=>{const k=nrm(d.t);if(have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
+  if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
  box.innerHTML=`<h3>More about this book</h3>${local}${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
 let scanStop=null;
