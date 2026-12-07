@@ -54,6 +54,8 @@ const W = {
   moreDetails: "More details",
   frTitle: "Further reading",
   alikeTitle: "Similar on your shelf",
+  conGroup: { P135: "# was part of %, like", P69: "# studied at %, like", P166: "# won the %, like", P463: "# was a member of %, like" },
+  conAnd: "and",
   relook: "Look it up again",
   relookNeed: "No details found yet for this ISBN.",
   relookFound: "Found more details",

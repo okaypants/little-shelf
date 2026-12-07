@@ -895,10 +895,14 @@ async function moreAbout(b){
    for(const p of ['P737','P1066','P26'])if(me.c[p].includes(o.qid))links.push({o,t:`${b.author} ${WDP[p]} ${o.name}`});else if(them.c[p].includes(au.qid))links.push({o,t:`${o.name} ${WDP[p]} ${b.author}`});
    for(const p of ['P135','P69','P166','P463']){const sh=me.c[p].find(v=>them.c[p].includes(v));if(sh)links.push({o,p,v:sh})}}
   const ids=[...new Set(links.filter(l=>l.v).map(l=>l.v))];if(ids.length)await wdLabels(ids);
-  const phr={P135:v=>`were both part of ${v}`,P69:v=>`both studied at ${v}`,P166:v=>`both won the ${v}`,P463:v=>`were both members of ${v}`};
-  const lines=links.map(l=>l.t||(rcache['lb:'+l.v]?`${b.author} and ${l.o.name} ${phr[l.p](rcache['lb:'+l.v])}`:'')).filter(Boolean);
-  const uniq=[...new Set(lines)].slice(0,5);
-  if(uniq.length)html+=`<div class="morepart"><h4 class="mono">Connections</h4>${uniq.map(t=>{const o=links.find(l=>(l.t||'').includes(t)||t.includes(l.o.name)).o;const bk2=[...books.values()].find(x=>x.author===o.name);return`<button class="link" ${bk2?`data-open="${esc(bk2.id)}"`:''}><b>${esc(t)}</b>${bk2?`<span class="au">${esc(bk2.title)} is on your shelf</span>`:''}</button>`}).join('')}</div>`}
+  // shared things (an award, a school, a movement) are grouped: one line, every author who shares it
+  const rows=[],seenT=new Set();
+  links.filter(l=>l.t).forEach(l=>{if(!seenT.has(l.t)){seenT.add(l.t);rows.push({t:l.t,os:[l.o]})}});
+  const groups=new Map();links.filter(l=>l.v&&rcache['lb:'+l.v]).forEach(l=>{const k=l.p+'|'+l.v;if(!groups.has(k))groups.set(k,{p:l.p,v:l.v,os:[]});const g=groups.get(k);if(!g.os.some(o=>o.name===l.o.name))g.os.push(l.o)});
+  [...groups.values()].sort((x,y)=>y.os.length-x.os.length).forEach(g=>rows.push({t:W.conGroup[g.p].replace('#',b.author).replace('%',rcache['lb:'+g.v]),os:g.os}));
+  const who=o=>{const bk2=[...books.values()].find(x=>x.author===o.name);return bk2?`<button class="plain cname" data-open="${esc(bk2.id)}">${esc(o.name)}</button>`:esc(o.name)};
+  const and=a=>a.length>1?a.slice(0,-1).join(', ')+' '+W.conAnd+' '+a[a.length-1]:a[0];
+  if(rows.length)html+=`<div class="morepart"><h4 class="mono">Connections</h4>${rows.slice(0,6).map(r=>`<div class="link crow"><b>${esc(r.t)}${r.os.length&&!r.t.includes(r.os[0].name)?' '+and(r.os.map(who)):''}</b>${r.os.length===1&&r.t.includes(r.os[0].name)&&who(r.os[0]).startsWith('<')?`<span class="au">${who(r.os[0])}</span>`:''}</div>`).join('')}</div>`}
  if(!same())return;
  // more by this author, from Open Library, most-read first
  if(b.author){const skey='olau2:'+nrm(b.author),fulln=nrm(b.author);let sug=rcache[skey];
