@@ -214,6 +214,7 @@ const W = {
   tagAddNew: "Add",
   tagAddNewTail: "to your tags?",
   tagPlaces: "Places found:",
+  tagPlacesQ: "The catalogues also name these places. Tap one to add it as a Setting:",
 
   tmTitle: "Your tags",
   tmHint: "Tap a tag to rename or remove it. Renaming to a tag you already have merges them.",
