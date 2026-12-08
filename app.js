@@ -334,6 +334,7 @@ function viewBook(id){
   ${m.length?`<div class="stks">${m.filter(t=>t!=='♥').map(t=>`<i class="stk3">${esc(t)}</i>`).join('')}</div>`:''}
   ${b.loan?`<div class="loan"><span>With <b>${esc(b.loan.to)}</b> since ${fd(b.loan.since)}</span><button class="pri" data-ret="${esc(b.id)}">Returned</button></div>`:''}
   <div class="btns">${nextSt?`<button class="pri" data-qst="${nextSt[0]}" data-id="${esc(b.id)}">${nextSt[1]}</button>`:''}</div>
+  <section class="bsec" id="websug"></section>
   <section class="bsec bnotes"><h3>${W.notesHead}</h3><textarea data-notes="${esc(b.id)}" rows="3" placeholder="${W.notesPagePh}">${esc(b.notes||'')}</textarea><p class="hint nsaved" aria-live="polite"></p></section>
   ${b.type==='journal'&&(b.contents||[]).length?`<section class="bsec"><h3>What's inside</h3>${b.contents.map(c=>{const own=c.by&&[...books.values()].filter(x=>x.type!=='journal'&&x.author&&x.author.toLowerCase()===c.by.toLowerCase());return`<div class="piece">${c.kind?`<span class="mono">${esc(c.kind)}</span>`:''}<b>${esc(c.title)}</b>${c.by?`<span class="au">${esc(c.by)}</span>`:''}${own&&own.length?`<span class="chips">${own.slice(0,3).map(x=>`<button class="chip" data-open="${esc(x.id)}">On your shelf: ${esc(x.title)}</button>`).join('')}</span>`:''}</div>`}).join('')}</section>`:''}
   ${(()=>{if(b.type==='journal'||!b.author)return'';const a=b.author.toLowerCase(),hits=[...books.values()].filter(x=>x.type==='journal'&&(x.contents||[]).some(c=>(c.by||'').toLowerCase()===a));return hits.length?`<section class="bsec"><h3>Also in your journals</h3><div class="chips">${hits.map(x=>`<button class="chip" data-open="${esc(x.id)}">${esc(x.title)} ${esc(jlabel(x))}</button>`).join('')}</div></section>`:''})()}
@@ -922,7 +923,45 @@ async function wdDirect(qids){const out={};qids=qids.filter(Boolean);if(!qids.le
 // bump when the page's contents change, so saved pages are looked up again
 const MOREV='2|';
 const moreFoot=b=>b.moreAt?`<p class="hint morefoot">${W.moreLooked.replace('%',new Date(b.moreAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))} · <button type="button" class="plain" data-morere="${esc(b.id)}">${W.moreAgain}</button></p>`:'';
-async function moreAbout(b,force){moreFresh=!!force;try{return await moreAbout1(b,force)}finally{moreFresh=false}}
+async function moreAbout(b,force){moreFresh=!!force;try{webSugShow(b,force);return await moreAbout1(b,force)}finally{moreFresh=false}}
+// ---- suggestions from the web for empty fields: shown on the book page, each one confirmed or dismissed ----
+const SUGF=['year','sec','form','genre','pages','series','otitle','olang','trans','lcc'];
+const secFromKind=x=>/poem|poetry|haiku|verse/.test(x)?'Poetry':/\bplay\b|drama|tragedy|comedy|screenplay/.test(x)?'Drama':/novel|short stor|fiction|fairy tale|fable/.test(x)?'Fiction':/essay|treatise|non-?fiction|memoir|autobiograph|biograph|history|philosoph|monograph|study|letters|diary|sutra|scripture|manual|guide/.test(x)?'Nonfiction':'';
+const formFromKind=x=>/novella/.test(x)?'Novella':/short stor(y|ies) collection|collection of short stories/.test(x)?'Short stories':/\bnovel\b/.test(x)?'Novel':'';
+async function webSugFetch(b){const out=[],add=(f,v,src)=>{v=String(v==null?'':v).trim();if(v&&!out.some(o=>o.f===f))out.push({f,v,src})};
+ const isbn=b.isbn?isbnNorm(b.isbn):'',sur=surOf(b.author),labs=wdTitleLabels(b.title,b.otitle);
+ const jobs=[];
+ // the work on Wikidata: when it came out, what kind of book, original title and language, series
+ if(labs&&sur)jobs.push((async()=>{const q=`SELECT ?d ?al ?ot ?otl ?langL ?serL ?kindL ?genL WHERE{VALUES ?l{${labs}}?w rdfs:label ?l;wdt:P50 ?a.?a rdfs:label ?al.FILTER(lang(?al)="en")
+  OPTIONAL{?w wdt:P577 ?d}OPTIONAL{?w wdt:P1476 ?ot.BIND(lang(?ot) AS ?otl)}OPTIONAL{?w wdt:P407 ?lang.?lang rdfs:label ?langL.FILTER(lang(?langL)="en")}OPTIONAL{?w wdt:P179 ?ser.?ser rdfs:label ?serL.FILTER(lang(?serL)="en")}
+  OPTIONAL{?w wdt:P31 ?kind.?kind rdfs:label ?kindL.FILTER(lang(?kindL)="en")}OPTIONAL{?w wdt:P136 ?gen.?gen rdfs:label ?genL.FILTER(lang(?genL)="en")}}LIMIT 60`;
+  const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),9000);const rows=((d&&d.results&&d.results.bindings)||[]).filter(r=>r.al&&surIn(r.al.value,sur));if(!rows.length)return;
+  const v=k=>rows.map(r=>r[k]&&r[k].value).filter(Boolean);
+  const ys=v('d').map(x=>parseInt(x.replace(/^\+/,''),10)).filter(y=>y>0);if(ys.length)add('year',Math.min(...ys),'Wikidata');
+  const kinds=[...v('kindL'),...v('genL')].join(' ').toLowerCase();add('sec',secFromKind(kinds),'Wikidata');add('form',formFromKind(kinds),'Wikidata');
+  const lang=v('langL').find(x=>x!=='English');if(lang){add('olang',lang,'Wikidata');const ot=rows.find(r=>r.ot&&r.otl&&r.otl.value!=='en');if(ot&&fold(ot.ot.value)!==fold(b.title))add('otitle',ot.ot.value,'Wikidata')}
+  add('series',v('serL')[0],'Wikidata')})().catch(()=>{}));
+ // this edition on Open Library: pages, translator, original title, series
+ if(isbn)jobs.push((async()=>{const e=await jget(`https://openlibrary.org/isbn/${isbn}.json`,9000);if(!e)return;
+  if(e.number_of_pages)add('pages',e.number_of_pages,'Open Library');
+  const tr=(e.contributors||[]).filter(c=>/translat/i.test(c.role||'')).map(c=>c.name).filter(Boolean);const bs=String(e.by_statement||'').match(/translated(?: from [a-z ]+)? by ([^;.\]]+)/i);
+  add('trans',tr.length?tr.join(', '):bs&&bs[1],'Open Library');add('otitle',e.translation_of,'Open Library');add('series',(e.series||[])[0],'Open Library')})().catch(()=>{}));
+ // Google Books: pages and a bookshop category
+ if(isbn)jobs.push((async()=>{const g=await jget(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`,9000);const vi=g&&g.items&&g.items[0]&&g.items[0].volumeInfo;if(!vi)return;
+  if(vi.pageCount)add('pages',vi.pageCount,'Google Books');
+  const cats=(vi.categories||[]).flatMap(c=>String(c).split('/').map(x=>x.trim()));const sec=b.sec||(out.find(o=>o.f==='sec')||{}).v||'';
+  const pool=sec&&CATEGORIES[sec]?[[sec,CATEGORIES[sec]]]:Object.entries(CATEGORIES);for(const c of cats){for(const[k,o]of pool){const gname=o.genres.find(x=>fold(x)===fold(c)||fold(x).startsWith(fold(c))&&fold(c).length>3);if(gname){add('genre',gname,'Google Books');if(!sec)add('sec',k,'Google Books');break}}if(out.some(o=>o.f==='genre'))break}})().catch(()=>{}));
+ // the Library of Congress number, from Open Library's catalogue
+ if(isbn)jobs.push(jget(`https://openlibrary.org/search.json?isbn=${isbn}&fields=lcc,number_of_pages_median&limit=1`,9000).then(d=>{const x=d&&d.docs&&d.docs[0];if(!x)return;if(x.lcc&&x.lcc[0])add('lcc',lccTidy(x.lcc[0]),'Open Library');if(x.number_of_pages_median)add('pages',x.number_of_pages_median,'Open Library')}).catch(()=>{}));
+ await Promise.all(jobs);return out}
+const sugEmpty=(b,f)=>f==='genre'?!((b.tags||{}).genre||[]).length:f==='sec'?!b.sec:f==='form'?!b.form:!String(b[f]||'').trim();
+async function webSugShow(b,force){const box=$('#websug');if(!box||b.type==='journal'||b.need)return;
+ const key=MOREV+b.title+'|'+b.author;let list=b.webSug&&b.webSug.k===key&&!force?b.webSug.list:null;
+ if(!list){if(navigator.onLine===false)return;list=await webSugFetch(b).catch(()=>[]);const c=books.get(b.id);if(c){c.webSug={k:key,at:Date.now(),list};store(c,'book')}}
+ const c=books.get(b.id)||b,no=new Set(c.sugNo||[]);const show=list.filter(o=>SUGF.includes(o.f)&&sugEmpty(c,o.f)&&!no.has(o.f+'='+o.v));
+ if($('#websug')!==box)return;
+ box.innerHTML=show.length?`<h3>${W.sugTitle}</h3><p class="hint" style="margin:0 0 8px">${W.sugHint}</p>${show.map(o=>`<div class="sugrow wsug"><span><span class="mono wsf">${esc(W.sugF[o.f]||o.f)}</span><b>${esc(o.v)}</b><span class="au">${esc(o.src)}</span></span><span class="wsb"><button data-sugok="${esc(b.id)}|${esc(o.f)}|${esc(o.v)}">${W.sugUse}</button><button class="plain" data-sugno="${esc(b.id)}|${esc(o.f)}|${esc(o.v)}" aria-label="${W.sugNo}">✕</button></span></div>`).join('')}${show.length>1?`<button class="plain" data-sugall="${esc(b.id)}" style="padding:6px 0">${W.sugAll}</button>`:''}`:''}
+function sugApply(b,f,v){if(f==='genre'){b.tags=b.tags||{};b.tags.genre=[...new Set([...(b.tags.genre||[]),v])]}else b[f]=v}
 async function moreAbout1(b,force){
  const box=$('#more');if(!box)return;const same=()=>$('#more')===box&&box.isConnected;
  // local links first: same author, shared tags
@@ -1222,6 +1261,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
+ if(d.sugok||d.sugno){const[id,f,...rest]=(d.sugok||d.sugno).split('|'),v=rest.join('|'),c=books.get(id);if(!c)return;if(d.sugok)sugApply(c,f,v);else c.sugNo=[...(c.sugNo||[]),f+'='+v];putBook(c);if(d.sugok){toast(W.sugDone);render();viewBook(id)}else webSugShow(c);return}
+ if(d.sugall){const c=books.get(d.sugall);if(!c||!c.webSug)return;const no=new Set(c.sugNo||[]);c.webSug.list.filter(o=>SUGF.includes(o.f)&&sugEmpty(c,o.f)&&!no.has(o.f+'='+o.v)).forEach(o=>sugApply(c,o.f,o.v));putBook(c);toast(W.sugDone);render();viewBook(c.id);return}
  if(d.morere){const c=books.get(d.morere);if(c){delete c.moreHtml;moreAbout(c,true)}return}
  if(d.relook){const id=d.relook,c=books.get(id);if(!c||!c.isbn)return;document.querySelectorAll('[data-relook]').forEach(x=>{x.disabled=true;x.textContent=W.scanLooking});
   const o=await lookup(isbnNorm(c.isbn)),n=clone(books.get(id)||c);let got=0;
