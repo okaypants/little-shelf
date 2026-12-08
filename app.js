@@ -36,7 +36,7 @@ function autoStk(){if(autoS)return autoS;autoS=new Map();const add=(id,k)=>{if(!
  grp.forEach(bs=>{if(bs.length<2)return;const graded=bs.filter(b=>gi(b)>=0),best=graded.length?Math.min(...graded.map(gi)):-1;bs.forEach(b=>add(b.id,graded.length>1&&gi(b)>best?'Donor':'Duplicate'))});
  live.forEach(b=>{if(b.status==='dnf')add(b.id,'Partway')});
  const r=ranked().filter(b=>!b.gone&&b.status==='read');
- if(r.length>=6)r.forEach((b,i)=>{if(bandOf(i,r.length)===0)add(b.id,'Reread me')});else live.forEach(b=>{if(b.status==='read'&&(b.stickers||[]).includes('♥'))add(b.id,'Reread me')});
+ if(r.length>=6)r.slice(0,5).forEach(b=>add(b.id,'Reread me'));else live.forEach(b=>{if(b.status==='read'&&(b.stickers||[]).includes('♥'))add(b.id,'Reread me')});
  return autoS}
 const stkOf=b=>{const m=new Set((b.stickers||[]).filter(x=>x==='♥'));(autoStk().get(b.id)||[]).forEach(x=>m.add(x));if(+b.pages>0&&+b.pages<=150)m.add('Short read');const e=(b.edition||'').split(', ');if(e.includes('Signed'))m.add('Signed');if(e.includes('Inscribed'))m.add('Inscribed');if(b.type==='zine')m.add('Zine');const pn=String(b.printing||'').match(/\d+/g);if(pn&&pn.length>2&&Math.min(...pn.map(Number))===1&&!m.has('1st edition'))m.add('1st printing');if(e.includes('First edition, first printing'))m.add('1st edition');return m};
 const STK_ORDER=['♥','Signed','Inscribed','1st edition','1st printing','Reread me','Partway','Zine','Short read','Duplicate','Donor'];
@@ -557,7 +557,7 @@ function tickOn(){try{actx=actx||new(window.AudioContext||window.webkitAudioCont
 function tick(){try{navigator.vibrate&&navigator.vibrate(5)}catch(e){}if(st.quiet||!actx||actx.state!=='running')return;
  try{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.setValueAtTime(2200,t);o.frequency.exponentialRampToValueAtTime(900,t+.018);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.035)}catch(e){}}
 function rankScroll(start){if(!rk)return;const{id,list}=rk,b=books.get(id),n=list.length,big=n>=6;
- const row=(x,i)=>(big&&(i===0||bandOf(i,n)!==bandOf(i-1,n))?`<div class="rsband mono">${BANDS[bandOf(i,n)]}</div>`:'')+`<div class="rsrow"><span class="rkn mono">${i+1}</span>${mini(x)}<span class="rst"><b>${esc(x.title)}</b><span class="au">${esc(auOf(x))}</span></span>${x.gone?`<i class="rsgone mono">${esc(LEFT[x.gone.how]||'Gone')}</i>`:''}</div>`;
+ const row=(x,i)=>`<div class="rsrow"><span class="rkn mono">${i+1}</span>${mini(x)}<span class="rst"><b>${esc(x.title)}</b><span class="au">${esc(auOf(x))}</span></span>${x.gone?`<i class="rsgone mono">${esc(LEFT[x.gone.how]||'Gone')}</i>`:''}</div>`;
  const d=$('#rdlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">${W.rankScrollTitle}</h2><button type="button" data-act="rkskip">Not now</button></div>
  <div class="db rs"><div class="rsnew">${mini(b)}<span class="rst"><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}</span></span><span class="rspos mono" aria-live="polite"></span></div>
  <div class="rsbox"><div class="rsmark" aria-hidden="true"><svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1 L15 9 L1 17 Z" fill="var(--acc2)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
@@ -569,7 +569,7 @@ function rankScroll(start){if(!rk)return;const{id,list}=rk,b=books.get(id),n=lis
  const sc=d.querySelector('.rsscroll'),gaps=[...sc.querySelectorAll('.rsgap')],pos=d.querySelector('.rspos'),thumb=d.querySelector('.rsrail i'),rail=d.querySelector('.rsrail');
  let cur=-1,quiet=true;const mid=g=>g.offsetTop+g.offsetHeight/2;
  const at=()=>{const c=sc.scrollTop+sc.clientHeight/2;let best=0,bd=1e9;gaps.forEach((g,i)=>{const dd=Math.abs(mid(g)-c);if(dd<bd){bd=dd;best=i}});return best};
- const show=i=>{if(i===cur)return;cur=i;rk.at=i;gaps.forEach((g,j)=>g.classList.toggle('on',j===i));pos.textContent=`No. ${i+1} of ${n+1}`+(big?' · '+BANDS[bandOf(i,n+1)]:'');if(!quiet)tick()};
+ const show=i=>{if(i===cur)return;cur=i;rk.at=i;gaps.forEach((g,j)=>g.classList.toggle('on',j===i));pos.textContent=`No. ${i+1} of ${n+1}`;if(!quiet)tick()};
  const go=(i,smooth)=>{i=Math.max(0,Math.min(n,i));sc.scrollTo({top:mid(gaps[i])-sc.clientHeight/2,behavior:smooth?'smooth':'auto'})};
  const upd=()=>{show(at());const m=sc.scrollHeight-sc.clientHeight;thumb.style.top=`calc(10px + ${m>0?sc.scrollTop/m:0} * (100% - 20px))`};
  sc.addEventListener('scroll',upd,{passive:true});
@@ -585,7 +585,7 @@ function rankSoon(b){if(b&&b.type!=='journal'&&b.rk==null)setTimeout(()=>{const 
 function rankingView(){const r=ranked(),rest=[...books.values()].filter(b=>b.status==='read'&&b.rk==null&&b.type!=='journal');
  return`<div style="display:grid;gap:22px"><section class="calhero">${moodChip('rank')}<h2>Your ranking</h2><p class="au" style="font-size:16px;margin:0">${W.rankIntro}</p></section>
  ${rest.length?`<div class="lastyr">${rest.length} read book${rest.length===1?' isn’t':'s aren’t'} ranked yet. <button class="plain" data-act="rankrest">${W.rankRest}</button>${W.rankRestTail}</div>`:''}
- ${r.length?`<ol class="rklist">${r.map((b,i)=>`${r.length>=6&&(i===0||bandOf(i,r.length)!==bandOf(i-1,r.length))?`<li class="rkband mono">${BANDS[bandOf(i,r.length)]}</li>`:''}<li><span class="rkn mono${i<3?' top':''}">${i+1}</span><button class="rkrow" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.gone?` · <i class="rsgone mono">${esc(LEFT[b.gone.how]||'Gone')}</i>`:''}</span></span></button><button class="plain rkmv" data-rerank="${esc(b.id)}">Move</button></li>`).join('')}</ol>`:`<p class="hint">${W.rankNone}</p>`}
+ ${r.length?`<ol class="rklist">${r.map((b,i)=>`<li><span class="rkn mono${i<3?' top':''}">${i+1}</span><button class="rkrow" data-open="${esc(b.id)}">${mini(b)}<span><b>${esc(b.title)}</b><span class="au">${esc(auOf(b))}${b.gone?` · <i class="rsgone mono">${esc(LEFT[b.gone.how]||'Gone')}</i>`:''}</span></span></button><button class="plain rkmv" data-rerank="${esc(b.id)}">Move</button></li>`).join('')}</ol>`:`<p class="hint">${W.rankNone}</p>`}
  </div>`}
 // ---- reading calendar & year in review ----
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];

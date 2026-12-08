@@ -336,7 +336,7 @@ const W = {
   yirPlaces: "Settings",
 
   // ---- Ranking ----
-  rankIntro: "Top: books you loved and still think about. Middle: books that faded. Bottom: least favorites you still think about. Books no longer on your shelf stay here.",
+  rankIntro: "The books that stay with you, in order. Number 1 stays with you most. Books no longer on your shelf stay here.",
   rankNone: "Nothing ranked yet. Finished books can be placed here.",
   rankRest: "Place them",
   rankRestTail: ".",
