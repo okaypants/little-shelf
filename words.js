@@ -105,6 +105,7 @@ const W = {
   frOL: "Open Library",
   frOLSub: "Editions, and borrowing where available",
   calKicker: "Reading calendar",
+  calIntro: "Shop your shelf. Pick a stack of books connected by a theme. Read a stack all at once, or seasonally over time.",
   calBrowse: "All reading themes",
   calInSeason: "In season",
   calInSeasonIn: "In season in",
