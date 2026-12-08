@@ -621,6 +621,22 @@ details.moredet[open]{display:grid;gap:18px}
 .calkick{margin:0 0 -6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .calintro{margin:0;font-size:15px;line-height:1.45;color:var(--mute);max-width:34em}.calkick{margin-bottom:0}
 .calintro{margin-top:-12px!important}
+/* calmer shelf toolbar: text controls, no boxes or shadows */
+.tools1 .seg,.tools1 .seg button,.tools2>details.filters,.tools2>details.filters>summary,.tools2>button,.tools2>#sort{border:0!important;box-shadow:none!important;background:transparent!important;outline-offset:2px}
+.tools1 .seg{gap:18px}
+.tools1 .seg.kinds button{padding:6px 0!important;min-height:0;color:var(--mute);font-weight:500}
+.tools1 .seg.kinds button[aria-pressed=true]{color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--ink)!important}
+.tools1 .seg.looks{gap:6px}
+.tools1 .seg.looks button{color:var(--mute);padding:6px!important;min-height:0}
+.tools1 .seg.looks button[aria-pressed=true]{color:var(--ink)!important}
+.tools2{gap:4px 14px!important;align-items:center;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--line) 18%,transparent)}
+.tools2>details.filters>summary,.tools2>button{padding:6px 0!important;min-height:0;font-weight:500}
+.tools2>#sort{padding:6px 18px 6px 0!important;width:auto!important;min-width:0}
+.tools2>button.dice{padding:6px!important}
+#q{border:0!important;background:var(--card);padding:10px 12px!important}
+.L-ledger .lhd{display:none!important}
+.tools2>details.filters>summary,.tools2>button,.tools2>#sort{font-size:15px!important}.tools2>#sort{flex:0 1 auto!important;max-width:11em}.tools1{margin-bottom:-6px}
+footer.wrap{justify-content:flex-start!important;gap:6px 22px!important;padding-top:8px!important}footer.wrap>button{border:0!important;box-shadow:none!important;background:transparent!important;padding:6px 0!important;min-height:0;font-weight:500;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
