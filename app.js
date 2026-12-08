@@ -1310,7 +1310,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  case'clear':st.f.clear();st.status='';st.lent=false;st.goneF=false;st.q='';$('#q').value='';render();break;
  case'lentf':st.lent=!st.lent;render();break;
   case'gonef':st.goneF=!st.goneF;render();break;
- case'pick':{const r=[...books.values()].filter(b=>!b.gone).filter(matches),u=r.filter(b=>b.status==='tbr'||b.status==='want'),p=u.length?u:r;if(p.length)openBook(p[Math.floor(Math.random()*p.length)].id);break}
+ case'pick':{const r=[...books.values()].filter(b=>!b.gone).filter(matches),u=r.filter(b=>b.status==='tbr'||b.status==='want'),p=u.length?u:r;if(p.length)viewBook(p[Math.floor(Math.random()*p.length)].id);break}
  case'lend':saveForm('lend');break;
  case'return':saveForm('return');break;
  case'delbook':if(t.dataset.sure){const id=editing;drop(id);lists.forEach(l=>{if((l.books||[]).includes(id)){const n=clone(l);n.books=n.books.filter(x=>x!==id);putList(n)}});$('#dlg').close();render();toast('Deleted')}else{t.dataset.sure=1;t.textContent='Tap again to delete'}break;
