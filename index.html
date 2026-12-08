@@ -605,6 +605,16 @@ details.moredet[open]{display:grid;gap:18px}
 
 .crow{cursor:default}.crow b .cname,.crow .cname{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
 .morefoot{margin:14px 0 0;font-size:12px}.morefoot button{font-size:12px;text-decoration:underline}
+#bf details.moredet{border-top:0;padding-top:0;margin-top:10px}
+#bf details.moredet>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:var(--card);padding:14px 16px;font-size:16px;font-weight:600;box-shadow:3px 3px 0 var(--line)}
+#bf details.moredet>summary::-webkit-details-marker{display:none}
+#bf details.moredet>summary::after{content:"+";font-size:24px;font-weight:400;line-height:1}
+#bf details.moredet[open]>summary::after{content:"\2212"}
+#bf details.moredet[open]>summary{margin-bottom:8px}
+#bf fieldset{margin-top:12px}
+.secpick{display:flex!important;flex-wrap:wrap;gap:8px;outline:0!important}
+.secpick span{margin:0!important;padding:9px 12px!important;border:1px solid var(--line)!important}
+#bf fieldset+*,#bf details.moredet>fieldset+label{margin-top:14px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
