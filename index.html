@@ -711,6 +711,16 @@ button.calentry.albentry .mono{color:var(--mute)}
 @media(min-width:700px){.albgrid{grid-auto-rows:calc((min(100vw,900px) - 120px)/4)!important}.album{max-width:900px}}
 .albit.full{grid-column:span 4}.albit.full .albcap{opacity:1}
 .albit.full{grid-row:span 2}
+.csheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
+@media(min-width:700px){.csheet{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.csit{all:unset;cursor:pointer;display:grid;gap:6px;min-width:0}
+.csimg{display:block;background:var(--card);padding:5px;border:1px solid #c9ced3}.csimg img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.csit:focus-visible .csimg{outline:2px solid var(--acc);outline-offset:2px}
+.cscap{display:grid;gap:1px;min-width:0}.cscap b{font-size:12px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cscap b i{font-style:normal;color:var(--mute)}.cscap .mono{font-size:10px;letter-spacing:.05em;color:var(--mute)}
+.albmo h3 small{font-size:10px;color:var(--mute);order:3}
+.csheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+@media(min-width:700px){.csheet{grid-template-columns:repeat(3,minmax(0,1fr))}.album{max-width:760px}}
+.csimg{padding:6px 6px 6px;box-shadow:2px 2px 0 var(--sh)}.cscap b{font-size:13px}.cscap .mono{font-size:11px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
