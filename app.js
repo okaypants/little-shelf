@@ -1,7 +1,7 @@
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GROUPS=[['genre','Genre','literary, memoir, crime'],['theme','Themes','grief, labor, found family'],['setting','Setting','Ireland, 1980s, small town'],['mood','Mood','cozy, winter, angry'],['other','Other tags','book club, teach this, gift idea']];
+const GROUPS=[['genre','Genre','literary, memoir, crime'],['theme','Themes','grief, labor, found family'],['setting','Setting','Ireland, 1980s, small town'],['mood','Mood','cozy, winter, angry'],['other','Other tags','book club, gift idea']];
 
 // library number (Dewey): 8x1 poetry, 8x2 drama, 8x3 fiction, other numbers nonfiction
 function ddcSec(ddc,subj){const m=String(ddc||'').match(/^(\d{3})/);if(m){const n=+m[1];if(n>=800&&n<900){const k=n%10;if(k===1)return'Poetry';if(k===2)return'Drama';if(k===3)return'Fiction'}return'Nonfiction'}
@@ -12,7 +12,7 @@ const ddcNum=b=>{const m=String(b.ddc||'').match(/\d{3}(\.\d+)?/);return m?parse
 const libKey=(b,sys)=>{if(sys==='lc'){const k=lccKey(b);return k?'0'+k:(secOf(b)==='Fiction'?'1':'2')+last(b.author)+'|'+b.title.toLowerCase()}const n=ddcNum(b);return n!=null?'0'+String(n.toFixed(4)).padStart(9,'0'):(secOf(b)==='Fiction'?'1':'2')+last(b.author)+'|'+b.title.toLowerCase()};
 // ---- bookshop sections: section > genre > form (lists live in words.js) ----
 const SECS=Object.keys(CATEGORIES);
-const SECGUESS=[['Poetry',/\bpoe(m|try|tic)/],['Drama',/\b(play|plays|drama|screenplay)\b/],['Nonfiction',/memoir|biograph|nonfiction|non-fiction|essay|history|politic|philosoph|criticism|journalism|true crime|science|nature writing|travel writing|cook/],['Fiction',/fiction|novel|novella|stories|fantasy|mystery|crime|thriller|romance|horror|sci-?fi|classic|fable|fairy/]];
+const SECGUESS=[['Poetry',/\bpoe(m|try|tic)|haiku|tanka/],['Drama',/\b(play|plays|drama|screenplay)\b/],['Nonfiction',/memoir|biograph|nonfiction|non-fiction|essay|history|politic|philosoph|criticism|journalism|true crime|science|nature writing|travel writing|cook|sport|football|design|craft|relig|theolog|zen|buddh|aesthetic|spiritual/],['Fiction',/fiction|novel|novella|stories|fantasy|mystery|crime|thriller|romance|horror|sci-?fi|classic|fable|fairy/]];
 function secOf(b){if(b.sec)return b.sec;if(b.type==='journal')return'';const ds=b.ddc&&ddcSec(b.ddc);if(ds)return ds;const g=((b.tags||{}).genre||[]).join(' ').toLowerCase();for(const[k,re]of SECGUESS)if(re.test(g)&&CATEGORIES[k])return k;return''}
 function formOf(b){if(b.form)return b.form;const g=((b.tags||{}).genre||[]).map(x=>x.toLowerCase());const c=CATEGORIES[secOf(b)];return c&&c.forms.find(f=>g.includes(f.toLowerCase()))||''}
 const secKey=b=>{const i=SECS.indexOf(secOf(b));return String(i<0?9:i)+'|'+String(((b.tags||{}).genre||[])[0]||'~').toLowerCase()};
@@ -195,7 +195,7 @@ function listsView(){
  if(l)return listDetail(l);
  const ls=[...lists.values()].sort((a,b)=>(b.added||0)-(a.added||0));
  return`<div style="display:grid;gap:24px"><div class="bar" style="margin:0"><h2 class="n" style="font-size:clamp(26px,3.4vw,34px)">Lists</h2></div><button class="calentry" data-go="calendar"><span class="mono">Reading calendar · ${MONTHS[new Date().getMonth()]}</span><b>${esc(themeFor(new Date().getMonth()).name)}</b><span class="au">${W.calTagline}</span></button>
- <form class="box" id="newList" style="padding:16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>New list<input name="name" placeholder="Winter novellas, books to teach, banned & brilliant…" required></label><button class="pri">Make it</button></form>
+ <form class="box" id="newList" style="padding:16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>New list<input name="name" placeholder="Winter novellas, books to lend, banned & brilliant…" required></label><button class="pri">Make it</button></form>
  ${ls.length?`<div class="lcards">${ls.map(l=>{const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);return`<button class="lc" data-list="${esc(l.id)}"><span class="stack">${bs.slice(0,7).map(b=>`${mini(b)}`).join('')||'<span class="hint">No books yet</span>'}</span><span class="f" style="font-size:22px">${esc(l.name)}</span><span class="hint">${bs.length} book${bs.length===1?'':'s'}${l.note?' · '+esc(l.note):''}</span></button>`}).join('')}</div>`:`<div class="box empty"><h3>No lists yet</h3><p>${W.listsEmptyText}</p></div>`}</div>`}
 function listDetail(l){
  const bs=(l.books||[]).map(id=>books.get(id)).filter(Boolean);
@@ -233,7 +233,7 @@ function tagRedraw(g){const box=$(`#bf .tg[data-g="${g}"]`);if(!box)return;const
  const tmp=document.createElement('div');tmp.innerHTML=tagPicker(g,n,tagGet(g),auto);const nb=tmp.firstElementChild;box.replaceWith(nb);if(open){const m=nb.querySelector('.tmore');if(m){m.hidden=false;nb.querySelector('.tshow').remove()}}}
 // online subjects -> tags from the list (never invents new ones; places are offered, not added)
 const SUBJ_MAP=[[/ghost|haunt|supernatural|gothic/,'mood','eerie'],[/horror|murder|crime|violence/,'mood','dark'],[/humor|humour|comic|satire|wit and/,'mood','funny'],[/love stories|romance|courtship/,'mood','romantic'],[/christmas/,'mood','cozy'],[/grief|death|bereave|mourning/,'mood','melancholy'],[/fairy tale|fantasy|magic|\bdreams?\b/,'mood','dreamy'],[/philosophy|metaphysics|epistemolog|dialectic|phenomenolog|critical theory/,'mood','challenging'],[/zen|buddhis|meditat|contemplat|mystic/,'mood','meditative'],[/winter|snow|christmas/,'mood','winter'],[/summer|beach|heat ?wave/,'mood','summer'],[/autumn|harvest|halloween/,'mood','autumn'],[/\bspring\b|springtime|easter/,'mood','spring'],[/poetry|poems/,'mood','lyrical'],
- [/zen|buddhis|christian|\bgod\b|relig|theolog|spiritual|islam|juda/,'theme','faith'],[/famil|mothers|fathers|sisters|brothers|daughters|\bsons\b/,'theme','family'],[/immigra|emigra|refugee|exile/,'theme','migration'],[/working class|labor|labour|strikes|unions/,'theme','labor'],[/homosexual|gay|lesbian|lgbt|queer|transgender/,'theme','queerness'],[/childhood|\bchildren\b(?!'s)|\bboys\b|\bgirls\b/,'theme','childhood'],[/coming of age|bildungsroman|teenage/,'theme','coming of age'],[/social class|poverty|wealth|aristocra/,'theme','class'],[/\bwars?\b|military|soldiers/,'theme','war'],[/colonial|imperialism/,'theme','colonialism'],[/racism|race relations|african american|slavery/,'theme','race'],[/women|feminis|gender/,'theme','gender'],[/ethics|moral/,'theme','ethics'],[/consciousness|mind and body/,'theme','consciousness'],[/memory|memories|nostalgia/,'theme','memory'],[/politic|government|revolution/,'theme','politics'],[/aesthetics|\bart\b|artists|painting/,'theme','art'],[/language|linguistic/,'theme','language'],[/nature|ecology|animals|landscape/,'theme','nature'],[/loneliness|solitude|isolation/,'theme','solitude'],
+ [/zen|buddhis|christian|\bgod\b|relig|theolog|spiritual|islam|juda/,'theme','faith'],[/famil|mothers|fathers|sisters|brothers|daughters|\bsons\b/,'theme','family'],[/immigra|emigra|refugee|exile/,'theme','migration'],[/working class|labor|labour|strikes|unions/,'theme','labor'],[/homosexual|gay|lesbian|lgbt|queer|transgender/,'theme','queerness'],[/childhood|\bchildren\b(?!'s)|\bboys\b|\bgirls\b/,'theme','childhood'],[/coming of age|bildungsroman|teenage/,'theme','coming of age'],[/social class|poverty|wealth|aristocra/,'theme','class'],[/\bwars?\b|military|soldiers/,'theme','war'],[/colonial|imperialism/,'theme','colonialism'],[/racism|race relations|african american|slavery/,'theme','race'],[/women|feminis|gender/,'theme','gender'],[/ethics|moral/,'theme','ethics'],[/consciousness|mind and body/,'theme','consciousness'],[/memory|memories|nostalgia/,'theme','memory'],[/politic|government|revolution/,'theme','politics'],[/aesthetics|\bart\b|artists|painting/,'theme','art'],[/language|linguistic/,'theme','language'],[/nature|ecology|animals|landscape/,'theme','nature'],[/loneliness|solitude|isolation/,'theme','solitude'],[/soccer|football|\bsports?\b|athlet|tactics|cricket|baseball|boxing|cycling/,'theme','sport'],[/aesthetic|\bbeauty\b/,'theme','beauty'],[/handicraft|\bcrafts?\b|folk art|mingei|design|pottery|ceramics|woodwork/,'theme','craft'],[/everyday life|daily life|ordinary/,'theme','everyday life'],[/impermanence|transience|mono no aware/,'theme','impermanence'],[/epistemolog|theory of knowledge|knowledge/,'theme','knowledge'],[/travel|journeys|voyages|pilgrim/,'theme','travel'],
  [/19th century|nineteenth century|victorian/,'setting','19th century'],[/20th century|twentieth century/,'setting','20th century'],[/middle ages|medieval/,'setting','medieval'],[/ancient|greece|rome\b|classical/,'setting','ancient world'],[/\bislands?\b/,'setting','island'],[/small town|villages?\b/,'setting','small town'],[/farm|rural|country life/,'setting','countryside'],[/universit|college/,'setting','university'],[/\bschools?\b|boarding/,'setting','school'],[/city and town life|urban|new york|london|paris\b/,'setting','city'],[/seaside|\bsea\b|coast/,'setting','seaside']];
 const SUBJ_NOISE=/^(nyt:|reading level|accessible book|protected daisy|in library|lending library|large type|fiction, general|fiction$|general$|literature$|english literature$|american literature$|novels?$|open library|overdrive|bestsellers?|award|new york times|book club|translations into|ebooks?|internet archive|staff picks|literary fiction$|fiction in english|long now|textbooks?|juvenile)/i;
 const SRC_W={wd:2,gb:1.5,ol:1},SRC_N={wd:'Wikidata',gb:'Google Books',ol:'Open Library'};
@@ -246,9 +246,14 @@ function scoreTags(src){const out={};const esc2=s=>s.replace(/[.*+?^${}()|[\]\\]
 // only tags with real support: two subject headings, or one from a curated source
 function credible(src){const out={theme:[],setting:[],mood:[]};scoreTags(src).forEach(o=>{if(o.score>=2&&out[o.g].length<3)out[o.g].push(o.t)});return out}
 function autoTags(subjects){return credible({ol:(subjects||[]).filter(s=>!SUBJ_NOISE.test(String(s).trim()))})}
-async function wdSubjects(b){const sur=String(b.author||'').trim().split(/\s+/).pop().toLowerCase().replace(/"/g,'');const t=String(b.title||'').split(':')[0].trim().replace(/"/g,'');if(!t||!sur)return{subjects:[],places:[],period:[]};
- const q=`SELECT DISTINCT ?p ?vLabel WHERE{?w rdfs:label "${t}"@en;wdt:P50 ?a.?a rdfs:label ?al.FILTER(lang(?al)="en"&&CONTAINS(LCASE(?al),"${sur}"))VALUES ?p{wdt:P136 wdt:P921 wdt:P840 wdt:P2408}?w ?p ?v.SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}}LIMIT 60`;
- const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),8000);const rows=(d&&d.results&&d.results.bindings)||[];const lab=r=>r.vLabel&&r.vLabel.value,pv=r=>String(r.p&&r.p.value||'').split('/').pop();
+const fold=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+// surnames match loosely (Dostoevsky = Dostoyevsky): same first five letters is enough, since the title already matched exactly
+const surIn=(al,sur)=>{const a=fold(al);return a.includes(sur)||(sur.length>=5&&a.split(/[^a-z0-9]+/).some(w=>w.length>=5&&w.slice(0,5)===sur.slice(0,5)))};
+const surOf=a=>fold(String(a||'').split(',')[0].trim().split(/\s+/).pop()).replace(/[^a-z0-9-]/g,'');
+function wdTitleLabels(title,otitle){const out=new Set();[title,otitle].forEach(x=>{const t=String(x||'').split(':')[0].trim().replace(/["\\]/g,'');if(!t)return;const bare=t.replace(/^(the|a|an) /i,'');[t,bare,'The '+bare].forEach(v=>out.add(v))});return[...out].map(x=>`"${x}"@en`).join(' ')}
+async function wdSubjects(b){const sur=surOf(b.author),labs=wdTitleLabels(b.title,b.otitle);if(!labs||!sur)return{subjects:[],places:[],period:[]};
+ const q=`SELECT DISTINCT ?p ?vLabel ?al WHERE{VALUES ?l{${labs}}?w rdfs:label ?l;wdt:P50 ?a.?a rdfs:label ?al.FILTER(lang(?al)="en")VALUES ?p{wdt:P136 wdt:P921 wdt:P840 wdt:P2408}?w ?p ?v.SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}}LIMIT 120`;
+ const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),8000);const rows=((d&&d.results&&d.results.bindings)||[]).filter(r=>r.al&&surIn(r.al.value,sur));const lab=r=>r.vLabel&&r.vLabel.value,pv=r=>String(r.p&&r.p.value||'').split('/').pop();
  return{subjects:rows.filter(r=>/P136|P921/.test(pv(r))).map(lab).filter(x=>x&&!/^Q\d+$/.test(x)),places:rows.filter(r=>pv(r)==='P840').map(lab).filter(x=>x&&!/^Q\d+$/.test(x)),period:rows.filter(r=>pv(r)==='P2408').map(lab).filter(Boolean)}}
 async function gatherSubjects(b){const isbn=isbnNorm(b.isbn||''),src={wd:[],gb:[],ol:[]},places=new Set();
  await Promise.all([
@@ -458,8 +463,8 @@ function samples(){
  const S=[
  ['Small Things Like These','Claire Keegan','2021','read',5,T(['literary fiction','novella'],['complicity','kindness','christmas'],['ireland','1980s','small town'],['quiet','winter']),'Trade paperback','Very Good',['Creased or cracked spine'],{}],
  ['Foster','Claire Keegan','2010','read',5,T(['literary fiction','novella'],['childhood','belonging'],['ireland','farm','summer'],['tender']),'Hardcover with jacket','Fine',[],{loan:{to:'Maya',since:'2026-11-20',note:'Swapping for her copy of Stoner'}}],
- ['Ethan Frome','Edith Wharton','1911','tbr',0,T(['classic','novella'],['longing','duty'],['new england','winter'],['bleak','winter'],['teach this']),'Mass market paperback','Good',['Faded or toned','Writing inside'],{}],
- ['A Christmas Carol','Charles Dickens','1843','read',4,T(['classic','novella'],['redemption','poverty','christmas'],['london','victorian'],['cozy','winter'],['teach this']),'Hardcover','Very Good',['Worn edges or corners'],{}],
+ ['Ethan Frome','Edith Wharton','1911','tbr',0,T(['classic','novella'],['longing','duty'],['new england','winter'],['bleak','winter'],[]),'Mass market paperback','Good',['Faded or toned','Writing inside'],{}],
+ ['A Christmas Carol','Charles Dickens','1843','read',4,T(['classic','novella'],['redemption','poverty','christmas'],['london','victorian'],['cozy','winter'],[]),'Hardcover','Very Good',['Worn edges or corners'],{}],
  ['Winter in Sokcho','Elisa Shua Dusapin','2016','reading',0,T(['literary fiction','novella','translated'],['identity','loneliness'],['south korea','seaside town','winter'],['quiet','winter']),'Trade paperback','Near Fine',[],{}],
  ['Train Dreams','Denis Johnson','2011','want',0,T(['literary fiction','novella'],['grief','change'],['american west','early 1900s'],['melancholy']),'','',[],{}],
  ['Piranesi','Susanna Clarke','2020','read',5,T(['fantasy'],['solitude','wonder'],['endless house'],['dreamy']),'Hardcover with jacket','Near Fine',['Faded or toned'],{loan:{to:'Theo',since:'2026-10-28',note:''},history:[{to:'Jun',since:'2026-03-02',back:'2026-04-10'}]}],
@@ -479,17 +484,17 @@ function pixelate(){
   im.complete?go():im.addEventListener('load',go,{once:true})})}
 new MutationObserver(()=>pixelate()).observe(document.body,{childList:true,subtree:true});
 // the year a work first came out, not this edition: Wikidata's publication date for the work, else Open Library's first year for title + author
-async function firstYear(title,author){const t=String(title||'').split(':')[0].trim().replace(/"/g,''),sur=String(author||'').split(',')[0].trim().split(/\s+/).pop().toLowerCase().replace(/"/g,'');if(!t||!sur)return 0;
- const bare=t.replace(/^(the|a|an) /i,''),labs=[...new Set([t,bare,'The '+bare])].map(x=>`"${x}"@en`).join(' ');const ys=[];
- const q=`SELECT (MIN(YEAR(?d)) AS ?y) WHERE{VALUES ?l{${labs}}?w rdfs:label ?l;wdt:P50 ?a;wdt:P577 ?d.?a rdfs:label ?al.FILTER(lang(?al)="en"&&CONTAINS(LCASE(?al),"${sur}"))}`;
- const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),8000);const wy=d&&d.results&&d.results.bindings[0]&&d.results.bindings[0].y;if(wy&&+wy.value>0)ys.push(+wy.value);
- const nt=x=>String(x||'').toLowerCase().replace(/^(the|a|an) /,'').replace(/[^a-z0-9]+/g,' ').trim();
- const r=await jget(`https://openlibrary.org/search.json?title=${encodeURIComponent(bare)}&author=${encodeURIComponent(sur)}&fields=title,first_publish_year&sort=editions&limit=5`);(r&&r.docs||[]).forEach(x=>{if(x.first_publish_year&&nt(x.title)===nt(t))ys.push(x.first_publish_year)});
+async function firstYear(title,author,otitle){const t=String(title||'').split(':')[0].trim().replace(/"/g,''),sur=surOf(author);if(!t||!sur)return 0;
+ const bare=t.replace(/^(the|a|an) /i,''),labs=wdTitleLabels(title,otitle);const ys=[];
+ const q=`SELECT DISTINCT ?d ?al WHERE{VALUES ?l{${labs}}?w rdfs:label ?l;wdt:P50 ?a;wdt:P577 ?d.?a rdfs:label ?al.FILTER(lang(?al)="en")}LIMIT 80`;
+ const d=await jget('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),8000);((d&&d.results&&d.results.bindings)||[]).forEach(r=>{const y=parseInt(String(r.d&&r.d.value||'').replace(/^\+/,''),10);if(r.al&&surIn(r.al.value,sur)&&y>0)ys.push(y)});
+ const nt=x=>fold(x).replace(/^(the|a|an) /,'').replace(/[^a-z0-9]+/g,' ').trim();
+ const r=await jget(`https://openlibrary.org/search.json?title=${encodeURIComponent(bare)}&author=${encodeURIComponent(String(author).split(',')[0].trim())}&fields=title,first_publish_year&sort=editions&limit=5`);(r&&r.docs||[]).forEach(x=>{if(x.first_publish_year&&nt(x.title)===nt(t))ys.push(x.first_publish_year)});
  const y=ys.filter(y=>y<=new Date().getFullYear());return y.length?Math.min(...y):0}
 // books saved with an edition's year instead of the work's: check each once
 async function fixYears(){if(!navigator.onLine)return;let n=0;
- for(const b of [...books.values()]){if(n>=30)break;if(b.type==='journal'||b.need||b.yrTried||!b.title||!b.author)continue;n++;
-  const y=await firstYear(b.title,b.author);const c=books.get(b.id);if(!c)continue;c.yrTried=1;if(y&&(!+c.year||y<+c.year))c.year=String(y);putBook(c)}
+ for(const b of [...books.values()]){if(n>=30)break;if(b.type==='journal'||b.need||b.yrTried2||!b.title||!b.author)continue;n++;
+  const y=await firstYear(b.title,b.author,b.otitle);const c=books.get(b.id);if(!c)continue;c.yrTried2=1;if(y&&(!+c.year||y<+c.year))c.year=String(y);putBook(c)}
  render()}
 async function sharpenCovers(){if(!navigator.onLine)return;let n=0;
  for(const b of [...books.values()]){if(n>=40)break;if(b.type==='journal'||!b.isbn||b.sharpTried||typeof b.img!=='string'||!b.img.startsWith('data:'))continue;
@@ -569,7 +574,7 @@ const THEMES=[
  {tags:['queer','lgbtq','pride'],event:true},
  {tags:['travel','island','summer','abroad']},
  {tags:['translated','translation','in translation'],event:true},
- {tags:['teach this','classic','school']},
+ {tags:['classic','school','coming of age']},
  {tags:['gothic','horror','ghost','spooky','dark']},
  {tags:['novella'],stickers:['Short read'],event:true},
  {tags:['wintry','christmas','winter','snow','novella']}];
@@ -662,7 +667,7 @@ const LIB=[
  {id:'caribbean',kind:'month',from:[5,1],to:[5,30],event:true,tags:['caribbean','jamaica','trinidad','haiti','barbados','cuba','antigua','st lucia']},
  {id:'austen',kind:'month',from:[6,1],to:[6,31],event:true,tags:['austen','regency'],au:['austen']},
  {id:'moomin',kind:'day',from:[7,9],to:[7,9],tags:['moomin','finland','finnish'],au:['jansson']},
- {id:'literacy',kind:'day',from:[8,8],to:[8,8],event:true,tags:['literacy','reading','education','teach this']},
+ {id:'literacy',kind:'day',from:[8,8],to:[8,8],event:true,tags:['literacy','reading','education']},
  {id:'tolkienweek',kind:'week',from:[8,18],to:[8,24],approx:true,event:true,tags:['middle-earth','tolkien','hobbit'],au:['tolkien']},
  {id:'transday',kind:'day',from:[8,30],to:[8,30],event:true,trans:true},
  {id:'victober',kind:'month',from:[9,1],to:[9,31],event:true,tags:['victorian','19th century'],au:['dickens','brontë','bronte','eliot','hardy','gaskell','collins','trollope','thackeray']},
@@ -677,7 +682,6 @@ const LIB=[
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
  {id:'pre-xmas',kind:'leadup',from:[11,1],to:[11,24],tags:['christmas','winter','wintry'],stickers:['Short read']},
- {id:'pre-school',kind:'leadup',from:[7,15],to:[8,7],tags:['teach this','classic','school','coming of age']},
  {id:'pre-booker',kind:'leadup',from:[7,1],to:[8,15],approx:true,tags:['booker','prize','literary fiction']},
  {id:'pre-holiday',kind:'leadup',from:[5,20],to:[6,10],tags:['summer','beach','travel','holiday'],status:['tbr']},
  {id:'pre-shakes',kind:'leadup',from:[3,1],to:[3,19],tags:['shakespeare','plays','drama','retelling']},
@@ -691,7 +695,6 @@ const LIB=[
  {id:'doorstop',kind:'anytime',minPages:500},
  {id:'translated',kind:'anytime',tags:['translated','translation','travel','abroad']},
  {id:'rainy',kind:'anytime',tags:['cozy','cosy','quiet','melancholy','rain']},
- {id:'teach',kind:'anytime',tags:['teach this','classic','school']},
  {id:'classicspin',kind:'anytime',event:true,tags:['classic','classics'],status:['tbr','want']},
  {id:'longest',kind:'anytime',oldShelf:365},
  {id:'given',kind:'anytime',gift:true,tags:['gift']},
@@ -709,13 +712,17 @@ const LIB=[
  {id:'commentary',kind:'anytime',about:true},
  {id:'section',kind:'anytime',tags:['philosophy','theory','zen','buddhism'],sec:'Nonfiction',minPages:400},
  {id:'philfic',kind:'anytime',tags:['philosophical','existential','ideas']},
+ {id:'haiku',kind:'anytime',tags:['haiku','tanka','short poems']},
+ {id:'craft',kind:'anytime',tags:['craft','design','architecture','making']},
+ {id:'beauty',kind:'anytime',tags:['beauty','aesthetics','art']},
+ {id:'sport',kind:'anytime',tags:['sport','football','games']},
  {id:'newlang',kind:'anytime',trans:true},
  {id:'world',kind:'anytime',tags:['travel','abroad'],trans:true},
  {id:'bookinbook',kind:'anytime',tags:['books about books','bookshop','library','reading']},
  {id:'backissues',kind:'anytime',journal:true},
  {id:'treasures',kind:'anytime',stickers:['Signed','Inscribed','1st edition','1st printing']},
  {id:'oldbooks',kind:'anytime',yto:1925},
- {id:'school',kind:'anytime',tags:['teach this','classic','school','coming of age'],status:['read']}];
+ {id:'school',kind:'anytime',tags:['classic','school','coming of age'],status:['read']}];
 LIB.forEach(t=>{const w=THEME_WORDS[t.id]||[t.id,''];t.name=w[0];t.blurb=w[1]||''});THEMES.forEach((t,i)=>{const w=MONTH_THEME_WORDS[i]||['',''];t.name=w[0];t.blurb=w[1]||''});
 const LIBM=Object.fromEntries(LIB.map(t=>[t.id,t]));
 const dn=(m,d)=>m*32+d;
@@ -873,7 +880,7 @@ async function wpFind(q,want,ok){const key='wp2:'+q.toLowerCase();if(key in rcac
  const pages=s.pages||[];const hit=pages.find(p=>want.test(p.description||'')&&(!ok||ok(p)))||null;
  let out=null;if(hit){const m=await jget(`${WP}/api/rest_v1/page/summary/${encodeURIComponent(hit.key)}`);if(m&&m.type!=='disambiguation')out={title:m.title,text:m.extract||'',url:(m.content_urls&&m.content_urls.mobile&&m.content_urls.mobile.page)||`${WP}/wiki/${encodeURIComponent(hit.key)}`,qid:m.wikibase_item||''}}
  rcache[key]=out;rsave();return out}
-const BOOKY=/novel|novella|book|story|stories|collection|poem|poetry|memoir|essay|non-?fiction|play\b/i,PERSONY=/writer|author|novelist|poet|essayist|playwright|journalist|critic|translator/i;
+const BOOKY=/novel|novella|book|story|stories|collection|poem|poetry|memoir|essay|non-?fiction|play\b|tragedy|drama|work\b|treatise|text|sutra|diary|journal|epic|dialogue|lectures?|anthology|haibun|travelogue|manual|study/i,PERSONY=/writer|author|novelist|poet|essayist|playwright|dramatist|journalist|critic|translator|philosopher|theorist|sociologist|historian|monk|priest|teacher|scholar|thinker|theologian|mystic|artist|designer|aesthetician|critic|composer|scientist|academic|psycholog|anthropolog|economist|activist|polymath/i;
 const sent=(t,n)=>{const m=String(t).match(/[^.!?]+[.!?]+(\s|$)/g)||[t];return m.slice(0,n).join('').trim()};
 const WDP={P737:'was influenced by',P1066:'studied with',P26:'was married to',P135:'movement',P69:'school',P166:'award',P463:'member of',P106:'occupation'};
 async function wdClaims(qids){const need=qids.filter(q=>q&&!(('wd:'+q) in rcache));
@@ -893,9 +900,9 @@ async function moreAbout(b){
  if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();box.innerHTML='';return}
  const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s*\(.*?\)\s*/g,' ').replace(/[^a-z0-9 ]/g,'').trim();
  const sur=nrm((b.author||'').split(/[ ,]/).filter(Boolean).pop());
- const bookOk=p=>{const pt=nrm(p.title),bt=nrm(b.title).replace(/^(the|a|an) /,'');return(pt===nrm(b.title)||pt.replace(/^(the|a|an) /,'')===bt)&&(!sur||nrm(p.description).includes(sur))};
+ const art=x=>x.replace(/^(the|a|an) /,''),tts=[b.title,b.otitle].filter(Boolean).map(x=>art(nrm(String(x).split(':')[0])));const bookOk=p=>tts.includes(art(nrm(p.title)))&&(!sur||nrm(p.description).includes(sur));
  const authOk=p=>!sur||nrm(p.title).includes(sur);
- const [bk,au]=await Promise.all([wpFind(`${b.title} ${b.author||''}`.trim(),BOOKY,bookOk),b.author?wpFind(b.author,PERSONY,authOk):null]);
+ const [bk,au]=await Promise.all([wpFind(`${String(b.title).split(':')[0]} ${b.author||''}`.trim(),BOOKY,bookOk).then(r=>r||!b.otitle?r:wpFind(`${b.otitle} ${b.author||''}`.trim(),BOOKY,bookOk)),b.author?wpFind(b.author,PERSONY,authOk):null]);
  if(!same())return;
  let html='';
  if(bk&&bk.text)html+=`<div class="morepart"><h4 class="mono">About the book</h4><p>${esc(sent(bk.text,3))}</p><a href="${esc(bk.url)}" target="_blank" rel="noopener">Read more on Wikipedia</a></div>`;
@@ -920,22 +927,34 @@ async function moreAbout(b){
  // more by this author, from Open Library, most-read first
  if(b.author){const skey='olau2:'+nrm(b.author),fulln=nrm(b.author);let sug=rcache[skey];
   if(sug===undefined){const r=await jget(`https://openlibrary.org/search.json?author=${encodeURIComponent(b.author)}&fields=title,author_name,first_publish_year,edition_count,language&sort=editions&limit=40`);
-   sug=r&&r.docs?r.docs.filter(d=>d.title&&d.first_publish_year&&(d.edition_count||0)>=3&&(d.author_name||[]).length<=2&&(d.author_name||[]).some(n=>nrm(n)===fulln)&&(!d.language||d.language.includes('eng'))&&!/summary|study guide|analysis|sparknotes|cliffsnotes|workbook|conversations? with|interviews?|reader's guide|notes on|calendar|journal$|coloring|quotes/i.test(d.title)).map(d=>({t:d.title,y:d.first_publish_year||''})):null;if(r){rcache[skey]=sug;rsave()}}
+   sug=r&&r.docs?r.docs.filter(d=>d.title&&d.first_publish_year&&(d.edition_count||0)>=3&&(d.author_name||[]).length<=2&&(d.author_name||[]).some(n=>nrm(n).split(' ').sort().join(' ')===fulln.split(' ').sort().join(' '))&&(!d.language||d.language.includes('eng'))&&!/summary|study guide|analysis|sparknotes|cliffsnotes|workbook|conversations? with|interviews?|reader's guide|notes on|calendar|journal$|coloring|quotes/i.test(d.title)).map(d=>({t:d.title,y:d.first_publish_year||''})):null;if(r){rcache[skey]=sug;rsave()}}
   if(!same())return;
   if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
  html+=await furtherReading(b,nrm,sur);if(!same())return;
  box.innerHTML=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
-async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${b.title} ${b.author||''}`.trim(),A=b.author||b.title;
+// what kind of reading a book is, from its section, genres, tags and library numbers
+function readKinds(b){const tg=b.tags||{},words=fold([...(tg.genre||[]),...(tg.theme||[]),...(tg.mood||[]),b.title,b.form].join(' ')),lcc=String(b.lcc||'').toUpperCase().replace(/\s/g,''),dd=parseFloat(b.ddc)||0,sec=secOf(b);
+ const k={};k.phil=/philosoph|aesthetic|ethics|phenomenolog|metaphysic|epistemolog|critical theory|dialectic|existential/.test(words)||/^B([CDHJ])?\d/.test(lcc)||(dd>=100&&dd<200);
+ k.buddh=/\bzen\b|buddh|dharma|sutra|koan|\bchan\b|dogen/.test(words)||/^BQ/.test(lcc)||(dd>=294.3&&dd<294.4);
+ k.poetry=sec==='Poetry'||/haiku|poem|poetry|tanka|verse/.test(words)||(dd>=800&&dd<900&&Math.floor(dd)%10===1);
+ k.drama=sec==='Drama';k.lit=['Fiction','Poetry','Drama'].includes(sec)||/literary|classic|essays/.test(words)||/^P[A-Z]?\d/.test(lcc)&&!/^P[1-9]/.test(lcc);
+ k.trans=!!(b.trans||b.olang);k.nonfic=sec==='Nonfiction'||(!k.lit&&(k.phil||k.buddh));return k}
+async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${String(b.title).split(':')[0]} ${b.author||''}`.trim(),A=b.author||b.title,k=readKinds(b);
  const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;let out='';
  // a free full text, only on an exact title and author match
  if(sur){const r=await jget(`https://gutendex.com/books?search=${q(nrm(b.title)+' '+sur)}`,6000);const g=r&&(r.results||[]).find(x=>nrm(x.title).split(/ ?[;:] ?/)[0]===nrm(b.title).split(/ ?[;:] ?/)[0]&&(x.authors||[]).some(p=>nrm(p.name).includes(sur)));
   if(g)out+=L(`https://www.gutenberg.org/ebooks/${g.id}`,W.frGutenberg,W.frGutenbergSub)}
- out+=L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub);
+ if(k.phil){out+=L(`https://plato.stanford.edu/search/searcher.py?query=${q(A)}`,W.frSEP,W.frSEPSub);out+=L(`https://iep.utm.edu/?s=${q(A)}`,W.frIEP,W.frSEPSub);out+=L(`https://philpapers.org/s/${q(ta)}`,W.frPhilPapers,W.frPhilPapersSub)}
+ if(k.buddh){out+=L(`https://tricycle.org/?s=${q(A)}`,W.frTricycle,W.frSearchSub);out+=L(`https://www.lionsroar.com/?s=${q(A)}`,W.frLionsRoar,W.frSearchSub)}
+ if(k.poetry){out+=L(`https://www.poetryfoundation.org/search?query=${q(A)}`,W.frPoetryF,W.frPoetrySub);out+=L(`https://poets.org/search?combine=${q(A)}`,W.frPoetsOrg,W.frPoetrySub)}
+ if(k.trans){out+=L(`https://www.asymptotejournal.com/?s=${q(A)}`,W.frAsymptote,W.frTransSub);out+=L(`https://wordswithoutborders.org/?s=${q(A)}`,W.frWWB,W.frTransSub)}
+ if(k.lit||k.drama)out+=L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub);
  out+=L(`https://www.lrb.co.uk/search-results?search=${q(ta)}`,W.frLRB,W.frSearchSub);
  out+=L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub);
- out+=L(`https://www.newyorker.com/search/q/${q(ta)}`,W.frNewYorker,W.frSearchSub);
- out+=L(`https://lithub.com/?s=${q(ta)}`,W.frLitHub,W.frSearchSub);
+ if(k.nonfic||!k.lit)out+=L(`https://fivebooks.com/?s=${q(ta)}`,W.frFiveBooks,W.frFiveBooksSub);
+ if(k.lit&&!(k.phil||k.buddh||k.poetry||k.trans)){out+=L(`https://www.newyorker.com/search/q/${q(ta)}`,W.frNewYorker,W.frSearchSub);out+=L(`https://lithub.com/?s=${q(ta)}`,W.frLitHub,W.frSearchSub)}
+ out+=L(`https://archive.org/search?query=${q(ta)}`,W.frArchive,W.frArchiveSub);
  out+=L(b.isbn?`https://openlibrary.org/isbn/${q(isbnNorm(b.isbn))}`:`https://openlibrary.org/search?q=${q(ta)}`,W.frOL,W.frOLSub);
  return`<div class="morepart"><h4 class="mono">${W.frTitle}</h4>${out}</div>`}
 let scanStop=null;
