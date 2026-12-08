@@ -580,6 +580,8 @@ const THEMES=[
  {tags:['wintry','christmas','winter','snow','novella']}];
 function themeFor(m){const o=(st.themes||{})[m]||{};const t=THEMES[m];return{...t,...o,tags:o.tags||t.tags}}
 function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.status))return false;
+ // must: also has to be short, as well as fitting the rest (Advent reading = wintry AND short)
+ if((t.must||[]).length){const s=stkOf(b),tg=Object.values(b.tags||{}).flat().map(x=>String(x).toLowerCase()),fm=String(formOf(b)).toLowerCase();if(!t.must.every(m=>[].concat(m).some(x=>s.has(x)||tg.includes(x)||fm===x)))return false}
  const lc=x=>String(x||'').toLowerCase(),tg=(t.tags||[]).map(lc),sk=t.stickers||[],au=(t.au||[]).map(lc);
  const extra=t.minPages||t.maxPages||t.trans||t.sec||t.form||t.about||t.journal||t.yto||t.oldShelf||t.gift;
  if(!tg.length&&!sk.length&&!au.length&&!extra)return!!(t.status&&t.status.length);
@@ -626,7 +628,7 @@ const LIB=[
  {id:'scifi',kind:'month',from:[10,1],to:[10,30],event:true,tags:['science fiction','sci-fi','speculative','dystopia']},
  {id:'aus',kind:'month',from:[10,1],to:[10,30],event:true,tags:['australia','australian','new zealand']},
  {id:'nahm',kind:'month',from:[10,1],to:[10,30],event:true,tags:['indigenous','native american','first nations']},
- {id:'winternov',kind:'month',from:[11,1],to:[11,31],tags:['wintry','christmas','winter','snow','novella']},
+ {id:'winternov',kind:'month',from:[11,1],to:[11,31],tags:['christmas','winter','snow'],must:[['Short read','novella']]},
  // weeks and days
  {id:'newyear',kind:'week',from:[0,1],to:[0,7],stickers:['Reread me','♥']},
  {id:'valentine',kind:'week',from:[1,8],to:[1,14],tags:['love','romance','letters','epistolary']},
@@ -681,7 +683,7 @@ const LIB=[
   // lead-ups
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
- {id:'pre-xmas',kind:'leadup',from:[11,1],to:[11,24],tags:['christmas','winter','wintry'],stickers:['Short read']},
+ {id:'pre-xmas',kind:'leadup',from:[11,1],to:[11,24],tags:['christmas','winter','advent'],must:[['Short read','novella']]},
  {id:'pre-booker',kind:'leadup',from:[7,1],to:[8,15],approx:true,tags:['booker','prize','literary fiction']},
  {id:'pre-holiday',kind:'leadup',from:[5,20],to:[6,10],tags:['summer','beach','travel','holiday'],status:['tbr']},
  {id:'pre-shakes',kind:'leadup',from:[3,1],to:[3,19],tags:['shakespeare','plays','drama','retelling']},
@@ -747,7 +749,8 @@ function shelfFits(t,only){return[...books.values()].filter(b=>!b.gone&&(!only||
 function thRow(t,extra){const n=shelfFits(t,1).length;return`<button class="thm" data-theme="${esc(t.id)}"><span class="mono">${esc(t.kind==='anytime'?'Any time':whenOf(t))}${t.event?' · event':''}${extra?' · '+esc(extra):''}</span><b>${esc(t.name)}</b>${n?`<span class="mono n">${n} on your shelf</span>`:''}</button>`}
 function pickLine(t){const or=a=>a.length>1?a.slice(0,-1).join(', ')+' '+W.pickOr+' '+a[a.length-1]:a[0]||'';const parts=[];
  if((t.tags||[]).length)parts.push(W.pickTagged+' '+or(t.tags.slice(0,6)));if((t.stickers||[]).length)parts.push(W.pickSticker+' '+or(t.stickers));if(t.minPages)parts.push(W.pickPages.replace('#',t.minPages));if(t.maxPages)parts.push(W.pickMaxPages.replace('#',t.maxPages));if((t.au||[]).length)parts.push(W.pickBy+' '+or(t.au.filter(x=>x!=='bronte').slice(0,6)));if(t.trans)parts.push(W.pickTrans);if(t.sec)parts.push(W.pickSec+' '+t.sec);if(t.form)parts.push(W.pickForm+' '+t.form+'s');if(t.about)parts.push(W.pickAbout);if(t.journal)parts.push(W.pickJournal);if(t.yto)parts.push(W.pickYto.replace('#',t.yto));if(t.oldShelf)parts.push(W.pickOld);if(t.gift)parts.push(W.pickGift);
- return parts.length?`<p class="hint pickln">${W.pickIntro} ${parts.join(' '+W.pickOr+' ')}.</p>`:''}
+ const must=(t.must||[]).length?' '+W.pickMust:'';
+ return parts.length?`<p class="hint pickln">${W.pickIntro} ${parts.join(' '+W.pickOr+' ')}${must}.</p>`:''}
 function themeSheet(id){const t=LIBM[id];if(!t)return;const y=new Date().getFullYear(),key=y+'-'+id,waved=new Set((st.waved||{})[key]||[]);
  const pool=shelfFits(t,1).filter(b=>!waved.has(b.id)).sort((a,b)=>hsh(a.id+key)-hsh(b.id+key)).slice(0,6),done=shelfFits(t).filter(b=>b.status==='read');
  const hint=[...(t.tags||[]).slice(0,4),...(t.stickers||[]).map(s=>s+' sticker')];

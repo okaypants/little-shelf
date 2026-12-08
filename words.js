@@ -239,6 +239,7 @@ const W = {
   pickIntro: "Picks books",
   pickTagged: "tagged",
   pickSticker: "with the sticker",
+  pickMust: "that are also short (a novella, or 150 pages or fewer)",
   pickPages: "over # pages",
   pickMaxPages: "of # pages or fewer",
   pickBy: "by",
