@@ -189,8 +189,8 @@ const W = {
   tagsAddedHint: "They're picked below, marked with a small pink dot. Tap one to take it off.",
   tagsFrom: "Based on subject headings from",
   tagsNoneHead: "Nothing added.",
-  tagsNoneHint: "The catalogues didn't agree on anything clearly enough. Research shows everything they found, so you can pick yourself.",
-  tagsNoneOffline: "No catalogue had subjects for this book. Check the title and author, or add tags yourself.",
+  tagsNoneHint: "The catalogs didn't agree on anything clearly enough. Research shows everything they found, so you can pick yourself.",
+  tagsNoneOffline: "No catalog had subjects for this book. Check the title and author, or add tags yourself.",
   tagCloseTo: "You already have “%”.",
   tagUseOld: "Use “%”",
   tagKeepNew: "Add “%” as new",
@@ -214,7 +214,7 @@ const W = {
   tagAddNew: "Add",
   tagAddNewTail: "to your tags?",
   tagPlaces: "Places found:",
-  tagPlacesQ: "The catalogues also name these places. Tap one to add it as a Setting:",
+  tagPlacesQ: "The catalogs also name these places. Tap one to add it as a Setting:",
 
   tmTitle: "Your tags",
   tmHint: "Tap a tag to rename or remove it. Renaming to a tag you already have merges them.",
@@ -250,6 +250,13 @@ const W = {
   coverHint: "Choose a cover or take a photo.",
   coverPlain: "Use a plain cover",
   coverSnap: "Take a photo",
+  coverFind: "Find a cover",
+  cvColor: "Color",
+  cvColorHint: "Shown when there's no cover picture.",
+  cvRemove: "Remove photo",
+  tagNewChip: "+ New",
+  fsBook: "About the book",
+  delBook: "Delete this book",
 
   // ---- Lists ----
   listsNone: "No lists yet.",

@@ -642,6 +642,32 @@ footer.wrap{justify-content:flex-start!important;gap:6px 22px!important;padding-
 .wsug{padding:8px 0!important}.wsug b{font-size:16px}.wsug .au{font-size:13px}.wsug .wsb button:not(.plain){padding:6px 14px;min-height:0}
 .tdym:not([hidden]),.tsugres:not([hidden]){display:grid;gap:6px;margin:8px 0 2px;padding:10px 12px;background:var(--card);border-left:3px solid var(--acc)}.tdym p,.tsugres p{margin:0;font-size:15px}.tsugres .mute{color:var(--mute)}.tdbtns{display:flex;flex-wrap:wrap;gap:8px}.tdbtns button,.tnew button{padding:6px 12px!important;min-height:0;font-size:14px}.tgbtns{display:flex;gap:14px;align-items:center}.tgbtns button:not(.plain){padding:6px 12px!important;min-height:0;font-size:14px}
 .tchip.on.auto{background:var(--ink)!important;color:var(--bg)!important;border:1px solid var(--ink)!important;box-shadow:none!important;position:relative}.tchip.on.auto::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--acc2);border:1.5px solid var(--card)}
+/* edit form, calmer */
+#bf .fhead{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start;margin-top:4px}
+#bf .fcov{all:unset;cursor:pointer;display:block;width:72px}#bf .fcov:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+#bf .fcov .mini{width:72px!important;height:108px!important;box-shadow:3px 3px 0 var(--sh)!important;display:block}
+#bf .fhm{display:grid;gap:10px;min-width:0}
+#bf .fcbtns{display:flex;flex-wrap:wrap;gap:4px 14px}
+#bf .fcbtns .plain,#bf .fcbtns .lnk{all:unset;cursor:pointer;font-size:13px;color:var(--acc-text,#5b49c4);text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+#bf .fcbtns .plain[hidden]{display:none}
+#bf .fcsw:not([hidden]){display:grid;gap:6px;margin-top:8px}
+#bf .finrow[hidden]{display:none}#bf .finrow{grid-column:1/-1}
+#bf fieldset{border:0!important;border-top:1px solid var(--line)!important;background:none!important;padding:16px 0 4px!important;margin:24px 0 0!important;gap:14px}
+#bf legend{float:left;width:100%;padding:0!important;margin:0 0 2px;background:none!important;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#bf legend+*{clear:both}
+#bf fieldset input:not([type=checkbox]):not([type=radio]),#bf fieldset select{border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important;padding-inline:0!important}
+#bf textarea{border:1px solid var(--line)!important;background:var(--card);padding:8px 10px!important;min-height:72px}
+#bf .sugs button{background:none!important;border:1px solid #b9c0c6!important;font-weight:400;font-size:13px;min-height:30px;padding:0 9px}
+#bf .ck{position:relative;background:none;border:1px solid #b9c0c6!important;font-weight:400;font-size:14px;min-height:34px;padding:5px 11px;gap:0}
+#bf .ck input{position:absolute;opacity:0;width:1px;height:1px}
+#bf .ck:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)!important}
+#bf .ck:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+#bf .tg{border-bottom:0;padding-bottom:6px}
+#bf button.tnewbtn{border-style:dashed;color:var(--mute)}#bf button.tnewbtn[hidden]{display:none}
+#bf .tnew[hidden]{display:none}
+#bf .foot .fdel{all:unset;cursor:pointer;font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;align-self:center}
+#bf .foot .fdel[data-sure]{color:#c2453a}
+#bf details.moredet[open]{gap:4px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
