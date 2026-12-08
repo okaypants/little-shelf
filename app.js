@@ -1005,7 +1005,7 @@ async function furtherReading(b,nrm,sur,direct={}){const q=encodeURIComponent,ta
  if(k.hist)sp.push(L(`https://historicalnovelsociety.org/?s=${q(ta)}`,W.frHNS,W.frSearchSub));
  if(k.art)sp.push(L(`https://smarthistory.org/?s=${q(A)}`,W.frSmarthistory,W.frSmarthistorySub));
  if(k.trans)sp.push(L(`https://www.asymptotejournal.com/?s=${q(A)}`,W.frAsymptote,W.frTransSub));
- if(k.classic&&!gut)sp.push(L(`https://standardebooks.org/ebooks?query=${q(ta)}`,W.frStdEbooks,W.frStdEbooksSub));
+ // free texts only when one is confirmed (the Gutenberg match above); no guessing by age
  if(k.scholar)sp.push(L(`https://www.jstor.org/action/doBasicSearch?Query=${q(ta)}`,W.frJSTOR,W.frJSTORSub));
  const ranked=[...sp.slice(0,gut),...sp.slice(gut).filter(x=>x.includes('data-d')),...sp.slice(gut).filter(x=>!x.includes('data-d'))];const out=ranked.slice(0,2);
  // one place for reviews and interviews
