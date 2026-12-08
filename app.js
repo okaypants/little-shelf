@@ -917,6 +917,8 @@ async function wdDirect(qids){const out={};qids=qids.filter(Boolean);if(!qids.le
   if(!out[h]||who==='w')out[h]={u:f.replace('$1',encodeURI(v)),who}}
  return out}
 // what was found is kept with the book, so opening it again is instant; Refresh looks again
+// bump when the page's contents change, so saved pages are looked up again
+const MOREV='2|';
 const moreFoot=b=>b.moreAt?`<p class="hint morefoot">${W.moreLooked.replace('%',new Date(b.moreAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))} · <button type="button" class="plain" data-morere="${esc(b.id)}">${W.moreAgain}</button></p>`:'';
 async function moreAbout(b,force){moreFresh=!!force;try{return await moreAbout1(b,force)}finally{moreFresh=false}}
 async function moreAbout1(b,force){
@@ -927,7 +929,7 @@ async function moreAbout1(b,force){
  const near=[...books.values()].filter(x=>x.id!==b.id&&!sameA.includes(x)).map(x=>({x,s:ng(x).filter(t=>tg.has(t))})).filter(o=>o.s.length>=2).sort((a,c)=>c.s.length-a.s.length).slice(0,4);
  let local='';if(sameA.length||near.length)local=`<div class="morepart">${sameA.map(x=>`<button class="link" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span class="au">also by ${esc(b.author)}</span></button>`).join('')}${near.map(o=>`<button class="link" data-open="${esc(o.x.id)}"><b>${esc(o.x.title)}</b><span class="au">both ${esc(o.s.slice(0,3).join(', '))}</span></button>`).join('')}</div>`;
  const al=$('#alike');if(al)al.innerHTML=local?`<h3>${W.alikeTitle}</h3>${local}`:'';
- if(!force&&b.moreHtml&&b.moreKey===b.title+'|'+b.author&&b.type!=='journal'){box.innerHTML=b.moreHtml+moreFoot(b);return}
+ if(!force&&b.moreHtml&&b.moreKey===MOREV+b.title+'|'+b.author&&b.type!=='journal'){box.innerHTML=b.moreHtml+moreFoot(b);return}
  box.innerHTML=`<h3>More about this book</h3><p class="hint" id="moreNote" style="margin:0">${navigator.onLine===false?'Connect to the internet for facts and connections.':'Looking things up…'}</p>`;
  if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();box.innerHTML='';return}
  const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s*\(.*?\)\s*/g,' ').replace(/[^a-z0-9 ]/g,'').trim();
@@ -966,7 +968,7 @@ async function moreAbout1(b,force){
  const direct=await wdDirect([au&&au.qid,bk&&bk.qid]).catch(()=>({}));if(!same())return;
  html+=await furtherReading(b,nrm,sur,direct);if(!same())return;
  const full=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`;
- const c=books.get(b.id);if(c){c.moreHtml=full;c.moreAt=Date.now();c.moreKey=b.title+'|'+b.author;store(c,'book')}
+ const c=books.get(b.id);if(c){c.moreHtml=full;c.moreAt=Date.now();c.moreKey=MOREV+b.title+'|'+b.author;store(c,'book')}
  box.innerHTML=full+(c?moreFoot(c):'')}
 // what kind of reading a book is, from its section, genres, tags and library numbers
 function readKinds(b){const tg=b.tags||{},words=fold([...(tg.genre||[]),...(tg.theme||[]),...(tg.mood||[]),b.title,b.form].join(' ')),lcc=String(b.lcc||'').toUpperCase().replace(/\s/g,''),dd=parseFloat(b.ddc)||0,sec=secOf(b);
