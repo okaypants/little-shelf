@@ -694,6 +694,23 @@ footer.wrap{justify-content:flex-start!important;gap:6px 22px!important;padding-
 .phpick .pri{all:unset;cursor:pointer;background:#7c6ad6;color:#fff;padding:10px 22px;font-weight:600}
 .selbar .selph{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:500;padding:6px 4px}
 .phpick .phtop button{all:unset;cursor:pointer;color:#f7f8f9;font-size:20px;padding:6px 10px}
+.phhint{margin:2px 0 4px}.phhint .plain{all:unset;cursor:pointer;color:var(--acc-text);text-decoration:underline;text-underline-offset:3px}
+.album{display:grid;gap:26px}
+.albhead{display:grid;gap:4px}.albhead .mono{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc-text)}.albhead h2{margin:0;font-size:clamp(28px,4vw,40px)}.albhead .albcount{color:var(--mute);text-transform:none;letter-spacing:.04em}
+.albmo{display:grid;gap:10px}.albmo h3{margin:0;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;gap:10px;align-items:center}.albmo h3::after{content:"";flex:1;height:1px;background:var(--line);opacity:.35}
+.albgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc((min(100vw,1100px) - 40px)/4);grid-auto-flow:dense;gap:4px}
+@media(min-width:700px){.albgrid{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:calc((min(100vw,1100px) - 80px)/6)}}
+.albit{all:unset;cursor:pointer;position:relative;overflow:hidden;background:var(--soft);display:block}
+.albit img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+.albit:hover img{transform:scale(1.03)}.albit:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.albit.big{grid-column:span 2;grid-row:span 2}.albit.tall{grid-row:span 2}.albit.wide{grid-column:span 2}
+.albcap{position:absolute;left:0;right:0;bottom:0;padding:14px 7px 5px;font-size:11px;line-height:1.2;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s}
+.albit.big .albcap,.albit.wide .albcap,.albit:hover .albcap,.albit:focus-visible .albcap{opacity:1}.albcap i{font-style:normal;opacity:.75}
+button.calentry.albentry .mono{color:var(--mute)}
+.albgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:calc((min(100vw,1100px) - 40px)/4)!important}
+@media(min-width:700px){.albgrid{grid-auto-rows:calc((min(100vw,900px) - 120px)/4)!important}.album{max-width:900px}}
+.albit.full{grid-column:span 4}.albit.full .albcap{opacity:1}
+.albit.full{grid-row:span 2}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
