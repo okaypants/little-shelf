@@ -509,7 +509,8 @@ async function shrinkOld(){for(const b of books.values()){if(typeof b.img==='str
 const ranked=()=>[...books.values()].filter(b=>b.rk!=null&&b.type!=='journal').sort((a,b)=>b.rk-a.rk);
 const rankNo=b=>{if(b.rk==null)return 0;const r=ranked();return r.findIndex(x=>x.id===b.id)+1};
 let rk=null;
-const moodChip=k=>st.moods[k]?`<button class="mood" data-mood="${esc(k)}" aria-label="Change your label">${esc(st.moods[k])}</button>`:`<button class="moodadd" data-mood="${esc(k)}">+ Your label</button>`;
+// the old hand-written labels on Calendar and Ranking were removed; saved ones are kept but not shown
+const moodChip=k=>'';
 function moodSheet(k){const d=$('#dlg');d.innerHTML=`<div class="dh"><h2 style="font-size:22px">Your label</h2><button type="button" data-act="close" aria-label="Close">✕</button></div>
  <div class="db qsheet"><p class="hint" style="margin:0">A few words of your own${k==='rank'?' for your ranking':' for this month'}. Only you see it.</p>
  <input id="moodIn" maxlength="40" value="${esc(st.moods[k]||'')}" placeholder="${k==='rank'?'e.g. the ones that got under my skin':'e.g. snowed in, Russian novels'}">
