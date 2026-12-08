@@ -173,6 +173,8 @@ const W = {
   personTrans: "Translated",
   personNone: "Nothing on your shelf yet.",
   quotesHead: "Quotes",
+  nqHead: "Notes and quotes",
+  noteAdd: "+ Add a note",
   quoteAdd: "+ Add a quote",
   quotePh: "The passage",
   quotePage: "Page",
