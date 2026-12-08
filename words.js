@@ -52,6 +52,7 @@ const W = {
   needFoundOne: "Found the details for a scanned book",
   needFoundMany: "scanned books filled in",
   moreDetails: "More details",
+  moreDetailsSub: "Year, translation, pages, section and genre, tags, this copy and its condition, lending, lists, notes",
   frTitle: "Further reading",
   alikeTitle: "Similar on your shelf",
   conGroup: { P135: "# was part of %, like", P69: "# studied at %, like", P166: "# won the %, like", P463: "# was a member of %, like" },
