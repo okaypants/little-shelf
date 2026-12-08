@@ -1079,7 +1079,7 @@ async function retryNeed(){if(!navigator.onLine)return;const ns=[...books.values
 async function decodePhoto(file){
  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','upc_a']}).detect(await createImageBitmap(file));if(r[0])return r[0].rawValue}catch(e){}}
  const url=URL.createObjectURL(file);try{const r=await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);return r&&r.getText()}catch(e){return null}finally{URL.revokeObjectURL(url)}}
-const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
+const J=async(u,ms=12000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const yr=s=>(String(s||'').match(/\d{4}/)||[''])[0];
 function isbn10(n){if(!/^978\d{10}$/.test(n))return'';const c=n.slice(3,12);let s=0;for(let i=0;i<9;i++)s+=(10-i)*+c[i];const k=(11-s%11)%11;return c+(k===10?'X':String(k))}
 async function lookup(isbn){
@@ -1101,20 +1101,34 @@ async function lookup(isbn){
 function probe(url){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i.naturalWidth>20);i.onerror=()=>ok(false);i.src=url;setTimeout(()=>ok(false),8000)})}
 const BIGPUB=/penguin|oxford|norton|vintage|modern library|everyman|nyrb|new york review|bantam|signet|puffin|folio society|faber|picador|farrar|\bfsg\b|knopf|random house|harper|macmillan|bloomsbury|scribner|anchor|simon|little, brown|houghton|viking|chatto|jonathan cape|grove|new directions|graywolf|riverhead|cambridge university|broadview|bedford|hogarth|virago|persephone|pushkin|fitzcarraldo|canongate|granta|serpent|melville|coffee house|europa|archipelago|ecco|doubleday|knopf|pantheon|w\. ?w\.|classics/i;
 const PODPUB=/createspace|independently published|independent publishing|lulu|kessinger|forgotten books|nabu|bibliolife|blurb|general books|lightning source|amazon|wentworth|hansebooks|outlook verlag|kindle|digireads|ediciones|editorial|editora|edizioni|verlag|éditions|editions gallimard|createspace|book on demand|bod\b|public domain|true sign|fv editions|sheba blake|lector house|alpha editions|anboco|maven|culturea|dreamscape|pinnacle press|suzeteo/i;
+// Apple Books (JSONP, no key): good covers for many small-press and nonfiction books the catalogues lack
+function jsonp(url,ms=10000){return new Promise((ok,no)=>{const cb='ls'+Math.random().toString(36).slice(2),sc=document.createElement('script');const done=()=>{delete window[cb];sc.remove()};
+ window[cb]=d=>{done();ok(d)};sc.onerror=()=>{done();no(new Error('jsonp'))};sc.src=url+'&callback='+cb;document.head.appendChild(sc);setTimeout(()=>{if(window[cb]){done();no(new Error('timeout'))}},ms)})}
+async function appleBooks(term){const d=await jsonp(`https://itunes.apple.com/search?media=ebook&entity=ebook&limit=25&term=${encodeURIComponent(term)}`);
+ return(d.results||[]).filter(r=>r.artworkUrl100).map(r=>({url:r.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x900bb.'),thumb:r.artworkUrl100.replace(/\/\d+x\d+bb\./,'/200x300bb.'),title:r.trackName||'',year:String(r.releaseDate||'').slice(0,4)}))}
 async function coverOptions(q){
  const cand=[],seen=new Set(),add=(url,label,thumb,other,meta)=>{if(url&&!seen.has(url)){seen.add(url);cand.push({url,label,thumb:thumb||url,other:!!other,...(meta||{})})}};
  const LN={fre:'French',ger:'German',spa:'Spanish',ita:'Italian',por:'Portuguese',rus:'Russian',jpn:'Japanese',chi:'Chinese',kor:'Korean',dut:'Dutch',swe:'Swedish',nor:'Norwegian',dan:'Danish',pol:'Polish',tur:'Turkish',gre:'Greek',heb:'Hebrew',ara:'Arabic',fin:'Finnish',cze:'Czech',hun:'Hungarian',cat:'Catalan',gle:'Irish'};
  const jobs=[],mine=[];const pub=((st.cf||{}).pub||'').trim();
  if(q.isbn)jobs.push(probe(`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg?default=false`).then(ok=>{if(ok)mine.push({url:`https://covers.openlibrary.org/b/isbn/${q.isbn}-L.jpg`,label:'Your scanned edition',thumb:`https://covers.openlibrary.org/b/isbn/${q.isbn}-M.jpg`,mine:true,lang:'en'})}));
+ // a typed ISBN: find the book it belongs to, then search as usual
+ if(q.isbn&&!q.title){try{const d=await J(`https://openlibrary.org/search.json?isbn=${q.isbn}&fields=title,author_name&limit=1`,8000);const x=d.docs&&d.docs[0];if(x){q={...q,title:x.title,author:(x.author_name||[])[0]||''}}}catch(e){}
+  if(!q.title)jobs.push(J(`https://www.googleapis.com/books/v1/volumes?q=isbn:${q.isbn}`,8000).then(g=>(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','');add(u,[v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition',u,false,{lang:'en',pub:v.publisher||''})}})).catch(()=>{}))}
  if(q.title){
+  const T=String(q.title).split(':')[0].trim(),Au=String(q.author||'').split(',')[0].trim();
+  const olq=q.free?`q=${encodeURIComponent(q.free)}`:`title=${encodeURIComponent(T)}${Au?'&author='+encodeURIComponent(Au):''}`;
+  // quick: the covers of the best-matching works straight from the search
+  const quick=J(`https://openlibrary.org/search.json?${olq}&fields=key,cover_i,title,first_publish_year&limit=8`,9000).catch(()=>J(`https://openlibrary.org/search.json?q=${encodeURIComponent(T+' '+Au)}&fields=key,cover_i,title,first_publish_year&limit=8`,9000)).catch(()=>({docs:[]}));
+  jobs.push(quick.then(s=>(s.docs||[]).forEach(x=>{if(x.cover_i>0)add(`https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`,[x.title,x.first_publish_year].filter(Boolean).join(' · '),`https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg`,false,{lang:'',pub:'',et:x.title||''})})));
   // every edition of the work on Open Library, not just the first few
-  jobs.push((async()=>{const s=await J(q.free?`https://openlibrary.org/search.json?q=${encodeURIComponent(q.free)}&fields=key&limit=1`:`https://openlibrary.org/search.json?title=${encodeURIComponent(q.title)}${q.author?'&author='+encodeURIComponent(q.author):''}&fields=key&limit=1`);const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;
-   const pages=await Promise.all([0,1000].map(o=>J(`https://openlibrary.org${k}/editions.json?limit=1000&offset=${o}`).catch(()=>({}))));
+  jobs.push((async()=>{const s=await quick;const k=s.docs&&s.docs[0]&&s.docs[0].key;if(!k)return;
+   const pages=await Promise.all([0,200].map(o=>J(`https://openlibrary.org${k}/editions.json?limit=200&offset=${o}`,12000).catch(()=>({}))));
    pages.flatMap(e=>e.entries||[]).forEach(x=>{const id=(x.covers||[]).find(c=>c>0);const ls=(x.languages||[]).map(l=>String(l.key||'').split('/').pop());const oth=ls.length&&!ls.includes('eng');if(id)add(`https://covers.openlibrary.org/b/id/${id}-L.jpg`,[oth?(LN[ls[0]]||ls[0].toUpperCase()):'',(x.publishers||[])[0],x.physical_format,yr(x.publish_date)].filter(Boolean).join(' · ')||'Edition',`https://covers.openlibrary.org/b/id/${id}-M.jpg`,oth,{lang:ls.length?(oth?'other':'en'):'',fmt:x.physical_format||'',pub:(x.publishers||[]).join(' '),et:x.title||''})})})().catch(()=>{}));
   // Google Books, English editions, plus the publisher if you typed one
-  const gq=q.free||('intitle:'+q.title+(q.author?' inauthor:'+q.author.split(',')[0]:''));
+  const gq=q.free||('intitle:'+T+(Au?' inauthor:'+Au:''));
   const gget=qq=>J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(qq)}&maxResults=40&printType=books${((st.cf||{}).lang??'en')==='en'?'&langRestrict=en':''}`).then(g=>(g.items||[]).forEach(x=>{const v=x.volumeInfo||{},t=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);const oth=v.language&&v.language!=='en';if(t){const u=t.replace(/^http:/,'https:').replace('&edge=curl','').replace('zoom=1','zoom=2');add(u,[oth?String(v.language).toUpperCase():'',v.publisher,yr(v.publishedDate)].filter(Boolean).join(' · ')||'Edition',u.replace('zoom=2','zoom=1'),oth,{lang:v.language?(oth?'other':'en'):'',fmt:'',pub:v.publisher||'',et:v.title||''})}})).catch(()=>{});
-  jobs.push(gget(gq));if(pub)jobs.push(gget(gq+' inpublisher:'+pub));const fm=(st.cf||{}).fmt;if(fm)jobs.push(gget(gq+' '+fm));
+  jobs.push(appleBooks(q.free||[T,Au].filter(Boolean).join(' ')).then(rs=>rs.forEach(r=>add(r.url,['Apple Books',r.year].filter(Boolean).join(' · '),r.thumb,false,{lang:'en',pub:'',et:r.title}))).catch(()=>{}));
+  jobs.push(gget(gq).then(()=>{if(!cand.some(o=>/googleapis|books\.google/.test(o.url)))return gget(q.free||(T+' '+Au))}));if(pub)jobs.push(gget(gq+' inpublisher:'+pub));const fm=(st.cf||{}).fmt;if(fm)jobs.push(gget(gq+' '+fm));
  }
  await Promise.all(jobs);
  const score=o=>(o.lang==='en'?2:o.other?-6:0)+(BIGPUB.test(o.pub)?5:0)+(PODPUB.test(o.pub)?-8:0)+(o.fmt?1:0)+(o.pub?1:0);
