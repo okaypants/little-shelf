@@ -104,6 +104,7 @@ const W = {
   frDirect: "Page on %",
   frOL: "Open Library",
   frOLSub: "Editions, and borrowing where available",
+  calKicker: "Reading calendar",
   calBrowse: "All reading themes",
   calInSeason: "In season",
   calInSeasonIn: "In season in",
