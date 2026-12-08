@@ -716,6 +716,17 @@ const LIB=[
  {id:'craft',kind:'anytime',tags:['craft','design','architecture','making']},
  {id:'beauty',kind:'anytime',tags:['beauty','aesthetics','art']},
  {id:'sport',kind:'anytime',tags:['sport','football','games']},
+ {id:'histfic',kind:'anytime',tags:['historical']},
+ {id:'history',kind:'anytime',tags:['history'],sec:'Nonfiction'},
+ {id:'mystery',kind:'anytime',tags:['crime','mystery','thriller','detective']},
+ {id:'otherworlds',kind:'anytime',tags:['science fiction','fantasy','speculative']},
+ {id:'romance',kind:'anytime',tags:['romance','love stories']},
+ {id:'funny',kind:'anytime',tags:['humour','funny','comic']},
+ {id:'younger',kind:'anytime',tags:['young adult','children']},
+ {id:'lives',kind:'anytime',tags:['memoir','biography']},
+ {id:'science',kind:'anytime',tags:['science']},
+ {id:'food',kind:'anytime',tags:['food','cookbook','cooking']},
+ {id:'musicfilm',kind:'anytime',tags:['music','film','cinema']},
  {id:'newlang',kind:'anytime',trans:true},
  {id:'world',kind:'anytime',tags:['travel','abroad'],trans:true},
  {id:'bookinbook',kind:'anytime',tags:['books about books','bookshop','library','reading']},
@@ -939,24 +950,41 @@ function readKinds(b){const tg=b.tags||{},words=fold([...(tg.genre||[]),...(tg.t
  k.buddh=/\bzen\b|buddh|dharma|sutra|koan|\bchan\b|dogen/.test(words)||/^BQ/.test(lcc)||(dd>=294.3&&dd<294.4);
  k.poetry=sec==='Poetry'||/haiku|poem|poetry|tanka|verse/.test(words)||(dd>=800&&dd<900&&Math.floor(dd)%10===1);
  k.drama=sec==='Drama';k.lit=['Fiction','Poetry','Drama'].includes(sec)||/literary|classic|essays/.test(words)||/^P[A-Z]?\d/.test(lcc)&&!/^P[1-9]/.test(lcc);
- k.trans=!!(b.trans||b.olang);k.nonfic=sec==='Nonfiction'||(!k.lit&&(k.phil||k.buddh));return k}
+ k.trans=!!(b.trans||b.olang);k.nonfic=sec==='Nonfiction'||(!k.lit&&(k.phil||k.buddh));
+ const fic=sec==='Fiction'||/fiction|novel|stories/.test(words)||/^P[A-Z]\d/.test(lcc);
+ k.classic=/classic/.test(words)||(+b.year>0&&+b.year<1929&&sec!=='Nonfiction');
+ k.hist=fic&&/historical/.test(words);
+ k.crime=/crime|mystery|mysteries|detective|thriller|noir|suspense|whodunit|espionage|spy/.test(words);
+ k.sff=/science fiction|sci-?fi|fantasy|horror|speculative|dystopi|ghost stor|weird fiction|space opera/.test(words);
+ k.romance=/romance|love stories/.test(words);
+ k.kids=/young adult|\bya\b|children|juvenile|picture book|middle grade/.test(words)||/^PZ/.test(lcc);
+ k.art=/\bart\b|painting|artists|architecture|photograph|design|sculpture/.test(words)||/^N/.test(lcc)||(dd>=700&&dd<760);
+ k.scholar=k.nonfic&&(/history|politic|society|sociolog|science|nature|econom|anthropolog|music|film|cinema|language|linguist|philosoph|religion|education|law/.test(words)||/^[A-Z]/.test(lcc)&&!/^P[A-Z]/.test(lcc));
+ k.special=k.phil||k.buddh||k.poetry||k.trans||k.hist||k.crime||k.sff||k.romance||k.kids||k.art;return k}
+// a few links that suit the book: a free text if there is one, up to two sources for its kind, one place for reviews, Open Library
 async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${String(b.title).split(':')[0]} ${b.author||''}`.trim(),A=b.author||b.title,k=readKinds(b);
- const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;let out='';
+ const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;const sp=[];
  // a free full text, only on an exact title and author match
  if(sur){const r=await jget(`https://gutendex.com/books?search=${q(nrm(b.title)+' '+sur)}`,6000);const g=r&&(r.results||[]).find(x=>nrm(x.title).split(/ ?[;:] ?/)[0]===nrm(b.title).split(/ ?[;:] ?/)[0]&&(x.authors||[]).some(p=>nrm(p.name).includes(sur)));
-  if(g)out+=L(`https://www.gutenberg.org/ebooks/${g.id}`,W.frGutenberg,W.frGutenbergSub)}
- if(k.phil){out+=L(`https://plato.stanford.edu/search/searcher.py?query=${q(A)}`,W.frSEP,W.frSEPSub);out+=L(`https://iep.utm.edu/?s=${q(A)}`,W.frIEP,W.frSEPSub);out+=L(`https://philpapers.org/s/${q(ta)}`,W.frPhilPapers,W.frPhilPapersSub)}
- if(k.buddh){out+=L(`https://tricycle.org/?s=${q(A)}`,W.frTricycle,W.frSearchSub);out+=L(`https://www.lionsroar.com/?s=${q(A)}`,W.frLionsRoar,W.frSearchSub)}
- if(k.poetry){out+=L(`https://www.poetryfoundation.org/search?query=${q(A)}`,W.frPoetryF,W.frPoetrySub);out+=L(`https://poets.org/search?combine=${q(A)}`,W.frPoetsOrg,W.frPoetrySub)}
- if(k.trans){out+=L(`https://www.asymptotejournal.com/?s=${q(A)}`,W.frAsymptote,W.frTransSub);out+=L(`https://wordswithoutborders.org/?s=${q(A)}`,W.frWWB,W.frTransSub)}
- if(k.lit||k.drama)out+=L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub);
- out+=L(`https://www.lrb.co.uk/search-results?search=${q(ta)}`,W.frLRB,W.frSearchSub);
- out+=L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub);
- if(k.nonfic||!k.lit)out+=L(`https://fivebooks.com/?s=${q(ta)}`,W.frFiveBooks,W.frFiveBooksSub);
- if(k.lit&&!(k.phil||k.buddh||k.poetry||k.trans)){out+=L(`https://www.newyorker.com/search/q/${q(ta)}`,W.frNewYorker,W.frSearchSub);out+=L(`https://lithub.com/?s=${q(ta)}`,W.frLitHub,W.frSearchSub)}
- out+=L(`https://archive.org/search?query=${q(ta)}`,W.frArchive,W.frArchiveSub);
- out+=L(b.isbn?`https://openlibrary.org/isbn/${q(isbnNorm(b.isbn))}`:`https://openlibrary.org/search?q=${q(ta)}`,W.frOL,W.frOLSub);
- return`<div class="morepart"><h4 class="mono">${W.frTitle}</h4>${out}</div>`}
+  if(g)sp.push(L(`https://www.gutenberg.org/ebooks/${g.id}`,W.frGutenberg,W.frGutenbergSub))}
+ const gut=sp.length;
+ if(k.phil)sp.push(L(`https://plato.stanford.edu/search/searcher.py?query=${q(A)}`,W.frSEP,W.frSEPSub));
+ if(k.buddh)sp.push(L(`https://tricycle.org/?s=${q(A)}`,W.frTricycle,W.frSearchSub));
+ if(k.poetry)sp.push(L(`https://www.poetryfoundation.org/search?query=${q(A)}`,W.frPoetryF,W.frPoetrySub));
+ if(k.crime)sp.push(L(`https://crimereads.com/?s=${q(ta)}`,W.frCrimeReads,W.frSearchSub));
+ if(k.sff)sp.push(L(`https://www.isfdb.org/cgi-bin/se.cgi?arg=${q(A)}&type=Name`,W.frISFDB,W.frISFDBSub));
+ if(k.romance)sp.push(L(`https://smartbitchestrashybooks.com/?s=${q(ta)}`,W.frSBTB,W.frSearchSub));
+ if(k.kids)sp.push(L(`https://www.kirkusreviews.com/search/books/?q=${q(ta)}`,W.frKirkus,W.frKirkusSub));
+ if(k.hist)sp.push(L(`https://historicalnovelsociety.org/?s=${q(ta)}`,W.frHNS,W.frSearchSub));
+ if(k.art)sp.push(L(`https://smarthistory.org/?s=${q(A)}`,W.frSmarthistory,W.frSmarthistorySub));
+ if(k.trans)sp.push(L(`https://www.asymptotejournal.com/?s=${q(A)}`,W.frAsymptote,W.frTransSub));
+ if(k.classic&&!gut)sp.push(L(`https://standardebooks.org/ebooks?query=${q(ta)}`,W.frStdEbooks,W.frStdEbooksSub));
+ if(k.scholar)sp.push(L(`https://www.jstor.org/action/doBasicSearch?Query=${q(ta)}`,W.frJSTOR,W.frJSTORSub));
+ const out=sp.slice(0,gut+2).slice(0,2);
+ // one place for reviews and interviews
+ if(!k.kids)out.push((k.lit||k.drama)&&+b.year>=1950?L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub):k.nonfic?L(`https://fivebooks.com/?s=${q(ta)}`,W.frFiveBooks,W.frFiveBooksSub):L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub));
+ out.push(L(b.isbn?`https://openlibrary.org/isbn/${q(isbnNorm(b.isbn))}`:`https://openlibrary.org/search?q=${q(ta)}`,W.frOL,W.frOLSub));
+ return`<div class="morepart"><h4 class="mono">${W.frTitle}</h4>${out.join('')}</div>`}
 let scanStop=null;
 function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
 $('#sdlg').addEventListener('close',stopScan);
