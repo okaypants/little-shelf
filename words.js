@@ -119,6 +119,8 @@ const W = {
   returnedToast: "Returned: ",
   saved: "Saved",
   moreNone: "",
+  moreLooked: "Looked up %",
+  moreAgain: "Refresh",
   notesPh: "Notes",
   lendNotePh: "",
   stickersHint: "Stickers come from the details: Short read (150 pages or fewer), Signed, Inscribed, 1st printing, Zine, Partway (set aside), Duplicate and Donor (the worse copy), and Reread me (top of your ranking).",

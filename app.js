@@ -886,7 +886,8 @@ const WP='https://en.wikipedia.org',WD='https://www.wikidata.org/w/api.php';
 const rcache=(()=>{try{return JSON.parse(localStorage.getItem(LK+'.rich')||'{}')}catch(e){return{}}})();
 function rsave(){try{const k=Object.keys(rcache);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete rcache[x]);localStorage.setItem(LK+'.rich',JSON.stringify(rcache))}catch(e){}}
 async function jget(u,ms=8000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(t)}}
-async function wpFind(q,want,ok){const key='wp2:'+q.toLowerCase();if(key in rcache)return rcache[key];
+let moreFresh=false;
+async function wpFind(q,want,ok){const key='wp2:'+q.toLowerCase();if(!moreFresh&&key in rcache)return rcache[key];
  const s=await jget(`${WP}/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=5`);if(!s)return undefined;
  const pages=s.pages||[];const hit=pages.find(p=>want.test(p.description||'')&&(!ok||ok(p)))||null;
  let out=null;if(hit){const m=await jget(`${WP}/api/rest_v1/page/summary/${encodeURIComponent(hit.key)}`);if(m&&m.type!=='disambiguation')out={title:m.title,text:m.extract||'',url:(m.content_urls&&m.content_urls.mobile&&m.content_urls.mobile.page)||`${WP}/wiki/${encodeURIComponent(hit.key)}`,qid:m.wikibase_item||''}}
@@ -894,12 +895,15 @@ async function wpFind(q,want,ok){const key='wp2:'+q.toLowerCase();if(key in rcac
 const BOOKY=/novel|novella|book|story|stories|collection|poem|poetry|memoir|essay|non-?fiction|play\b|tragedy|drama|work\b|treatise|text|sutra|diary|journal|epic|dialogue|lectures?|anthology|haibun|travelogue|manual|study/i,PERSONY=/writer|author|novelist|poet|essayist|playwright|dramatist|journalist|critic|translator|philosopher|theorist|sociologist|historian|monk|priest|teacher|scholar|thinker|theologian|mystic|artist|designer|aesthetician|critic|composer|scientist|academic|psycholog|anthropolog|economist|activist|polymath/i;
 const sent=(t,n)=>{const m=String(t).match(/[^.!?]+[.!?]+(\s|$)/g)||[t];return m.slice(0,n).join('').trim()};
 const WDP={P737:'was influenced by',P1066:'studied with',P26:'was married to',P135:'movement',P69:'school',P166:'award',P463:'member of',P106:'occupation'};
-async function wdClaims(qids){const need=qids.filter(q=>q&&!(('wd:'+q) in rcache));
+async function wdClaims(qids){const need=qids.filter(q=>q&&(moreFresh||!(('wd:'+q) in rcache)));
  for(let i=0;i<need.length;i+=40){const r=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+40).join('|')}&props=claims|labels&languages=en&format=json&origin=*`);if(!r||!r.entities)return;
   for(const [q,e] of Object.entries(r.entities)){const c={};for(const p of Object.keys(WDP))c[p]=((e.claims||{})[p]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value&&x.mainsnak.datavalue.value.id).filter(Boolean);rcache['wd:'+q]={label:(e.labels&&e.labels.en&&e.labels.en.value)||'',c}}}
  rsave()}
 async function wdLabels(ids){const need=ids.filter(q=>!(('lb:'+q) in rcache));for(let i=0;i<need.length;i+=45){const r=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+45).join('|')}&props=labels&languages=en&format=json&origin=*`);if(!r||!r.entities)return;for(const [q,e] of Object.entries(r.entities))rcache['lb:'+q]=(e.labels&&e.labels.en&&e.labels.en.value)||''}rsave()}
-async function moreAbout(b){
+// what was found is kept with the book, so opening it again is instant; Refresh looks again
+const moreFoot=b=>b.moreAt?`<p class="hint morefoot">${W.moreLooked.replace('%',new Date(b.moreAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))} · <button type="button" class="plain" data-morere="${esc(b.id)}">${W.moreAgain}</button></p>`:'';
+async function moreAbout(b,force){moreFresh=!!force;try{return await moreAbout1(b,force)}finally{moreFresh=false}}
+async function moreAbout1(b,force){
  const box=$('#more');if(!box)return;const same=()=>$('#more')===box&&box.isConnected;
  // local links first: same author, shared tags
  const ng=o=>Object.entries(o.tags||{}).filter(([g])=>g!=='genre').flatMap(([,v])=>v);const tg=new Set(ng(b));
@@ -907,6 +911,7 @@ async function moreAbout(b){
  const near=[...books.values()].filter(x=>x.id!==b.id&&!sameA.includes(x)).map(x=>({x,s:ng(x).filter(t=>tg.has(t))})).filter(o=>o.s.length>=2).sort((a,c)=>c.s.length-a.s.length).slice(0,4);
  let local='';if(sameA.length||near.length)local=`<div class="morepart">${sameA.map(x=>`<button class="link" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span class="au">also by ${esc(b.author)}</span></button>`).join('')}${near.map(o=>`<button class="link" data-open="${esc(o.x.id)}"><b>${esc(o.x.title)}</b><span class="au">both ${esc(o.s.slice(0,3).join(', '))}</span></button>`).join('')}</div>`;
  const al=$('#alike');if(al)al.innerHTML=local?`<h3>${W.alikeTitle}</h3>${local}`:'';
+ if(!force&&b.moreHtml&&b.moreKey===b.title+'|'+b.author&&b.type!=='journal'){box.innerHTML=b.moreHtml+moreFoot(b);return}
  box.innerHTML=`<h3>More about this book</h3><p class="hint" id="moreNote" style="margin:0">${navigator.onLine===false?'Connect to the internet for facts and connections.':'Looking things up…'}</p>`;
  if(b.type==='journal'||navigator.onLine===false){const n=$('#moreNote');if(n)n.remove();box.innerHTML='';return}
  const nrm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s*\(.*?\)\s*/g,' ').replace(/[^a-z0-9 ]/g,'').trim();
@@ -937,13 +942,15 @@ async function moreAbout(b){
  if(!same())return;
  // more by this author, from Open Library, most-read first
  if(b.author){const skey='olau2:'+nrm(b.author),fulln=nrm(b.author);let sug=rcache[skey];
-  if(sug===undefined){const r=await jget(`https://openlibrary.org/search.json?author=${encodeURIComponent(b.author)}&fields=title,author_name,first_publish_year,edition_count,language&sort=editions&limit=40`);
+  if(sug===undefined||moreFresh){const r=await jget(`https://openlibrary.org/search.json?author=${encodeURIComponent(b.author)}&fields=title,author_name,first_publish_year,edition_count,language&sort=editions&limit=40`);
    sug=r&&r.docs?r.docs.filter(d=>d.title&&d.first_publish_year&&(d.edition_count||0)>=3&&(d.author_name||[]).length<=2&&(d.author_name||[]).some(n=>nrm(n).split(' ').sort().join(' ')===fulln.split(' ').sort().join(' '))&&(!d.language||d.language.includes('eng'))&&!/summary|study guide|analysis|sparknotes|cliffsnotes|workbook|conversations? with|interviews?|reader's guide|notes on|calendar|journal$|coloring|quotes/i.test(d.title)).map(d=>({t:d.title,y:d.first_publish_year||''})):null;if(r){rcache[skey]=sug;rsave()}}
   if(!same())return;
   if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
  html+=await furtherReading(b,nrm,sur);if(!same())return;
- box.innerHTML=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`}
+ const full=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`;
+ const c=books.get(b.id);if(c){c.moreHtml=full;c.moreAt=Date.now();c.moreKey=b.title+'|'+b.author;store(c,'book')}
+ box.innerHTML=full+(c?moreFoot(c):'')}
 // what kind of reading a book is, from its section, genres, tags and library numbers
 function readKinds(b){const tg=b.tags||{},words=fold([...(tg.genre||[]),...(tg.theme||[]),...(tg.mood||[]),b.title,b.form].join(' ')),lcc=String(b.lcc||'').toUpperCase().replace(/\s/g,''),dd=parseFloat(b.ddc)||0,sec=secOf(b);
  const k={};k.phil=/philosoph|aesthetic|ethics|phenomenolog|metaphysic|epistemolog|critical theory|dialectic|existential/.test(words)||/^B([CDHJ])?\d/.test(lcc)||(dd>=100&&dd<200);
@@ -1176,6 +1183,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.open){if(st.sel&&t.closest('#main')){st.sel.has(d.open)?st.sel.delete(d.open):st.sel.add(d.open);render();return}viewBook(d.open);return}
  if(d.cf){const[k,v]=d.cf.split('|');st.cf[k]=v;st.cfAll=false;st.cfN=48;$('#cfil').innerHTML=coverFilters();showCovers();recover();return}
  if(d.rkpick){rankPick(d.rkpick);return}
+ if(d.morere){const c=books.get(d.morere);if(c){delete c.moreHtml;moreAbout(c,true)}return}
  if(d.relook){const id=d.relook,c=books.get(id);if(!c||!c.isbn)return;document.querySelectorAll('[data-relook]').forEach(x=>{x.disabled=true;x.textContent=W.scanLooking});
   const o=await lookup(isbnNorm(c.isbn)),n=clone(books.get(id)||c);let got=0;
   if(o.title&&(n.need||!n.title)){n.title=o.title;delete n.need;got++}
