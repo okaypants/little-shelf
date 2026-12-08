@@ -721,6 +721,18 @@ button.calentry.albentry .mono{color:var(--mute)}
 .csheet{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
 @media(min-width:700px){.csheet{grid-template-columns:repeat(3,minmax(0,1fr))}.album{max-width:760px}}
 .csimg{padding:6px 6px 6px;box-shadow:2px 2px 0 var(--sh)}.cscap b{font-size:13px}.cscap .mono{font-size:11px}
+.csheet{grid-template-columns:minmax(0,1fr)!important;gap:30px!important}
+@media(min-width:700px){.csheet{grid-template-columns:repeat(2,minmax(0,1fr))!important}.album{max-width:860px}}
+.csit{margin:0;display:grid;gap:8px}
+.csimg{all:unset;cursor:zoom-in;display:block;background:var(--card);padding:8px;border:1px solid #c9ced3;box-shadow:2px 2px 0 var(--sh)}
+.csimg img{display:block;width:100%;height:auto;aspect-ratio:auto;max-height:80vh;object-fit:contain}
+.cscap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.csbooks{min-width:0;font-size:14px;line-height:1.35}.csbooks button{all:unset;cursor:pointer;font-weight:500;text-decoration:underline;text-decoration-color:#b9c0c6;text-underline-offset:3px}.csbooks .sep{color:var(--mute)}
+.cscap .mono{flex:none;font-size:11px;color:var(--mute)}
+#photos .phgrid{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 4px 8px 0;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+#photos .phth{flex:none;scroll-snap-align:start;padding:6px 6px 0}#photos .phth img{height:260px;width:auto;max-width:78vw;aspect-ratio:auto;object-fit:cover}
+#photos .phgrid:has(.phth:only-child) .phth{flex:1}#photos .phth:only-child img{width:100%;max-width:none;height:auto;max-height:70vh;object-fit:contain}
+#quotes{gap:4px}#quotes h3{margin-bottom:4px}#quotes .bnotes{margin:0}#quotes details.qadd summary{padding:5px 0;font-size:16px}#quotes .nqlab{margin:8px 0 4px}#quotes blockquote.qt{margin:4px 0 8px}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
