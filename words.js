@@ -100,6 +100,7 @@ const W = {
   frSmarthistorySub: "Short essays and videos on artists and art",
   frJSTOR: "JSTOR",
   frJSTORSub: "Scholarly articles and reviews, some free to read",
+  frDirect: "Page on %",
   frOL: "Open Library",
   frOLSub: "Editions, and borrowing where available",
   calBrowse: "All reading themes",

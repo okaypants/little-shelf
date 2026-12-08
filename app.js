@@ -900,6 +900,17 @@ async function wdClaims(qids){const need=qids.filter(q=>q&&(moreFresh||!(('wd:'+
   for(const [q,e] of Object.entries(r.entities)){const c={};for(const p of Object.keys(WDP))c[p]=((e.claims||{})[p]||[]).map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value&&x.mainsnak.datavalue.value.id).filter(Boolean);rcache['wd:'+q]={label:(e.labels&&e.labels.en&&e.labels.en.value)||'',c}}}
  rsave()}
 async function wdLabels(ids){const need=ids.filter(q=>!(('lb:'+q) in rcache));for(let i=0;i<need.length;i+=45){const r=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+45).join('|')}&props=labels&languages=en&format=json&origin=*`);if(!r||!r.entities)return;for(const [q,e] of Object.entries(r.entities))rcache['lb:'+q]=(e.labels&&e.labels.en&&e.labels.en.value)||''}rsave()}
+// direct pages Wikidata knows for a person or a work (a Stanford Encyclopedia entry, a Poetry Foundation page…), by site
+async function wdDirect(qids){const out={};qids=qids.filter(Boolean);if(!qids.length)return out;
+ const r=await jget(`${WD}?action=wbgetentities&ids=${qids.join('|')}&props=claims&format=json&origin=*`);if(!r||!r.entities)return out;const ids=[];
+ for(const e of Object.values(r.entities))for(const[p,cs]of Object.entries(e.claims||{})){const m=cs[0]&&cs[0].mainsnak;if(m&&m.datatype==='external-id'&&m.datavalue)ids.push([p,String(m.datavalue.value),e.id===qids[0]?'a':'w'])}
+ const need=[...new Set(ids.map(x=>x[0]))].filter(p=>(moreFresh||!(('pf:'+p) in rcache)));
+ for(let i=0;i<need.length;i+=50){const f=await jget(`${WD}?action=wbgetentities&ids=${need.slice(i,i+50).join('|')}&props=claims&format=json&origin=*`);if(!f||!f.entities)break;
+  for(const[p,e]of Object.entries(f.entities)){const c=((e.claims||{}).P1630||[])[0];rcache['pf:'+p]=c&&c.mainsnak&&c.mainsnak.datavalue?String(c.mainsnak.datavalue.value):''}}
+ rsave();
+ for(const[p,v,who]of ids){const f=rcache['pf:'+p];if(!f||!f.includes('$1'))continue;let h;try{h=new URL(f.replace('$1','x')).hostname.replace(/^www\./,'')}catch(e){continue}
+  if(!out[h]||who==='w')out[h]={u:f.replace('$1',encodeURI(v)),who}}
+ return out}
 // what was found is kept with the book, so opening it again is instant; Refresh looks again
 const moreFoot=b=>b.moreAt?`<p class="hint morefoot">${W.moreLooked.replace('%',new Date(b.moreAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))} · <button type="button" class="plain" data-morere="${esc(b.id)}">${W.moreAgain}</button></p>`:'';
 async function moreAbout(b,force){moreFresh=!!force;try{return await moreAbout1(b,force)}finally{moreFresh=false}}
@@ -947,7 +958,8 @@ async function moreAbout1(b,force){
   if(!same())return;
   if(sug&&sug.length){const have=new Set([...books.values()].map(x=>nrm(x.title))),seen=new Set();const tk=nrm(b.title).split(' ').slice(0,4).join(' '),near=k=>{const s=k.split(' ').slice(0,4).join(' ');return s===tk||k.startsWith(tk)||tk.startsWith(s)||[...have].some(h=>h&&(k.startsWith(h)||h.startsWith(k)))};const pick=sug.filter(d=>{const k=nrm(d.t);if(!k||near(k)||have.has(k)||k===nrm(b.title)||seen.has(k)||/ (collection|set|box|omnibus|works)$|^(complete|selected|collected) /.test(k))return false;seen.add(k);return true}).slice(0,4);
    if(pick.length)html+=`<div class="morepart"><h4 class="mono">More by ${esc(b.author)}</h4>${pick.map(d=>`<div class="sugrow"><span><b>${esc(d.t)}</b>${d.y?`<span class="au">${esc(d.y)}</span>`:''}</span><button data-want="${esc(d.t)}|${esc(b.author)}">Want</button></div>`).join('')}</div>`}}
- html+=await furtherReading(b,nrm,sur);if(!same())return;
+ const direct=await wdDirect([au&&au.qid,bk&&bk.qid]).catch(()=>({}));if(!same())return;
+ html+=await furtherReading(b,nrm,sur,direct);if(!same())return;
  const full=`<h3>More about this book</h3>${html}${html?'':`<p class="hint" style="margin:0">${W.moreNone}</p>`}`;
  const c=books.get(b.id);if(c){c.moreHtml=full;c.moreAt=Date.now();c.moreKey=b.title+'|'+b.author;store(c,'book')}
  box.innerHTML=full+(c?moreFoot(c):'')}
@@ -969,8 +981,11 @@ function readKinds(b){const tg=b.tags||{},words=fold([...(tg.genre||[]),...(tg.t
  k.scholar=k.nonfic&&(/history|politic|society|sociolog|science|nature|econom|anthropolog|music|film|cinema|language|linguist|philosoph|religion|education|law/.test(words)||/^[A-Z]/.test(lcc)&&!/^P[A-Z]/.test(lcc));
  k.special=k.phil||k.buddh||k.poetry||k.trans||k.hist||k.crime||k.sff||k.romance||k.kids||k.art;return k}
 // a few links that suit the book: a free text if there is one, up to two sources for its kind, one place for reviews, Open Library
-async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${String(b.title).split(':')[0]} ${b.author||''}`.trim(),A=b.author||b.title,k=readKinds(b);
- const L=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;const sp=[];
+async function furtherReading(b,nrm,sur,direct={}){const q=encodeURIComponent,ta=`${String(b.title).split(':')[0]} ${b.author||''}`.trim(),A=b.author||b.title,k=readKinds(b);
+ const L0=(u,n,s)=>`<a class="link" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b>${s?`<span class="au">${esc(s)}</span>`:''}</a>`;
+ // a direct page beats a search: if Wikidata knows this site's page for the author or the book, link straight to it
+ const L=(u,n,s)=>{let h='';try{h=new URL(u).hostname.replace(/^www\./,'')}catch(e){}const d=direct[h];return d?L0(d.u,n,W.frDirect.replace('%',d.who==='w'?String(b.title).split(':')[0]:A)).replace('<a ','<a data-d ') :L0(u,n,s)};
+ const hit=u=>{try{return!!direct[new URL(u).hostname.replace(/^www\./,'')]}catch(e){return false}};const sp=[];
  // a free full text, only on an exact title and author match
  if(sur){const r=await jget(`https://gutendex.com/books?search=${q(nrm(b.title)+' '+sur)}`,6000);const g=r&&(r.results||[]).find(x=>nrm(x.title).split(/ ?[;:] ?/)[0]===nrm(b.title).split(/ ?[;:] ?/)[0]&&(x.authors||[]).some(p=>nrm(p.name).includes(sur)));
   if(g)sp.push(L(`https://www.gutenberg.org/ebooks/${g.id}`,W.frGutenberg,W.frGutenbergSub))}
@@ -987,9 +1002,10 @@ async function furtherReading(b,nrm,sur){const q=encodeURIComponent,ta=`${String
  if(k.trans)sp.push(L(`https://www.asymptotejournal.com/?s=${q(A)}`,W.frAsymptote,W.frTransSub));
  if(k.classic&&!gut)sp.push(L(`https://standardebooks.org/ebooks?query=${q(ta)}`,W.frStdEbooks,W.frStdEbooksSub));
  if(k.scholar)sp.push(L(`https://www.jstor.org/action/doBasicSearch?Query=${q(ta)}`,W.frJSTOR,W.frJSTORSub));
- const out=sp.slice(0,gut+2).slice(0,2);
+ const ranked=[...sp.slice(0,gut),...sp.slice(gut).filter(x=>x.includes('data-d')),...sp.slice(gut).filter(x=>!x.includes('data-d'))];const out=ranked.slice(0,2);
  // one place for reviews and interviews
- if(!k.kids)out.push((k.lit||k.drama)&&+b.year>=1950?L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub):k.nonfic?L(`https://fivebooks.com/?s=${q(ta)}`,W.frFiveBooks,W.frFiveBooksSub):L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub));
+ const rev=[['theparisreview.org',W.frParis],['nybooks.com',W.frNYRB],['lrb.co.uk',W.frLRB],['newyorker.com',W.frNewYorker]].find(([h])=>direct[h]);
+ if(rev)out.push(L0(direct[rev[0]].u,rev[1],W.frDirect.replace('%',direct[rev[0]].who==='w'?String(b.title).split(':')[0]:A)));else if(!k.kids)out.push((k.lit||k.drama)&&+b.year>=1950?L(`https://www.theparisreview.org/search?q=${q(A)}`,W.frParis,W.frParisSub):k.nonfic?L(`https://fivebooks.com/?s=${q(ta)}`,W.frFiveBooks,W.frFiveBooksSub):L(`https://www.nybooks.com/search/?s=${q(ta)}`,W.frNYRB,W.frSearchSub));
  out.push(L(b.isbn?`https://openlibrary.org/isbn/${q(isbnNorm(b.isbn))}`:`https://openlibrary.org/search?q=${q(ta)}`,W.frOL,W.frOLSub));
  return`<div class="morepart"><h4 class="mono">${W.frTitle}</h4>${out.join('')}</div>`}
 let scanStop=null;
