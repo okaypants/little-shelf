@@ -617,11 +617,12 @@ details.moredet[open]{display:grid;gap:18px}
 #bf fieldset+*,#bf details.moredet>fieldset+label{margin-top:14px}
 .s-always{background:var(--butter)}
 #bf .mdsub{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.35}#bf details.moredet>summary{gap:14px}
+#bf .gotrow>label:not(:first-child){grid-column:1/-1}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
   <div class="logo">
-   <div><h1>Book Section</h1><div class="stats" id="stats">Your library catalogue</div></div>
+   <div><h1>Book Section</h1><div class="stats" id="stats">Your library catalog</div></div>
   </div>
   <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#calendar" id="n-calendar">Calendar</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a><a href="#ranking" id="n-ranking">Ranking</a></nav>
  </div>

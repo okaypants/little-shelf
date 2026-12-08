@@ -6,7 +6,7 @@ const W = {
   appName: "Book Section",
 
   // ---- Shelf (front page) ----
-  tagline: "A library catalogue",
+  tagline: "A library catalog",
   emptyTitle: "Your shelf is empty",
   emptyText: "Add a book, scan a barcode, or load sample books. You can remove the samples later.",
   emptyAdd: "+ Add a book",
@@ -129,6 +129,8 @@ const W = {
   contentsHint: "Contents are searchable.",
   wherePh: "e.g. hall shelf",
   boughtAtPh: "Shop, place or person",
+  gotOn: "Got it",
+  gotFrom: "Where from",
   condNotesPh: "",
 
   secLabel: "Section",
@@ -181,7 +183,7 @@ const W = {
   trWeak: "Mentioned once",
   trPlaces: "Places",
   trRaw: "Subject headings",
-  trRawHint: "As catalogued. Tap one to use it as a theme.",
+  trRawHint: "As cataloged. Tap one to use it as a theme.",
   trFrom: "From",
   trNothing: "Nothing found online for this book.",
   tagsMore: "More",
@@ -275,7 +277,7 @@ const W = {
   yirPlaces: "Settings",
 
   // ---- Ranking ----
-  rankIntro: "Top: books you loved and still think about. Middle: books that faded. Bottom: least favourites you still think about. Books no longer on your shelf stay here.",
+  rankIntro: "Top: books you loved and still think about. Middle: books that faded. Bottom: least favorites you still think about. Books no longer on your shelf stay here.",
   rankNone: "Nothing ranked yet. Finished books can be placed here.",
   rankRest: "Place them",
   rankRestTail: ".",
@@ -287,7 +289,7 @@ const W = {
   rankToAsk: "Compare two at a time",
   rankPut: "Put it here",
   rankFirst: "No. 1",
-  rankBands: ["Loved", "Middle", "Least favourite"],
+  rankBands: ["Loved", "Middle", "Least favorite"],
 
   // ---- Share my shelf ----
   shareTitleDefault: "My shelf",
@@ -454,7 +456,7 @@ const THEME_WORDS = {
 // Sections show in this order. Genres are suggestions; you can always type your own.
 const CATEGORIES = {
   Fiction: {
-    genres: ['Literary', 'Classics', 'Historical', 'Crime and mystery', 'Thriller', 'Science fiction', 'Fantasy', 'Horror', 'Romance', 'Humour', 'Young adult', 'Children’s'],
+    genres: ['Literary', 'Classics', 'Historical', 'Crime and mystery', 'Thriller', 'Science fiction', 'Fantasy', 'Horror', 'Romance', 'Humor', 'Young adult', 'Children’s'],
     forms: ['Novel', 'Novella', 'Short stories', 'Graphic novel'],
   },
   Nonfiction: {
