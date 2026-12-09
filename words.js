@@ -217,6 +217,8 @@ const W = {
   schedUntil: "until",
   schedStarts: "Starts",
   schedDone: "Schedule finished",
+  subtitleLabel: "Subtitle",
+  subtitlePh: "Optional",
   albHead: "Photo album",
   albKicker: "Your books out in the world",
   albTagline: "Every photo from your books, in one place.",
