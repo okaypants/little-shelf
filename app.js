@@ -596,18 +596,18 @@ function rankingView(){const r=ranked(),rest=[...books.values()].filter(b=>b.sta
 // ---- reading calendar & year in review ----
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const THEMES=[
- {tags:['doorstopper','epic','classic'],minPages:450},
- {tags:['love','romance','letters','epistolary']},
+ {tags:['doorstopper'],minPages:450},
+ {tags:['romance','love story','love stories','love']},
  {stickers:['Partway']},
  {tags:['poetry','poems'],event:true},
  {tags:['short stories','stories','story collection']},
  {tags:['queer','lgbtq','pride'],event:true},
- {tags:['travel','island','summer','abroad']},
+ {tags:['summer','beach','seaside']},
  {tags:['translated','translation','in translation'],event:true},
  {tags:['classic','school','coming of age']},
- {tags:['gothic','horror','ghost','spooky','dark']},
+ {tags:['gothic','horror','ghost','spooky','haunted']},
  {tags:['novella'],stickers:['Short read'],event:true},
- {tags:['wintry','christmas','winter','snow','novella']}];
+ {tags:['wintry','christmas','winter','snow'],must:[['Short read','novella']]}];
 function themeFor(m){const o=(st.themes||{})[m]||{};const t=THEMES[m];return{...t,...o,tags:o.tags||t.tags}}
 function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.status))return false;
  // must: also has to be short, as well as fitting the rest (Advent reading = wintry AND short)
@@ -615,8 +615,10 @@ function fitsTheme(b,t){if(t.status&&t.status.length&&!t.status.includes(b.statu
  const lc=x=>String(x||'').toLowerCase(),tg=(t.tags||[]).map(lc),sk=t.stickers||[],au=(t.au||[]).map(lc);
  const extra=t.minPages||t.maxPages||t.trans||t.sec||t.form||t.about||t.journal||t.yto||t.oldShelf||t.gift;
  if(!tg.length&&!sk.length&&!au.length&&!extra)return!!(t.status&&t.status.length);
- const all=Object.values(b.tags||{}).flat().map(lc),s=stkOf(b);
- return tg.some(x=>all.some(a=>a.includes(x)))||sk.some(x=>s.has(x))||au.some(x=>lc(b.author).includes(x))
+ const all=Object.values(b.tags||{}).flat().map(lc),s=stkOf(b),wd=(a,x)=>(' '+a.replace(/[^a-z0-9\u00c0-\u024f'’]+/g,' ')+' ').includes(' '+x.replace(/[^a-z0-9\u00c0-\u024f'’]+/g,' ').trim()+' ');
+ if((t.not||[]).some(x=>all.some(a=>wd(a,lc(x)))))return false;
+ if(t.and){const tests=[];if(tg.length)tests.push(tg.some(x=>all.some(a=>wd(a,x))));if(t.minPages)tests.push(+b.pages>=t.minPages);if(t.maxPages)tests.push(+b.pages>0&&+b.pages<=t.maxPages);if(t.sec)tests.push(secOf(b)===t.sec);return tests.every(Boolean)}
+ return tg.some(x=>all.some(a=>wd(a,x)))||sk.some(x=>s.has(x))||au.some(x=>lc(b.author).includes(x))
   ||!!(t.minPages&&+b.pages>=t.minPages)||!!(t.maxPages&&+b.pages>0&&+b.pages<=t.maxPages)
   ||!!(t.trans&&(b.trans||b.olang))||!!(t.sec&&secOf(b)===t.sec)||!!(t.form&&lc(formOf(b))===t.form)
   ||!!(t.about&&(b.about||[]).length)||!!(t.journal&&b.type==='journal')||!!(t.yto&&+b.year>0&&+b.year<=t.yto)
@@ -626,18 +628,18 @@ const KINDS=[['now','Happening now'],['season','Seasons and stretches'],['month'
 const KLAB={season:'Season',month:'Month',week:'Week',day:'Day',leadup:'Lead-up',anytime:'Any time'};
 const LIB=[
  // seasons and stretches
- {id:'winter',kind:'season',from:[11,21],to:[2,19],tags:['winter','snow','wintry','cold','cozy']},
- {id:'spring',kind:'season',from:[2,20],to:[5,20],tags:['spring','garden','nature','hopeful']},
- {id:'summer',kind:'season',from:[5,21],to:[8,21],tags:['summer','beach','island','travel','holiday']},
- {id:'autumn',kind:'season',from:[8,22],to:[11,20],tags:['autumn','fall','harvest','melancholy']},
+ {id:'winter',kind:'season',from:[11,21],to:[2,19],tags:['winter','snow','wintry','midwinter']},
+ {id:'spring',kind:'season',from:[2,20],to:[5,20],tags:['spring','springtime','blossom']},
+ {id:'summer',kind:'season',from:[5,21],to:[8,21],tags:['summer','beach','seaside','summertime']},
+ {id:'autumn',kind:'season',from:[8,22],to:[11,20],tags:['autumn','autumnal','harvest']},
  {id:'longnights',kind:'season',from:[11,1],to:[0,31],minPages:450,tags:['doorstopper','epic']},
- {id:'cabin',kind:'season',from:[1,1],to:[1,28],tags:['mystery','crime','detective','cozy']},
+ {id:'cabin',kind:'season',from:[1,1],to:[1,28],tags:['mystery','crime','detective','cozy mystery']},
  {id:'tidy',kind:'season',from:[2,20],to:[3,15],stickers:['Partway','Duplicate','Donor']},
  {id:'twenty',kind:'season',from:[5,1],to:[8,1],event:true,status:['tbr']},
  {id:'bigsummer',kind:'season',from:[6,1],to:[7,31],minPages:500},
- {id:'darkac',kind:'season',from:[8,1],to:[9,15],tags:['dark academia','campus','school','academia']},
+ {id:'darkac',kind:'season',from:[8,1],to:[9,15],tags:['dark academia','campus novel','academia']},
  {id:'rip',kind:'season',from:[8,1],to:[9,31],event:true,tags:['mystery','gothic','suspense','thriller','horror']},
- {id:'prize',kind:'season',from:[6,25],to:[10,15],approx:true,event:true,tags:['booker','prize','award','literary fiction']},
+ {id:'prize',kind:'season',from:[6,25],to:[10,15],approx:true,event:true,tags:['booker','prize winner','award winner','prize']},
  // months and reading events
  {id:'japanuary',kind:'month',from:[0,1],to:[0,31],event:true,tags:['japan','japanese']},
  {id:'bhm',kind:'month',from:[1,1],to:[1,28],event:true,tags:['black history','black authors','african american','civil rights']},
@@ -661,24 +663,24 @@ const LIB=[
  {id:'winternov',kind:'month',from:[11,1],to:[11,31],tags:['christmas','winter','snow'],must:[['Short read','novella']]},
  // weeks and days
  {id:'newyear',kind:'week',from:[0,1],to:[0,7],stickers:['Reread me','♥']},
- {id:'valentine',kind:'week',from:[1,8],to:[1,14],tags:['love','romance','letters','epistolary']},
- {id:'wbd',kind:'day',from:[2,1],to:[2,7],approx:true,event:true,tags:['childrens','children’s','middle grade','classic']},
+ {id:'valentine',kind:'week',from:[1,8],to:[1,14],tags:['romance','love story','love stories','love']},
+ {id:'wbd',kind:'day',from:[2,1],to:[2,7],approx:true,event:true,tags:['childrens','children’s','children','middle grade','picture book']},
  {id:'iwd',kind:'day',from:[2,8],to:[2,8],event:true,tags:['feminism','feminist','women']},
  {id:'poetryday',kind:'day',from:[2,21],to:[2,21],event:true,tags:['poetry','poems']},
  {id:'earth',kind:'day',from:[3,22],to:[3,22],event:true,tags:['nature','climate','environment','ecology']},
- {id:'shakes',kind:'week',from:[3,20],to:[3,26],event:true,tags:['shakespeare','plays','drama','retelling']},
+ {id:'shakes',kind:'week',from:[3,20],to:[3,26],event:true,tags:['shakespeare'],au:['shakespeare']},
  {id:'indie',kind:'day',from:[3,24],to:[3,30],approx:true,event:true,status:['want']},
  {id:'mayday',kind:'day',from:[4,1],to:[4,1],event:true,tags:['labour','labor','working class','union','protest']},
  {id:'bloomsday',kind:'day',from:[5,16],to:[5,16],event:true,tags:['joyce','dublin','ireland','modernist']},
  {id:'juneteenth',kind:'day',from:[5,19],to:[5,19],event:true,tags:['black history','african american','civil rights']},
- {id:'midsummer',kind:'week',from:[5,19],to:[5,25],tags:['fairy tale','magic','folklore','myth']},
+ {id:'midsummer',kind:'week',from:[5,19],to:[5,25],tags:['midsummer','fairy tale','folklore']},
  {id:'banned',kind:'week',from:[8,21],to:[9,7],approx:true,event:true,tags:['banned','challenged','censorship']},
  {id:'nobel',kind:'week',from:[9,1],to:[9,10],approx:true,event:true,tags:['nobel','laureate']},
  {id:'halloween',kind:'week',from:[9,25],to:[9,31],tags:['ghost','horror','haunted','witches','gothic']},
- {id:'solstice',kind:'day',from:[11,21],to:[11,21],tags:['myth','folklore','fairy tale']},
- {id:'ghosts',kind:'week',from:[11,18],to:[11,24],tags:['ghost','christmas','victorian','dickens']},
+ {id:'solstice',kind:'day',from:[11,21],to:[11,21],tags:['solstice','midwinter','folklore','myth']},
+ {id:'ghosts',kind:'week',from:[11,18],to:[11,24],tags:['ghost','ghost story','ghost stories','haunted']},
  // added from research: real events and dates (approx = date moves each year)
- {id:'burns',kind:'day',from:[0,25],to:[0,25],event:true,tags:['scotland','scottish','poetry'],au:['burns']},
+ {id:'burns',kind:'day',from:[0,25],to:[0,25],event:true,tags:['scottish poetry'],au:['burns']},
  {id:'lunar',kind:'week',from:[0,21],to:[1,20],approx:true,tags:['china','chinese','korea','korean','vietnam','taiwan','lunar new year']},
  {id:'intbooker',kind:'season',from:[1,25],to:[4,20],approx:true,event:true,tags:['international booker','booker'],trans:true},
  {id:'wprize',kind:'season',from:[2,3],to:[5,12],approx:true,event:true,tags:["women's prize",'orange prize','baileys']},
@@ -687,7 +689,7 @@ const LIB=[
  {id:'tolkienday',kind:'day',from:[2,25],to:[2,25],event:true,tags:['middle-earth','tolkien'],au:['tolkien']},
  {id:'icbd',kind:'day',from:[3,2],to:[3,2],event:true,tags:['childrens','children’s','middle grade','fairy tale']},
  {id:'arabam',kind:'month',from:[3,1],to:[3,30],event:true,tags:['arab american','arab','arabic','lebanon','palestine','egypt','syria','iraq']},
- {id:'pocket',kind:'day',from:[3,23],to:[3,30],approx:true,event:true,tags:['poetry','poems'],sec:'Poetry',maxPages:120},
+ {id:'pocket',kind:'day',from:[3,23],to:[3,30],approx:true,event:true,sec:'Poetry',maxPages:150,and:true},
  {id:'yearclub1',kind:'week',from:[3,12],to:[3,26],approx:true,event:true},
  {id:'santjordi',kind:'day',from:[3,23],to:[3,23],event:true,tags:['catalan','catalonia','barcelona','spain','spanish'],stickers:['♥']},
  {id:'deweyspring',kind:'day',from:[3,20],to:[3,30],approx:true,event:true,status:['tbr','want'],maxPages:250},
@@ -702,10 +704,10 @@ const LIB=[
  {id:'literacy',kind:'day',from:[8,8],to:[8,8],event:true,tags:['literacy','reading','education']},
  {id:'tolkienweek',kind:'week',from:[8,18],to:[8,24],approx:true,event:true,tags:['middle-earth','tolkien','hobbit'],au:['tolkien']},
  {id:'transday',kind:'day',from:[8,30],to:[8,30],event:true,trans:true},
- {id:'victober',kind:'month',from:[9,1],to:[9,31],event:true,tags:['victorian','19th century'],au:['dickens','brontë','bronte','eliot','hardy','gaskell','collins','trollope','thackeray']},
+ {id:'victober',kind:'month',from:[9,1],to:[9,31],event:true,tags:['victorian','19th century'],au:['charles dickens','brontë','bronte','george eliot','thomas hardy','elizabeth gaskell','wilkie collins','anthony trollope','thackeray']},
  {id:'deweyautumn',kind:'day',from:[9,14],to:[9,25],approx:true,event:true,status:['tbr','want'],maxPages:250},
  {id:'yearclub2',kind:'week',from:[9,15],to:[9,28],approx:true,event:true},
- {id:'stoic',kind:'week',from:[9,25],to:[10,3],approx:true,event:true,tags:['stoic','stoicism','philosophy'],au:['seneca','marcus aurelius','epictetus']},
+ {id:'stoic',kind:'week',from:[9,25],to:[10,3],approx:true,event:true,tags:['stoic','stoicism','stoics'],au:['seneca','marcus aurelius','epictetus']},
  {id:'atwood',kind:'month',from:[10,1],to:[10,30],event:true,au:['atwood']},
  {id:'bwscot',kind:'week',from:[10,15],to:[10,23],approx:true,event:true,tags:['scotland','scottish','edinburgh','glasgow','highlands']},
  {id:'philday',kind:'day',from:[10,15],to:[10,21],approx:true,event:true,tags:['philosophy','philosophical','ethics'],au:['hegel','adorno','kant','plato','nietzsche','beauvoir','arendt','spinoza']},
@@ -714,18 +716,18 @@ const LIB=[
  {id:'pre-bloom',kind:'leadup',from:[5,1],to:[5,15],tags:['joyce','dublin','ireland','modernist']},
  {id:'pre-hall',kind:'leadup',from:[9,1],to:[9,24],tags:['gothic','ghost','spooky','witches']},
  {id:'pre-xmas',kind:'leadup',from:[11,1],to:[11,24],tags:['christmas','winter','advent'],must:[['Short read','novella']]},
- {id:'pre-booker',kind:'leadup',from:[7,1],to:[8,15],approx:true,tags:['booker','prize','literary fiction']},
- {id:'pre-holiday',kind:'leadup',from:[5,20],to:[6,10],tags:['summer','beach','travel','holiday'],status:['tbr']},
- {id:'pre-shakes',kind:'leadup',from:[3,1],to:[3,19],tags:['shakespeare','plays','drama','retelling']},
+ {id:'pre-booker',kind:'leadup',from:[7,1],to:[8,15],approx:true,tags:['booker','prize winner','prize']},
+ {id:'pre-holiday',kind:'leadup',from:[5,20],to:[6,10],tags:['summer','beach','seaside'],status:['tbr']},
+ {id:'pre-shakes',kind:'leadup',from:[3,1],to:[3,19],tags:['shakespeare'],au:['shakespeare']},
  {id:'pre-novnov',kind:'leadup',from:[9,15],to:[9,31],tags:['novella'],stickers:['Short read']},
- {id:'pre-val',kind:'leadup',from:[0,25],to:[1,7],tags:['love','romance','letters']},
+ {id:'pre-val',kind:'leadup',from:[0,25],to:[1,7],tags:['romance','love story','love stories','love']},
  // any time
  {id:'short',kind:'anytime',stickers:['Short read']},
  {id:'comfort',kind:'anytime',stickers:['Reread me','♥']},
  {id:'finish',kind:'anytime',stickers:['Partway']},
  {id:'passon',kind:'anytime',stickers:['Duplicate','Donor']},
  {id:'doorstop',kind:'anytime',minPages:500},
- {id:'translated',kind:'anytime',tags:['translated','translation','travel','abroad']},
+ {id:'translated',kind:'anytime',tags:['translated','translation','in translation']},
  {id:'rainy',kind:'anytime',tags:['cozy','cosy','quiet','melancholy','rain']},
  {id:'classicspin',kind:'anytime',event:true,tags:['classic','classics'],status:['tbr','want']},
  {id:'longest',kind:'anytime',oldShelf:365},
@@ -742,21 +744,21 @@ const LIB=[
  {id:'slowread',kind:'anytime',minPages:700,status:['tbr','want','reading']},
  {id:'poemmonth',kind:'anytime',sec:'Poetry'},
  {id:'commentary',kind:'anytime',about:true},
- {id:'section',kind:'anytime',tags:['philosophy','theory','zen','buddhism'],sec:'Nonfiction',minPages:400},
+ {id:'section',kind:'anytime',sec:'Nonfiction',minPages:400,and:true},
  {id:'philfic',kind:'anytime',tags:['philosophical','existential','ideas']},
  {id:'haiku',kind:'anytime',tags:['haiku','tanka','short poems']},
  {id:'craft',kind:'anytime',tags:['craft','design','architecture','making']},
  {id:'beauty',kind:'anytime',tags:['beauty','aesthetics','art']},
  {id:'sport',kind:'anytime',tags:['sport','football','games']},
  {id:'histfic',kind:'anytime',tags:['historical']},
- {id:'history',kind:'anytime',tags:['history'],sec:'Nonfiction'},
+ {id:'history',kind:'anytime',tags:['history'],sec:'Nonfiction',and:true},
  {id:'mystery',kind:'anytime',tags:['crime','mystery','thriller','detective']},
  {id:'otherworlds',kind:'anytime',tags:['science fiction','fantasy','speculative']},
  {id:'romance',kind:'anytime',tags:['romance','love stories']},
  {id:'funny',kind:'anytime',tags:['humor','humour','funny','comic']},
  {id:'younger',kind:'anytime',tags:['young adult','children']},
  {id:'lives',kind:'anytime',tags:['memoir','biography']},
- {id:'science',kind:'anytime',tags:['science']},
+ {id:'science',kind:'anytime',tags:['science','popular science','nature writing'],not:['science fiction']},
  {id:'food',kind:'anytime',tags:['food','cookbook','cooking']},
  {id:'musicfilm',kind:'anytime',tags:['music','film','cinema']},
  {id:'newlang',kind:'anytime',trans:true},
