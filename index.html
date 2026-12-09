@@ -766,13 +766,26 @@ nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--acc);t
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body,button,a,label,input,select,textarea{touch-action:manipulation}
 @media(hover:none),(max-width:600px){input,select,textarea{font-size:16px!important}}
+.lhead{display:grid;gap:8px}
+.lsched{font-size:11px;color:var(--acc-text);letter-spacing:.04em}
+.lsch{display:grid;gap:8px}.lsch .plain{justify-self:start;padding:0}
+.lschrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.li .ldate{font-size:10px;letter-spacing:.03em;white-space:nowrap}
+.li.lnow{background:var(--card);outline:1px solid var(--acc)}.li.lnow .ldate{color:var(--acc-text)}
+.li.lpast{opacity:.55}
+.li{grid-template-columns:auto 34px minmax(0,1fr) auto!important;gap:10px!important;padding:10px 8px!important}
+.li .ix{min-width:20px;font-size:15px}
+.li .lit{all:unset;cursor:pointer;display:grid;gap:2px;min-width:0}.li .lit b{font-weight:600;font-size:15px;line-height:1.25}.li .lit .hint{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .acts{gap:2px!important}.li .acts button{min-height:34px!important;min-width:30px!important;padding:0 6px!important;box-shadow:none!important;border:0!important;background:none!important;font-size:16px;color:var(--mute)}
+.li .acts button:disabled{opacity:.25}
+.li .ix:has(.ldate){min-width:50px;text-align:left}
 </style></head><body>
 <header><div class="wrap">
  <div class="top">
   <div class="logo">
    <div><h1>Book Section</h1><div class="stats" id="stats">Your library catalog</div></div>
   </div>
-  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#calendar" id="n-calendar">Calendar</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#playlists" id="n-playlists">Lists</a><a href="#ranking" id="n-ranking">Ranking</a></nav>
+  <nav aria-label="Views"><a href="#shelf" id="n-shelf">Shelf</a><a href="#playlists" id="n-playlists">Lists</a><button class="tabscan" data-act="scan" aria-label="Scan a barcode"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></button><a href="#wish" id="n-wish">Wish list</a><a href="#ranking" id="n-ranking">Ranking</a></nav>
  </div>
  <div class="srow">
   <label class="sr" for="q">Search your books</label>
