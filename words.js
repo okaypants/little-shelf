@@ -198,6 +198,7 @@ const W = {
   wishAdded: "Added to your wish list",
   wishHave: "That one's already on your shelf",
   wishEmpty: "Nothing here yet.",
+  calNoTheme: "No theme this month",
   albHead: "Photo album",
   albKicker: "Your books out in the world",
   albTagline: "Every photo from your books, in one place.",
