@@ -1,4 +1,4 @@
-const V = 'video-section-v3';
+const V = 'video-section-v4';
 const SHELL = ['./', 'index.html', 'words.js', 'app.js', 'vendor/zxing.min.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const MEDIA = ['upload.wikimedia.org', 'mzstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const MINE = k => k.startsWith('video-section') || k.startsWith('movie-');

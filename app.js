@@ -1437,5 +1437,11 @@ loadAll().then(items=>{items.forEach(o=>{const k=o.kind;delete o.kind;(k==='list
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(()=>note('This browser won\'t let the app save. Try Safari or Chrome, outside private browsing.',true));
 render();
+
+// iPhone: keep the page behind an open sheet still, so the text cursor stays on its field
+(()=>{let y=0,locked=false;const B=document.body;const sync=()=>{const any=!!document.querySelector('dialog[open]');if(any&&!locked){y=scrollY;locked=true;Object.assign(B.style,{position:'fixed',top:-y+'px',left:'0',right:'0',width:'100%'})}else if(!any&&locked){locked=false;Object.assign(B.style,{position:'',top:'',left:'',right:'',width:''});scrollTo(0,y)}};
+ const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){const r=sm.apply(this,arguments);sync();return r};
+ document.addEventListener('close',()=>setTimeout(sync,0),true);
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest('dialog'))setTimeout(()=>a.scrollIntoView({block:'center'}),60)})})();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{}))}
 }
