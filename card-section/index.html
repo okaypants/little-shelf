@@ -210,6 +210,17 @@ dialog.sheet .dh{padding-top:16px}
 .found .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 
 /* toast */
+.peek{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:55;background:var(--card);border-top:1.5px solid var(--ink);padding:12px 16px 12px;max-width:640px;margin:0 auto;box-shadow:0 -6px 18px rgba(20,23,26,.08)}
+.peek[hidden]{display:none}
+body.peeking main{padding-bottom:300px}
+.pk-top{display:flex;gap:12px;align-items:flex-start}
+.pk-face{width:52px;flex:none}
+.pk-name{flex:1;min-width:0}.pk-name h3{font:600 17px/1.2 'Inter Tight',system-ui,sans-serif;margin:2px 0 3px}
+.peek .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:16px;margin:-6px -6px 0 0}
+.pk-add{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-add .bigadd{width:100%;margin:0}
+.pk-row{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-row>.mono{width:74px;flex:none;font-size:10px}.pk-row .chips{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pk-row .chips::-webkit-scrollbar{display:none}.pk-row .chip{flex:none}
+.pk-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.tile.peeked .cd,.lr.peeked{outline:2.5px solid var(--acc);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
@@ -226,6 +237,7 @@ dialog.sheet .dh{padding-top:16px}
  <button data-go="sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</button>
  <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
+<div id="peek" class="peek" hidden></div>
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>
 <dialog id="scan" aria-label="Scan a card"></dialog>

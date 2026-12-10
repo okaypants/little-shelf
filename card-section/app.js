@@ -35,6 +35,40 @@ async function loadAll() { const d = await idb(); return new Promise((ok, no) =>
 /* A card stays while you own it, want it or love it. */
 function tidy(c) { if (!c.copies.length && !c.want && !c.heart) drop(c.id); else putCard(c); }
 
+/* ---------- the card drawer: tap a card in a set, add it and set it up right there ---------- */
+let peekId = '', peekRoute = '', peekSeq = 0;
+const peekOpts = {}; // per card: print and condition for the next one added
+function closePeek() { peekId = ''; const e = $('#peek'); if (e) { e.hidden = true; e.innerHTML = ''; } document.body.classList.remove('peeking'); $$('.peeked').forEach(x => x.classList.remove('peeked')); }
+async function openPeek(id) {
+  const seq = ++peekSeq; peekId = id; peekRoute = route().v;
+  $$('.peeked').forEach(x => x.classList.remove('peeked')); $$(`[data-peek="${CSS.escape(id)}"]`).forEach(x => x.classList.add('peeked'));
+  const e = $('#peek'); e.hidden = false; document.body.classList.add('peeking');
+  if (!cards.has(id)) e.innerHTML = `<p class="hint"><span class="spin"></span> ${W.searching}</p>`;
+  const c = cards.get(id) || await fullCard(id).catch(() => null);
+  if (seq !== peekSeq) return;
+  if (!c) { e.innerHTML = `<div class="row"><p class="hint" style="flex:1">${W.offline}</p><button class="x" data-act="peekclose" aria-label="${W.close}">✕</button></div>`; return; }
+  shown = c; drawPeek(c);
+}
+function drawPeek(c) {
+  const e = $('#peek'); if (!e || !c || peekId !== c.id) return;
+  const prints = printsOf(c), n = c.copies?.length || 0, last = n ? c.copies[n - 1] : null;
+  const o = peekOpts[c.id] || (peekOpts[c.id] = { print: last?.print || wantsOf(c)[0] || prints[0] || 'normal', cond: last?.cond || 'NM' });
+  e.innerHTML = `<div class="pk-top"><span class="pk-face">${cardFace(c, { heart: false })}</span>
+      <div class="pk-name"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || setName(c.setId) || '')} · ${esc(pad3(c.num))}</span></div>
+      <button class="x" data-act="peekclose" aria-label="${W.close}">✕</button></div>
+    <div class="pk-add">${n ? `<span class="own">${W.inCollection}</span><span class="sp"></span><div class="step"><button data-act="pkminus" aria-label="${W.oneLess}">−</button><b>${n}</b><button data-act="pkplus" aria-label="${W.oneMore}">+</button></div>`
+      : `<button class="pri bigadd" data-act="pkplus">${W.addToCollection}</button>`}</div>
+    ${prints.length > 1 ? `<div class="pk-row"><span class="mono mute">${W.print}</span><div class="chips">${prints.map(p => `<button class="chip" data-pkprint="${p}" aria-pressed="${o.print === p}">${W.printNames[p]}</button>`).join('')}</div></div>` : ''}
+    <div class="pk-row"><span class="mono mute">${W.condition}</span><div class="chips">${W.conds.map(([v, l]) => `<button class="chip" data-pkcond="${v}" aria-pressed="${o.cond === v}" aria-label="${l}">${v}</button>`).join('')}</div></div>
+    <div class="pk-foot"><span class="hint">${n ? W.peekAppliesLast : W.peekAppliesNext}</span><span class="sp"></span><button class="lnk acc" data-card="${esc(c.id)}">${W.openCard}</button></div>`;
+}
+function peekRedraw(c) {
+  const y = window.scrollY;
+  if (setView.redraw && (route().v === 'set' || route().v === 'binder')) setView.redraw(); else render();
+  setTimeout(() => window.scrollTo(0, y), 60);
+  if (c) { peekId = c.id; $$(`[data-peek="${CSS.escape(c.id)}"]`).forEach(x => x.classList.add('peeked')); drawPeek(c); }
+}
+
 /* ---------- toast ---------- */
 let tt, undoFn = null;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2600); }
@@ -196,6 +230,7 @@ const route = () => { const h = decodeURIComponent(location.hash.slice(1)); cons
 let lastRoute = '';
 function render() {
   const r = route();
+  if (peekId && r.v !== peekRoute) closePeek();
   const key = r.v + '/' + r.arg;
   const tab = { index: 'index', dex: 'index', binder: 'binder', card: lastTab(), set: lastTab() === 'binder' ? 'binder' : 'sets', sets: 'sets', trade: 'trade', artist: 'binder' }[r.v] || 'index';
   $$('nav.bar [data-go]').forEach(a => a.toggleAttribute('aria-current', a.id === 'n-' + tab));
@@ -270,12 +305,12 @@ async function dexView(arg) {
     if (!SETS) { try { await allSets(); } catch (e) {} }
     $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}<div class="grid g4" style="padding:0">${miss.map(c => {
       const sid = setIdOf(c.id); const w = cards.get(c.id)?.want;
-      return `<button class="tile" ${st.tapAdd ? 'data-fadd' : 'data-card'}="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${w ? ' · want' : ''}</div></button>`;
+      return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${w ? ' · want' : ''}</div></button>`;
     }).join('')}</div>` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
   } catch (e) { const m = $('#dexmiss'); if (m) m.innerHTML = `<span class="mono">${W.notFoundYet}</span><p class="hint">${W.offline}</p>`; }
 }
 
-const tapRow = () => `<div class="row" style="margin:2px 0 12px"><button class="tog" data-act="tapadd" aria-pressed="${st.tapAdd}"><i></i>${W.tapToAdd}</button><span class="hint" id="taphint" style="flex:1">${st.tapAdd ? W.tapOn : W.tapOff}</span></div>`;
+const tapRow = () => `<p class="hint" style="margin:2px 0 12px">${W.peekHint}</p>`;
 /* ---------- Binder: your cards, many ways ---------- */
 function matchQ(c, q) { if (!q) return true; const h = norm([c.name, c.setName, c.illus, c.num, c.rarity, colorOf(c), eraOf(c)].join(' ')); return norm(q).split(' ').every(w => h.includes(w)); }
 function binderTools(extra = '') {
@@ -376,7 +411,7 @@ function artistView(arg) {
   api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
     const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
-    if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" ${st.tapAdd ? 'data-fadd' : 'data-card'}="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
+    if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
   }).catch(() => {});
 }
 
@@ -531,7 +566,7 @@ function drawSets(q) {
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
   head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
-    <div class="row" style="margin-top:12px"><button class="tog" data-act="tapadd" aria-pressed="${st.tapAdd}"><i></i>${W.tapToAdd}</button><span class="hint" id="taphint" style="flex:1">${st.tapAdd ? W.tapOn : W.tapOff}</span></div>`);
+    <p class="hint" style="margin-top:12px">${W.peekHint}</p>`);
   main(`<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
   let s;
   try { s = await setDetail(id); } catch (e) { main(`<div class="empty"><p>${W.offline}</p></div>`); return; }
@@ -544,15 +579,15 @@ async function setView(id, inBinder) {
     const haveMain = list.filter(c => cards.get(c.id)?.copies?.length && (parseInt(c.localId) || 0) <= off && /^\d+$/.test(c.localId)).length;
     $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveMain}</b> <span class="mute">of ${off}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveMain / off * 100).toFixed(1)}%"></i></div>${list.length > off ? `<p class="hint" style="margin-top:6px">Plus ${list.length - off} secret cards past ${off}.</p>` : ''}`;
   };
-  const act = c => st.tapAdd ? `data-fadd="${esc(c.id)}"` : `data-card="${esc(c.id)}"`;
+  const act = c => `data-peek="${esc(c.id)}"`;
   const pocket = c => {
     const mine = cards.get(c.id), have = mine?.copies?.length;
-    return `<button class="tile" ${act(c)}>${have && st.tapAdd ? `<span class="less" data-fminus="${esc(c.id)}" aria-label="Take one out">−</span>` : ''}${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
+    return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
   };
   const per = 9, pages = Math.ceil(list.length / per), key = 'set:' + id;
   const draw = () => {
     if (st.look === 'pages') { const p = Math.min(st.page[key] || 0, pages - 1); const sl = list.slice(p * per, p * per + per); $('#setbody').innerHTML = `<div class="page">${sl.map(pocket).join('')}</div>${pnav(p, pages, key)}`; }
-    else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
+    else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
   };
   main(binderTools() + '<div id="setbody"></div>');
@@ -1010,7 +1045,7 @@ async function restore(file) {
 
 /* ---------- taps ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-fminus],button,a,[data-card],[data-dex]'); if (!t) return;
+  const t = e.target.closest('button,a,[data-card],[data-dex]'); if (!t) return;
   const d = t.dataset;
   if (d.act === 'undo') { $('#toast').hidden = true; if (undoFn) { const f = undoFn; undoFn = null; f(); } return; }
   if (d.act === 'openadded') { $('#toast').hidden = true; undoFn = null; location.hash = 'card/' + encodeURIComponent(d.id); return; }
@@ -1034,6 +1069,20 @@ document.addEventListener('click', async e => {
   if (d.act === 'pickcards') { picking = !picking; drawBinder(); return; }
   if (d.pickin) { const b = binders.get((st.binder || '').slice(2)); if (!b) return; const s = new Set(b.ids || []); s.has(d.pickin) ? s.delete(d.pickin) : s.add(d.pickin); b.ids = [...s]; putBinder(b); const y = window.scrollY; drawBinder(); window.scrollTo(0, y); return; }
   if (d.inb) { const b = binders.get(d.inb); if (!b) return; const s = new Set(b.ids || []); s.has(d.id) ? s.delete(d.id) : s.add(d.id); b.ids = [...s]; putBinder(b); render(); return; }
+  if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
+  if (d.act === 'peekclose') return closePeek();
+  if (d.act === 'pkplus' || d.act === 'pkminus' || d.pkprint || d.pkcond) {
+    const id = peekId; if (!id) return;
+    let c = cards.get(id) || (shown?.id === id ? shown : null);
+    const o = peekOpts[id] || (peekOpts[id] = { print: 'normal', cond: 'NM' });
+    if (d.pkprint) o.print = d.pkprint;
+    if (d.pkcond) o.cond = d.pkcond;
+    if (d.act === 'pkplus') { c = await ensureCard(id); if (!c) return toast(W.offline); c.copies.push({ id: mkid('k'), print: o.print, cond: o.cond, got: today(), added: Date.now() }); c.want = wantsOf(c).filter(x => x !== o.print); if (!c.want.length) c.want = false; putCard(c); buzz(true); }
+    else if (d.act === 'pkminus') { if (!c?.copies?.length) return; c.copies.pop(); tidy(c); shown = c; }
+    else if (c?.copies?.length) { const k = c.copies[c.copies.length - 1]; if (d.pkprint) k.print = o.print; if (d.pkcond) k.cond = o.cond; putCard(c); }
+    if (d.act) return peekRedraw(c);
+    return drawPeek(c);
+  }
   if (d.fadd) {
     t.style.opacity = '.5';
     const c = await quickAdd(d.fadd).catch(() => null); t.style.opacity = '';
