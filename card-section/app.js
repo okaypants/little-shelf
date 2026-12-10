@@ -258,13 +258,14 @@ async function dexView(arg) {
     const have = new Set(mine.map(c => c.id));
     const miss = (list || []).filter(c => holdable(c) && !have.has(c.id));
     if (!SETS) { try { await allSets(); } catch (e) {} }
-    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `<p class="hint" style="margin-bottom:10px">${W.notFoundNote(miss.length)}</p><div class="grid g4" style="padding:0">${miss.map(c => {
+    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}<div class="grid g4" style="padding:0">${miss.map(c => {
       const sid = setIdOf(c.id); const w = cards.get(c.id)?.want;
-      return `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${w ? ' · want' : ''}</div></button>`;
+      return `<button class="tile" ${st.tapAdd ? 'data-fadd' : 'data-card'}="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${w ? ' · want' : ''}</div></button>`;
     }).join('')}</div>` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
   } catch (e) { const m = $('#dexmiss'); if (m) m.innerHTML = `<span class="mono">${W.notFoundYet}</span><p class="hint">${W.offline}</p>`; }
 }
 
+const tapRow = () => `<div class="row" style="margin:2px 0 12px"><button class="tog" data-act="tapadd" aria-pressed="${st.tapAdd}"><i></i>${W.tapToAdd}</button><span class="hint" id="taphint" style="flex:1">${st.tapAdd ? W.tapOn : W.tapOff}</span></div>`;
 /* ---------- Binder: your cards, many ways ---------- */
 function matchQ(c, q) { if (!q) return true; const h = norm([c.name, c.setName, c.illus, c.num, c.rarity, colorOf(c), eraOf(c)].join(' ')); return norm(q).split(' ').every(w => h.includes(w)); }
 function binderTools(extra = '') {
@@ -365,7 +366,7 @@ function artistView(arg) {
   api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
     const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
-    if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span><div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
+    if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" ${st.tapAdd ? 'data-fadd' : 'data-card'}="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
   }).catch(() => {});
 }
 
@@ -392,12 +393,13 @@ async function cardView(id) {
     <div style="flex:1"><h2>${esc(c.name)}</h2><p class="mute">${esc(c.setName)}<br>${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}${c.rarity ? ' · ' + esc(c.rarity) : ''}</p>
     ${c.illus ? `<p style="margin-top:10px;font-size:14px">${W.art} <button class="lnk" data-go="artist/${esc(encodeURIComponent(c.illus))}">${esc(c.illus)}</button></p>` : ''}
     <p style="margin-top:12px"><button class="chip" data-act="heart" data-id="${esc(c.id)}" aria-pressed="${!!c.heart}">♥ ${c.heart ? W.heartOn : 'Favorite?'}</button></p></div></div>
+    <div class="sec">${c.copies?.length ? `<div class="row"><span class="own" style="font-size:12px;padding:6px 10px">${W.inCollection}</span><span class="sp"></span><div class="step"><button data-act="minus" data-id="${esc(c.id)}" aria-label="${W.oneLess}">−</button><b>${c.copies.length}</b><button data-act="plus" data-id="${esc(c.id)}" aria-label="${W.oneMore}">+</button></div></div>
+      <p class="hint" style="margin-top:12px">${W.detailsHint}</p>${c.copies.map(k => copyCard(c, k)).join('')}`
+      : `<button class="pri bigadd" data-act="plus" data-id="${esc(c.id)}">${W.addToCollection}</button>`}</div>
     <div class="sec"><span class="mono">${W.prints}</span><div class="chips">${prints.map(p => {
       const have = c.copies?.some(k => k.print === p), w = wants.includes(p);
       return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}</button>`;
     }).join('')}</div><p class="hint" style="margin-top:8px">Tap a print you don't have to add it to your wants.</p></div>
-    <div class="sec"><div class="row"><span class="mono mute">${W.yourCopies}</span><span class="sp"></span><button data-act="addcopy" data-id="${esc(c.id)}" style="min-height:36px">${W.addCopy}</button></div>
-    ${c.copies?.length ? c.copies.map(k => copyCard(c, k)).join('') : `<p class="hint" style="margin-top:6px">${W.noCopies}</p>`}</div>
     ${c.copies?.length ? `<div class="sec"><span class="mono">${W.inBinders}</span><div class="chips">${[...binders.values()].filter(b => b.rule.k === 'pick').map(b => `<button class="chip" data-inb="${esc(b.id)}" data-id="${esc(c.id)}" aria-pressed="${(b.ids || []).includes(c.id)}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="newbinder">${W.newBinder}</button></div></div>` : ''}
     <div class="sec"><span class="mono">${W.details}</span><dl class="dl">
       <dt>${W.set}</dt><dd><button class="lnk" data-go="set/${esc(encodeURIComponent(c.setId))}">${esc(c.setName)}</button></dd>
@@ -557,7 +559,7 @@ function tradeView() {
     <div class="seg" style="margin-top:14px;display:flex">${[['spares', W.spares, spares.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
   if (t === 'spares') {
     main((spares.length ? `<p class="hint pad">${W.sparesNote}</p><div>${sortCards(spares, 'dex').map(c => row(c, `<span class="mono">${c.copies.filter(k => k.spare).map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>`)).join('')}</div>` : `<div class="empty"><p>${W.noSpares}</p></div>`)
-      + (extras.length ? `<div class="band"><span class="mono">Extra copies</span></div><p class="hint" style="padding:0 18px 6px">${W.extrasNote}</p><div>${sortCards(extras, 'dex').map(c => row(c, `<span class="mono">×${c.copies.length}</span>`)).join('')}</div>` : ''));
+      + (extras.length ? `<div class="band"><span class="mono">${W.doubles}</span></div><p class="hint" style="padding:0 18px 6px">${W.extrasNote}</p><div>${sortCards(extras, 'dex').map(c => row(c, `<span class="mono">×${c.copies.length}</span>`)).join('')}</div>` : ''));
   } else if (t === 'wants') {
     main(wants.length ? `<p class="hint pad">${W.wantsNote}</p>${grouped(wants, 'set').map(g => `<div class="band"><span class="mono">${esc(g.label)}<b>${g.items.length}</b></span></div><div>${g.items.map(c => row(c, `<span class="mono">${wantsOf(c).map(p => W.printNames[p]).join(' · ')}</span>`)).join('')}</div>`).join('')}` : `<div class="empty"><p>${W.noWants}</p></div>`);
   } else valueTab();
@@ -988,7 +990,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'scan') { if ($('#dlg').open) $('#dlg').close(); return openScan(); }
   if (d.act === 'fillset') { $('#dlg').close(); st.tapAdd = true; prefs(); location.hash = 'sets'; setTimeout(() => $('#setq')?.focus(), 80); return; }
   if (d.fill) { if ($('#dlg').open) $('#dlg').close(); st.tapAdd = true; prefs(); location.hash = 'set/' + encodeURIComponent(d.fill); return; }
-  if (d.act === 'tapadd') { st.tapAdd = !st.tapAdd; prefs(); t.setAttribute('aria-pressed', st.tapAdd); $('#taphint').textContent = st.tapAdd ? W.tapOn : W.tapOff; setView.redraw?.(); return; }
+  if (d.act === 'tapadd') { st.tapAdd = !st.tapAdd; prefs(); const y = window.scrollY; if (route().v === 'set' || route().v === 'binder') { t.setAttribute('aria-pressed', st.tapAdd); $('#taphint').textContent = st.tapAdd ? W.tapOn : W.tapOff; setView.redraw?.(); } else render(); setTimeout(() => window.scrollTo(0, y), 60); return; }
   if (d.act === 'pickbinder') return binderPicker();
   if (d.act === 'owner') return ownerSheet();
   if (d.binder) { st.binder = d.binder; st.q = ''; picking = false; prefs(); $('#sheet').close(); if (route().v === 'binder') binderView(); else location.hash = 'binder'; window.scrollTo(0, 0); return; }
@@ -1002,8 +1004,9 @@ document.addEventListener('click', async e => {
     t.style.opacity = '.5';
     const c = await quickAdd(d.fadd).catch(() => null); t.style.opacity = '';
     if (!c) return toast(W.offline);
-    buzz(true); { const y = window.scrollY; setView.redraw?.(); window.scrollTo(0, y); }
-    toastUndo(W.fillAdded(c.name, c.copies.length), () => { c.copies.pop(); tidy(c); setView.redraw?.(); });
+    const again = () => { const y = window.scrollY; if (route().v === 'set' || route().v === 'binder') setView.redraw?.(); else render(); setTimeout(() => window.scrollTo(0, y), 60); };
+    buzz(true); again();
+    toastUndo(W.fillAdded(c.name, c.copies.length), () => { c.copies.pop(); tidy(c); again(); });
     return;
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.q || ''); }
@@ -1017,6 +1020,8 @@ document.addEventListener('click', async e => {
   if (d.scanpick) { const x = await api('cards/' + encodeURIComponent(d.scanpick)).catch(() => null); if (!x) return toast(W.offline); scanPaused = false; await foundIt(x, []); return; }
   if (d.act === 'heart') { const c = await ensureCard(d.id); if (!c) return; c.heart = !c.heart; if (c.heart && c.dex?.[0]) { st.fav[c.dex[0]] = c.id; prefs(); } tidy(c); shown = cards.has(c.id) ? null : c; render(); return; }
   if (d.act === 'addcopy') return copySheet(d.id);
+  if (d.act === 'plus') { const c = await quickAdd(d.id).catch(() => null); if (!c) return toast(W.offline); shown = null; buzz(true); render(); toastUndo(W.fillAdded(c.name, c.copies.length), () => { c.copies.pop(); tidy(c); render(); }); return; }
+  if (d.act === 'minus') { const c = cards.get(d.id); if (!c?.copies.length) return; const before = clone(c); c.copies.pop(); tidy(c); if (!cards.has(c.id)) shown = c; render(); toastUndo(W.oneRemoved, () => { putCard(before); shown = null; render(); }); return; }
   if (d.act === 'rmcopy') return removeCopy();
   if (d.act === 'addsealed') return sealedSheet();
   if (d.act === 'rmsealed') { const x = sealed.get(d.id); drop(d.id); $('#sheet').close(); render(); toastUndo('Removed.', () => { putSealed(x); render(); }); return; }
