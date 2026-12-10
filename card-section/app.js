@@ -141,6 +141,18 @@ function priceOf(d) {
   for (const k in PRICEKEY) for (const v of PRICEKEY[k]) if (t[v]?.marketPrice != null) { o[k] = t[v].marketPrice; break; }
   return Object.keys(o).length ? o : null;
 }
+const gapsData = () => getJSON(new URL('data/gaps.json', location.href).href, 8000).catch(() => null);
+const SUBSET = /classic collection|trainer gallery|galarian gallery|shiny vault|radiant collection/i;
+/* Promos printed for a set's release but numbered in a promo set (e.g. "(30th Celebration)"). */
+async function relatedOf(id) {
+  const list = (await gapsData())?.related?.[id] || [];
+  return list.map(r => {
+    const cid = r.s + '-' + r.n, m = SETMETA[r.s] || {};
+    if (!cards.has(cid) && !EXTRA.has(cid)) EXTRA.set(cid, { id: cid, name: r.name, num: String(r.n), setId: r.s, setName: m.name || setName(r.s) || '', official: 0, serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: `https://tcgplayer-cdn.tcgplayer.com/product/${+r.p}_200w.jpg`, dex: [], types: [], cat: '', rarity: r.r || '', illus: '', variants: { holo: true }, price: null, priceAt: today() });
+    const c = cards.get(cid) || EXTRA.get(cid);
+    return { id: cid, localId: String(r.n), name: c.name, image: c.img };
+  });
+}
 /* New sets can be missing their last cards (secret rares) in the main card list.
    A second free list (pokemontcg.io) fills the gap; those cards are kept like any other. */
 const EXTRA = new Map();
@@ -150,7 +162,7 @@ async function fillGaps(id, s, have) {
   let got = null;
   try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 3 * 864e5) got = c.list; } catch (e) {}
   // First the list this app keeps itself, checked against TCGplayer every day.
-  const mine = (await getJSON(new URL('data/gaps.json', location.href).href, 8000).catch(() => null))?.gaps?.[id];
+  const mine = (await gapsData())?.gaps?.[id];
   if (mine?.length) got = mine.map(x => ({ num: String(x.n), v: x.v || '', name: x.name, image: `https://tcgplayer-cdn.tcgplayer.com/product/${+x.p}_200w.jpg`, hp: 0, rarity: x.r || '', illus: '', dex: [], types: [], cat: '' }));
   if (!got) {
     const name = String(s.name || '').replace(/["\\]/g, '');
@@ -175,7 +187,7 @@ async function fillGaps(id, s, have) {
     if (x.v && have.some(c => c.id === cid)) continue;
     const nm = x.v ? `${x.name} (${x.v})` : x.name;
     EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
-    out.push({ id: cid, localId: num, name: nm, image: x.image });
+    out.push({ id: cid, localId: num, name: nm, image: x.image, sub: SUBSET.test(x.v || '') });
   }
   return out;
 }
@@ -665,6 +677,8 @@ async function setView(id, inBinder) {
   const base = n => String(n || '').split(/:| - | Trainer Gallery| Galarian Gallery| Shiny Vault| Classic Collection/)[0].trim().toLowerCase();
   const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id));
   const extra = [];
+  const promos = await relatedOf(id).catch(() => []);
+  if (st.master && promos.length) extra.push({ name: W.promosFor, cards: promos });
   if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(holdable) }); }
   if (!here()) return;
   const mainCards = (s.cards || []).filter(holdable);
@@ -679,7 +693,7 @@ async function setView(id, inBinder) {
     if (!st.master && SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
     const haveAll = full.filter(c => cards.get(c.id)?.copies?.length).length;
     $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${mainCards.length > off ? `<p class="hint" style="margin-top:6px">${W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, full.length - mainCards.length)}</p>` : ''}
-      ${partners.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
+      ${partners.length || promos.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;
   const pocket = c => {
@@ -698,7 +712,7 @@ async function setView(id, inBinder) {
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
   const fresh = gaps.filter(g => !mainCards.some(c => c.id === g.id));
-  if (fresh.length && here()) { mainCards.push(...fresh); mainCards.sort((a, b) => String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }) || (a.id.length - b.id.length)); setView.redraw(); }
+  if (fresh.length && here()) { mainCards.push(...fresh); mainCards.sort((a, b) => (a.sub ? 1 : 0) - (b.sub ? 1 : 0) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }) || (a.id.length - b.id.length)); setView.redraw(); }
 }
 
 /* ---------- Trade: spares, wants, and the only place money shows ---------- */
