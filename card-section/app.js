@@ -710,7 +710,7 @@ async function setView(id, inBinder) {
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
   };
   main(binderTools(`<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + '<div id="setbody"></div>');
-  setView.redraw = () => { if (!here()) return; lists(); count(); draw(); $('#setbody').insertAdjacentHTML('beforeend', `<div class="pad" style="text-align:center"><button class="plain" data-act="owncard" data-id="${esc(id)}">${W.notListed}</button></div>`); }; setView.redraw();
+  setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
   const fresh = gaps.filter(g => !mainCards.some(c => c.id === g.id));
