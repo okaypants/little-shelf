@@ -118,7 +118,7 @@ const SETMETA = (() => { try { return JSON.parse(localStorage.getItem(LK + '.set
 async function setDetail(id) {
   const s = await api('sets/' + encodeURIComponent(id));
   if (s) {
-    SETMETA[id] = { name: s.name, serie: s.serie?.id || '', serieName: s.serie?.name || '', date: s.releaseDate || '', official: s.cardCount?.official || 0, total: s.cardCount?.total || 0, logo: s.logo || '' };
+    SETMETA[id] = { name: s.name, serie: s.serie?.id || '', serieName: s.serie?.name || '', date: s.releaseDate || '', official: s.cardCount?.official || 0, total: s.cardCount?.total || 0, logo: s.logo || '', all: SETMETA[id]?.all || 0 };
     try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {}
   }
   return s;
@@ -151,7 +151,7 @@ async function fillGaps(id, s, have) {
   try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 3 * 864e5) got = c.list; } catch (e) {}
   // First the list this app keeps itself, checked against TCGplayer every day.
   const mine = (await getJSON(new URL('data/gaps.json', location.href).href, 8000).catch(() => null))?.gaps?.[id];
-  if (mine?.length) got = mine.map(x => ({ num: String(x.n), name: x.name, image: `https://tcgplayer-cdn.tcgplayer.com/product/${+x.p}_200w.jpg`, hp: 0, rarity: x.r || '', illus: '', dex: [], types: [], cat: '' }));
+  if (mine?.length) got = mine.map(x => ({ num: String(x.n), v: x.v || '', name: x.name, image: `https://tcgplayer-cdn.tcgplayer.com/product/${+x.p}_200w.jpg`, hp: 0, rarity: x.r || '', illus: '', dex: [], types: [], cat: '' }));
   if (!got) {
     const name = String(s.name || '').replace(/["\\]/g, '');
     const sets = await getJSON(PTCG + 'sets?q=' + encodeURIComponent(`name:"${name}"`) + '&select=id,name', 10000);
@@ -169,11 +169,13 @@ async function fillGaps(id, s, have) {
   const out = [], dex = DEX || [];
   for (const x of got) {
     if (!x.dex?.length && dex.length) { let bn = 0, bs = 0; for (let i = 0; i < dex.length; i++) { if (!dex[i]) continue; const sc = nameScore(dex[i], x.name.replace(/\b(ex|EX|GX|V|VMAX|VSTAR)\b/g, '')); if (sc > bs) { bs = sc; bn = i + 1; } } if (bs >= 0.9) { x.dex = [bn]; x.cat = 'Pokemon'; } }
-    if (!x.num || !x.image || known.has(strip0(x.num))) continue;
+    if (!x.num || !x.image || (!x.v && known.has(strip0(x.num)))) continue;
     const num = width && /^\d+$/.test(x.num) ? x.num.padStart(width, '0') : x.num;
-    const cid = id + '-' + num;
-    EXTRA.set(cid, { id: cid, name: x.name, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
-    out.push({ id: cid, localId: num, name: x.name, image: x.image });
+    const cid = id + '-' + num + (x.v ? '_' + norm(x.v).replace(/ /g, '') : '');
+    if (x.v && have.some(c => c.id === cid)) continue;
+    const nm = x.v ? `${x.name} (${x.v})` : x.name;
+    EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
+    out.push({ id: cid, localId: num, name: nm, image: x.image });
   }
   return out;
 }
@@ -407,7 +409,7 @@ function binderPicker() {
    <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length), owned())}
    <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => { const l = binderCards(b); return opt('b:' + b.id, b.name, W.nCards(l.length), l); }).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
    <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div>
-   ${sets.length ? `<div class="band"><span class="mono">${W.setBinders}</span></div>${sets.map(s => opt('set:' + s.id, s.name, s.n + (s.official ? ' of ' + s.official : ''), owned().filter(c => c.setId === s.id))).join('')}` : ''}</div>`;
+   ${sets.length ? `<div class="band"><span class="mono">${W.setBinders}</span></div>${sets.map(s => opt('set:' + s.id, s.name, s.n + (s.of ? ' of ' + s.of : ''), owned().filter(c => c.setId === s.id))).join('')}` : ''}</div>`;
   $('#sheet').showModal();
 }
 function binderSheet(id) {
@@ -609,15 +611,21 @@ async function toggleWant(id, print) {
 }
 
 /* ---------- Sets ---------- */
+/* How many cards a set has in all: numbered, secret and filled-in ones. */
+function allOf(id, official) {
+  const m = SETMETA[id] || {}, x = (SETS || []).find(v => v.id === id) || {};
+  return m.all || Math.max(m.total || 0, x.total || 0, m.official || 0, x.official || 0, official || 0);
+}
 function setStats() {
   const m = new Map();
-  for (const c of owned()) { if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, official: c.official, date: c.setDate, era: eraOf(c) }); const s = m.get(c.setId); if (!/^[A-Z]/i.test(c.num) || /^\d+$/.test(c.num)) { if ((parseInt(c.num) || 0) <= (s.official || 9999)) s.n++; } }
+  for (const c of owned()) { if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, of: allOf(c.setId, c.official), date: c.setDate, era: eraOf(c) }); m.get(c.setId).n++; }
   return [...m.values()];
 }
 function setRow(s) {
   const meta = SETMETA[s.id] || {}, logo = imgOf(meta.logo || (SETS || []).find(x => x.id === s.id)?.logo || '', '').replace(/\/\.webp$/, '.webp');
-  const done = s.official && s.n >= s.official;
-  return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.official ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.official * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.official ? ' / ' + s.official : ''}</span></button>`;
+  s.of = s.of || allOf(s.id, s.official);
+  const done = s.of && s.n >= s.of;
+  return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.of ? ' / ' + s.of : ''}</span></button>`;
 }
 function setsView() {
   head(`<div class="hrow"><h1>${W.sets}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
@@ -633,12 +641,12 @@ function drawSets(q) {
   const hit = s => !q || norm(s.name + ' ' + s.id).includes(norm(q));
   let h = '';
   if (!q) {
-    const close = [...mine.values()].filter(x => x.official && x.n < x.official && x.n / x.official >= 0.4).sort((a, b) => (a.official - a.n) - (b.official - b.n)).slice(0, 3);
-    if (close.length) h += `<div class="band"><span class="mono">${W.closest}</span></div><div>${close.map(x => setRow(x).replace('</h3>', `</h3><span class="hint">${x.official - x.n} to go</span>`)).join('')}</div>`;
+    const close = [...mine.values()].filter(x => x.of && x.n < x.of && x.n / x.of >= 0.4).sort((a, b) => (a.of - a.n) - (b.of - b.n)).slice(0, 3);
+    if (close.length) h += `<div class="band"><span class="mono">${W.closest}</span></div><div>${close.map(x => setRow(x).replace('</h3>', `</h3><span class="hint">${x.of - x.n} to go</span>`)).join('')}</div>`;
     if (mine.size) h += `<div class="band"><span class="mono">${W.yourSets}<b>${mine.size}</b></span></div><div>${[...mine.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(setRow).join('')}</div>`;
   }
   const list = all.filter(hit);
-  h += `<div class="band"><span class="mono">${W.allSets}<b>${list.length || ''}</b></span></div>` + (SETS ? (list.length ? `<div>${list.map(s => setRow(mine.get(s.id) || { id: s.id, name: s.name, n: 0, official: s.official })).join('')}</div>` : `<p class="hint pad">${W.noResults}</p>`) : `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
+  h += `<div class="band"><span class="mono">${W.allSets}<b>${list.length || ''}</b></span></div>` + (SETS ? (list.length ? `<div>${list.map(s => setRow(mine.get(s.id) || { id: s.id, name: s.name, n: 0, of: allOf(s.id, s.official) })).join('')}</div>` : `<p class="hint pad">${W.noResults}</p>`) : `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
   if (!q) h += `<div class="band"><span class="mono">${W.sealed}</span></div><p class="hint" style="padding:0 18px 6px">${W.sealedNote}</p><div>${[...sealed.values()].sort((a, b) => (b.added || 0) - (a.added || 0)).map(x => `<button class="lr" data-sealed="${esc(x.id)}" style="grid-template-columns:1fr auto"><div><h3>${esc(x.name)}</h3><span class="mono mute">${[x.qty > 1 ? '×' + x.qty : '', fd(x.got), x.where].filter(Boolean).map(esc).join(' · ')}</span></div><span class="r">›</span></button>`).join('')}</div><div class="pad"><button data-act="addsealed">${W.addSealed}</button></div>`;
   out.innerHTML = h;
 }
@@ -667,8 +675,10 @@ async function setView(id, inBinder) {
   lists();
   const off = s.cardCount?.official || mainCards.length;
   const count = () => {
-    const total = full.length || off, haveAll = full.filter(c => cards.get(c.id)?.copies?.length).length;
-    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${mainCards.length > off ? `<p class="hint" style="margin-top:6px">${W.splitLine(off, mainCards.length - off, full.length - mainCards.length)}</p>` : ''}
+    const total = full.length || off;
+    if (!st.master && SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
+    const haveAll = full.filter(c => cards.get(c.id)?.copies?.length).length;
+    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${mainCards.length > off ? `<p class="hint" style="margin-top:6px">${W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, full.length - mainCards.length)}</p>` : ''}
       ${partners.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;
@@ -688,7 +698,7 @@ async function setView(id, inBinder) {
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
   const fresh = gaps.filter(g => !mainCards.some(c => c.id === g.id));
-  if (fresh.length && here()) { mainCards.push(...fresh); setView.redraw(); }
+  if (fresh.length && here()) { mainCards.push(...fresh); mainCards.sort((a, b) => String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }) || (a.id.length - b.id.length)); setView.redraw(); }
 }
 
 /* ---------- Trade: spares, wants, and the only place money shows ---------- */

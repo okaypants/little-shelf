@@ -123,7 +123,7 @@ const W = {
   takePhoto: 'Take or pick a photo',
   photoFail: 'That photo didn\'t work. Try another.',
   masterSet: 'Include the extras',
-  splitLine: (num, sec, ext) => [`${num} numbered`, `${sec} secret`, ext ? `${ext} extras` : ''].filter(Boolean).join(' · '),
+  splitLine: (num, sec, spec, ext) => [`${num} numbered`, sec > 0 ? `${sec} secret` : '', spec ? `${spec} special versions` : '', ext ? `${ext} extras` : ''].filter(Boolean).join(' · '),
   onlyMine: 'Only mine',
   close: 'Close',
   print: 'Print',

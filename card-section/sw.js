@@ -1,4 +1,4 @@
-const V = 'card-section-v11';
+const V = 'card-section-v12';
 const SHELL = ['./', 'index.html', 'words.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const MEDIA = ['assets.tcgdex.net', 'images.pokemontcg.io', 'tcgplayer-cdn.tcgplayer.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const DATA = ['api.tcgdex.net', 'api.pokemontcg.io', 'pokeapi.co'];
