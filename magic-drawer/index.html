@@ -168,6 +168,8 @@ dialog.sheet .dh{padding-top:16px}
 .found .cd{width:70px}
 .found h3{font-size:18px}
 .found .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.found{max-height:46dvh;overflow:auto}
+.scantop button[aria-pressed=true]{background:var(--acc);color:#fff}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
@@ -181,6 +183,7 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;oversc
 input,textarea{-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none;pointer-events:none;-webkit-touch-callout:none}
 a,button{-webkit-touch-callout:none}
+[hidden]{display:none!important}
 /* magic drawer */
 .dots{display:inline-flex;gap:3px;vertical-align:-1px}
 .dots i{width:12px;height:12px;border-radius:50%;border:1.2px solid var(--ink);display:inline-block}
