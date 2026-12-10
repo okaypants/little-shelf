@@ -163,12 +163,17 @@ dialog.sheet .dh{padding-top:16px}
 .scantop .mono{flex:1;color:#fff}
 .scantop button{background:#fff}
 .scanmsg{position:fixed;left:0;right:0;top:calc(44% + min(68vw,330px)*.7 + 12px);text-align:center;font:500 13px 'IBM Plex Mono',ui-monospace,monospace;color:#fff;padding:0 20px;z-index:3}
-.scanfoot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));z-index:3;display:grid;gap:10px}
+.scanbottom{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));z-index:3;display:grid;gap:12px;justify-items:center}
+.scanfoot{width:100%;display:grid;gap:10px}
+.shutter{width:68px;height:68px;min-height:0;padding:0;border-radius:50%;background:transparent;border:3px solid #fff;box-shadow:none;display:grid;place-items:center}
+.shutter i{width:52px;height:52px;border-radius:50%;background:#fff;display:block}
+.shutter:active{transform:scale(.94);box-shadow:none}
+.guide.shot{border-color:#fff;border-width:6px}
 .found{background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);box-shadow:3px 3px 0 #000;padding:12px;display:grid;grid-template-columns:70px 1fr;gap:12px}
 .found .cd{width:70px}
 .found h3{font-size:18px}
 .found .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
-.found{max-height:46dvh;overflow:auto}
+.found{max-height:40dvh;overflow:auto}
 .scantop button[aria-pressed=true]{background:var(--acc);color:#fff}
 
 /* toast */

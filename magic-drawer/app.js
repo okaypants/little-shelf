@@ -493,7 +493,7 @@ function guideBox() {
 function strip(box, fx, fy, fw, fh, outH, raw) {
   const sw = box.w * fw, sh = box.h * fh, k = outH / sh;
   const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = outH;
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
   x.drawImage(box.src, box.x + box.w * fx, box.y + box.h * fy, sw, sh, 0, 0, c.width, c.height);
   try {
     const im = x.getImageData(0, 0, c.width, c.height), p = im.data, hist = new Array(256).fill(0);
@@ -511,10 +511,19 @@ function strip(box, fx, fy, fw, fh, outH, raw) {
 function lev(a, b) { const m = a.length, n = b.length; if (!m || !n) return m + n; let prev = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
 const sim = (a, b) => (!a || !b) ? 0 : 1 - lev(a, b) / Math.max(a.length, b.length);
 const cleanTitle = t => String(t).replace(/[^A-Za-z',\- ]/g, ' ').split(/\s+/).filter(w => w.length > 1 || /^[aAI]$/.test(w)).join(' ').trim();
+/* "117/281 U" above "KTR • EN". Tiny type gets misread, so a set code is checked against the real list,
+   trying the usual mix-ups (0/O, 1/I, 5/S, 8/B) before giving up. */
+function fixSet(code) {
+  if (!SETS || setOf(code.toLowerCase())) return code;
+  const swaps = { 0: 'O', O: '0', 1: 'I', I: '1', 5: 'S', S: '5', 8: 'B', B: '8', 6: 'G', G: '6', 2: 'Z', Z: '2' };
+  for (let i = 0; i < code.length; i++) { const r = swaps[code[i]]; if (r) { const t = code.slice(0, i) + r + code.slice(i + 1); if (setOf(t.toLowerCase())) return t; } }
+  return SETS ? '' : code;
+}
 function readCorner(t) {
-  const up = String(t).toUpperCase();
-  const set = up.match(/\b([A-Z][A-Z0-9]{2,4})\s*[^A-Z0-9\n]{0,3}\s*EN\b/), num = up.match(/\b0*(\d{1,4})(?:\s*\/\s*\d{1,4})?\b/);
-  return set && num ? { set: set[1], num: num[1] } : null;
+  const up = String(t).toUpperCase().replace(/[|]/g, 'I');
+  const m = up.match(/\b([A-Z0-9]{3,5})\s*[^A-Z0-9\n]{0,3}\s*[EF][NM]\b/), num = up.match(/\b[O0]*(\d{1,4})(?:\s*\/\s*\d{1,4})?\b/);
+  const set = m ? fixSet(m[1]) : '';
+  return set && num ? { set, num: num[1] } : null;
 }
 /* The card's name: read a tall band across the top, so the card needn't sit exactly in the frame.
    Returns the likely lines, top one first. */
@@ -526,8 +535,12 @@ async function readName(w, box) {
 /* The small print: set code and number name one exact printing. */
 async function readSmallPrint(w, box) {
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const r = await w.recognize(strip(box, -0.03, 0.8, 0.6, 0.22, 300, true));
-  return readCorner(r.data.text);
+  // wide first, in case the card sits high or low; then close in on the corner, enlarged, for very small type
+  for (const a of [[-0.03, 0.8, 0.6, 0.22, 300], [0.02, 0.915, 0.46, 0.075, 220], [-0.02, 0.86, 0.5, 0.1, 260]]) {
+    const r = await w.recognize(strip(box, a[0], a[1], a[2], a[3], a[4], true)), c = readCorner(r.data.text);
+    if (c) return c;
+  }
+  return null;
 }
 async function lookupName(text) {
   let c = await cardByName(text);
@@ -574,11 +587,12 @@ async function matchPicture(card, box) {
   return scored[0].d < scored[1].d * 0.88 && scored[0].d < 0.75 ? scored[0].p : card;
 }
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
-let lastCorner = '', cornerStable = 0, guessed = '', lastKeys = [];
+let lastCorner = '', cornerStable = 0, guessed = '', lastKeys = [], seeing = false;
 async function tick() {
   const w = await reader(); const box = guideBox();
   if (!box.w || (!feedImg && !$('#video').videoWidth)) return;
   const lines = await readName(w, box), keys = lines.map(norm);
+  seeing = lines.length > 0;
   if (present && keys.some(k => sim(k, present.read) >= 0.72 || sim(k, present.name) >= 0.72)) { gone = 0; return; } // the same card is still in view
   let card = null, corner = null, exact = false, text = '', key = '';
   const steady = lines.filter((l, i) => lastKeys.some(k => sim(k, keys[i]) >= 0.72));
@@ -594,6 +608,7 @@ async function tick() {
     if (corner) {
       const ck = corner.set + '/' + corner.num;
       if (present && present.corner === ck) { gone = 0; return; }
+      seeing = true;
       cornerStable = ck === lastCorner ? cornerStable + 1 : 1; lastCorner = ck;
       if (cornerStable >= 2) { const c = await cardByPrinting(corner.set, corner.num); if (c && (key.length < 5 || sim(norm(c.name), key) >= 0.4 || cornerStable >= 3)) { card = c; exact = true; } }
     }
@@ -639,11 +654,46 @@ async function toggleTorch() {
   const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
   try { torch = !torch; await tr.applyConstraints({ advanced: [{ torch }] }); $('[data-act=torch]')?.setAttribute('aria-pressed', torch); } catch (e) { torch = false; }
 }
+let tickBusy = null, capturing = false, stuckAt = 0, autoShot = false;
 async function loop(sess) {
   while (running && sess === scanSession) {
-    try { await tick(); if (!present && guessed === '') scanMsg(W.pointCard); else if ($('.guide.hit')) scanMsg(''); } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.pointCard); }
+    if (!capturing) {
+      tickBusy = (async () => { try { await tick(); if (!present && guessed === '') scanMsg(W.pointCard); else if ($('.guide.hit')) scanMsg(''); } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.pointCard); } })();
+      await tickBusy; tickBusy = null;
+      // something is in the frame but it won't read: take a still and look harder, once
+      if (running && sess === scanSession && !present && seeing && !autoShot) { stuckAt = stuckAt || Date.now(); if (Date.now() - stuckAt > 3500) { autoShot = true; await capture(true); } } else if (present || !seeing) { stuckAt = 0; if (!seeing) autoShot = false; }
+    }
     await new Promise(r => setTimeout(r, 280));
   }
+}
+/* The shutter: freeze one sharp frame and read it every way we can. */
+function freeze() {
+  const b = guideBox(); if (b.src.tagName !== 'VIDEO') return b;
+  const c = document.createElement('canvas'); c.width = b.src.videoWidth; c.height = b.src.videoHeight; c.getContext('2d').drawImage(b.src, 0, 0);
+  return { src: c, x: b.x, y: b.y, w: b.w, h: b.h };
+}
+async function capture(auto) {
+  if (capturing || !running) return; capturing = true;
+  const sess = scanSession;
+  try {
+    if (tickBusy) await tickBusy;
+    const box = freeze(), w = await reader();
+    if (!auto) { flash('shot'); setTimeout(() => { if ($('.guide.shot')) flash(''); }, 180); }
+    scanMsg(W.reading);
+    const lines = await readName(w, box);
+    let card = null, exact = false, text = lines[0] || '';
+    for (const l of lines) { card = await lookupName(l).catch(() => null); if (card) { text = l; break; } }
+    const corner = await readSmallPrint(w, box);
+    if (corner) { const c = await cardByPrinting(corner.set, corner.num).catch(() => null); if (c && (!card || c.o === card.o)) { card = c; exact = true; } }
+    if (!running || sess !== scanSession) return;
+    if (card && !exact) card = (await within(matchPicture(card, box), 3000)) || card;
+    if (card) {
+      if (auto && present && present.name === norm(card.name)) return;
+      present = { read: norm(text), name: norm(card.name), corner: corner ? corner.set + '/' + corner.num : '' };
+      const c = bump(card, 1); scanCount++; flash('hit'); buzz(true); showScanned(c);
+    } else { flash('unsure'); buzz(false); guessed = norm(text) || 'shot'; if (text) await showGuesses(text); else scanMsg(W.unsure); }
+  } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.unsure); }
+  finally { capturing = false; stuckAt = 0; }
 }
 const scanMsg = t => { const e = $('#scanmsg'); if (e) e.textContent = t; };
 const flash = k => { const g = $('.guide'); if (g) g.className = 'guide' + (k ? ' ' + k : ''); };
@@ -653,14 +703,14 @@ function buzz(ok) {
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = ok ? 880 : 330; g.gain.setValueAtTime(0.1, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.12); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.13); } catch (e) {}
 }
 async function openScan() {
-  scanSession++; scanCount = 0; present = null; lastKey = ''; lastKeys = []; stable = 0; gone = 0; lastCorner = ''; cornerStable = 0; guessed = ''; torch = false;
+  scanSession++; scanCount = 0; present = null; lastKey = ''; lastKeys = []; stable = 0; gone = 0; lastCorner = ''; cornerStable = 0; guessed = ''; torch = false; capturing = false; stuckAt = 0; autoShot = false; seeing = false;
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<div class="guide"></div></div>
    <div class="scantop"><span class="mono">${W.scanTitle}</span><button data-act="torch" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot" id="scanfoot"></div>`;
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanbottom"><div class="scanfoot" id="scanfoot"></div><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><i></i></button></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
-    if (!TEST) { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); $('#video').srcObject = stream; await $('#video').play(); }
+    if (!TEST) { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); $('#video').srcObject = stream; await $('#video').play(); }
     try { const tr = stream && stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; if (caps.torch) $('[data-act=torch]').hidden = false; if (caps.focusMode && caps.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
     await reader(); running = true; scanMsg(W.pointCard); loop(scanSession);
   } catch (e) { scanMsg(W.noCamera); }
@@ -719,6 +769,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'typeit') { closeScan(); return searchSheet(); }
   if (d.act === 'torch') return toggleTorch();
+  if (d.act === 'shutter') return capture(false);
   if (d.swap) { const from = cards.get(d.from), to = await cardById(d.swap).catch(() => null); if (!to) return; if (from) bump(from, -1); const c = bump(to, 1); present = present && Object.assign(present, { corner: '' }); return showScanned(c); }
   if (d.guess) { const c = await cardByName(d.guess, true).catch(() => null); if (!c) return; present = { read: guessed, name: norm(c.name), corner: '' }; const m = bump(c, 1); scanCount++; flash('hit'); buzz(true); return showScanned(m); }
   if (d.act === 'scanundo') { scanCount = Math.max(0, scanCount - 1); const c = cards.get(d.id); if (c) bump(c, -1); $('#scanfoot').innerHTML = ''; flash(''); return; }
