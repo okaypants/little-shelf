@@ -1,4 +1,4 @@
-const V = 'card-section-v7';
+const V = 'card-section-v8';
 const SHELL = ['./', 'index.html', 'words.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const MEDIA = ['assets.tcgdex.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const DATA = ['api.tcgdex.net', 'pokeapi.co'];

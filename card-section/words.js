@@ -113,6 +113,8 @@ const W = {
   fillOn: 'Tap each card you have.',
   fillAdded: (n, k) => k > 1 ? `${n} added. You have ${k}.` : `${n} added.`,
   openCard: 'Open card page',
+  wholeSet: 'Whole set',
+  onlyMine: 'Only mine',
   close: 'Close',
   print: 'Print',
   peekHint: 'Tap a card to add it or set it up.',

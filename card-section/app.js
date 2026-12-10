@@ -19,9 +19,9 @@ const TEST = /[?&]test\b/.test(location.search);
 /* ---------- storage: everything on the phone ---------- */
 const cards = new Map(), sealed = new Map(), binders = new Map();
 const LK = 'cardsection.v1';
-const st = { owner: '', tapAdd: true, binder: 'all', look: 'pages', group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
+const st = { owner: '', tapAdd: true, setMine: false, binder: 'all', look: 'pages', group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ owner: st.owner, tapAdd: st.tapAdd, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -364,12 +364,13 @@ function drawBinder() {
 function binderPicker() {
   const sets = setStats().sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const cur = st.binder || 'all';
-  const opt = (k, name, sub) => `<button class="lr" data-binder="${esc(k)}" style="grid-template-columns:1fr auto"><div><h3>${esc(name)}</h3>${sub ? `<span class="mono mute">${esc(sub)}</span>` : ''}</div><span class="r">${cur === k ? '●' : ''}</span></button>`;
+  const peek = list => list.length ? `<span class="bthumbs">${sortCards(list, 'added').slice(0, 7).map(c => cardFace(c, { heart: false })).join('')}${list.length > 7 ? `<span class="more mono">+${list.length - 7}</span>` : ''}</span>` : '';
+  const opt = (k, name, sub, list) => `<button class="lr bpick" data-binder="${esc(k)}" style="grid-template-columns:1fr auto"><div><h3>${esc(name)}</h3>${sub ? `<span class="mono mute">${esc(sub)}</span>` : ''}${peek(list || [])}</div><span class="r">${cur === k ? '●' : ''}</span></button>`;
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.binders}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
-   <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length))}
-   <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => opt('b:' + b.id, b.name, W.nCards(binderCards(b).length))).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
+   <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length), owned())}
+   <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => { const l = binderCards(b); return opt('b:' + b.id, b.name, W.nCards(l.length), l); }).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
    <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div>
-   ${sets.length ? `<div class="band"><span class="mono">${W.setBinders}</span></div>${sets.map(s => opt('set:' + s.id, s.name, s.n + (s.official ? ' of ' + s.official : ''))).join('')}` : ''}</div>`;
+   ${sets.length ? `<div class="band"><span class="mono">${W.setBinders}</span></div>${sets.map(s => opt('set:' + s.id, s.name, s.n + (s.official ? ' of ' + s.official : ''), owned().filter(c => c.setId === s.id))).join('')}` : ''}</div>`;
   $('#sheet').showModal();
 }
 function binderSheet(id) {
@@ -573,7 +574,8 @@ async function setView(id, inBinder) {
   const here = () => inBinder ? route().v === 'binder' && st.binder === 'set:' + id : route().v === 'set' && route().arg === id;
   if (!s || !here()) return;
   if ($('#setname')) $('#setname').textContent = s.name;
-  const list = (s.cards || []).filter(holdable);
+  const full = (s.cards || []).filter(holdable);
+  const list = st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full;
   const off = s.cardCount?.official || list.length;
   const count = () => {
     const haveMain = list.filter(c => cards.get(c.id)?.copies?.length && (parseInt(c.localId) || 0) <= off && /^\d+$/.test(c.localId)).length;
@@ -590,7 +592,7 @@ async function setView(id, inBinder) {
     else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
   };
-  main(binderTools() + '<div id="setbody"></div>');
+  main(binderTools(`<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + '<div id="setbody"></div>');
   setView.redraw = () => { if (!here()) return; count(); draw(); }; setView.redraw();
 }
 
@@ -1069,6 +1071,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'pickcards') { picking = !picking; drawBinder(); return; }
   if (d.pickin) { const b = binders.get((st.binder || '').slice(2)); if (!b) return; const s = new Set(b.ids || []); s.has(d.pickin) ? s.delete(d.pickin) : s.add(d.pickin); b.ids = [...s]; putBinder(b); const y = window.scrollY; drawBinder(); window.scrollTo(0, y); return; }
   if (d.inb) { const b = binders.get(d.inb); if (!b) return; const s = new Set(b.ids || []); s.has(d.id) ? s.delete(d.id) : s.add(d.id); b.ids = [...s]; putBinder(b); render(); return; }
+  if (d.setmine) { st.setMine = d.setmine === 'true'; prefs(); const y = window.scrollY; render(); setTimeout(() => window.scrollTo(0, y), 60); return; }
   if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
   if (d.act === 'peekclose') return closePeek();
   if (d.act === 'pkplus' || d.act === 'pkminus' || d.pkprint || d.pkcond) {
