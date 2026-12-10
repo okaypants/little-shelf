@@ -1,7 +1,7 @@
-const V = 'card-section-v9';
+const V = 'card-section-v10';
 const SHELL = ['./', 'index.html', 'words.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-const MEDIA = ['assets.tcgdex.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-const DATA = ['api.tcgdex.net', 'pokeapi.co'];
+const MEDIA = ['assets.tcgdex.net', 'images.pokemontcg.io', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const DATA = ['api.tcgdex.net', 'api.pokemontcg.io', 'pokeapi.co'];
 const MINE = k => k.startsWith('card-section');
 
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

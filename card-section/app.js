@@ -98,7 +98,7 @@ async function getJSON(url, ms = 12000) {
   } finally { clearTimeout(to); }
 }
 const api = p => getJSON(API + p);
-const imgOf = (base, q = 'low') => typeof base === 'string' && /^https:\/\/assets\.tcgdex\.net\/[\w/.-]+$/.test(base) ? base + '/' + q + '.webp' : '';
+const imgOf = (base, q = 'low') => typeof base !== 'string' ? '' : /^https:\/\/assets\.tcgdex\.net\/[\w/.-]+$/.test(base) ? base + '/' + q + '.webp' : /^https:\/\/images\.pokemontcg\.io\/[\w/.-]+\.png$/.test(base) ? (q === 'high' ? base.replace(/\.png$/, '_hires.png') : base) : '';
 const setIdOf = id => String(id).slice(0, String(id).lastIndexOf('-'));
 
 /* Every set, kept on the phone for a week. */
@@ -141,8 +141,41 @@ function priceOf(d) {
   for (const k in PRICEKEY) for (const v of PRICEKEY[k]) if (t[v]?.marketPrice != null) { o[k] = t[v].marketPrice; break; }
   return Object.keys(o).length ? o : null;
 }
+/* New sets can be missing their last cards (secret rares) in the main card list.
+   A second free list (pokemontcg.io) fills the gap; those cards are kept like any other. */
+const EXTRA = new Map();
+const PTCG = 'https://api.pokemontcg.io/v2/';
+async function fillGaps(id, s, have) {
+  const key = LK + '.gap.' + id;
+  let got = null;
+  try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 3 * 864e5) got = c.list; } catch (e) {}
+  if (!got) {
+    const name = String(s.name || '').replace(/["\\]/g, '');
+    const sets = await getJSON(PTCG + 'sets?q=' + encodeURIComponent(`name:"${name}"`) + '&select=id,name', 10000);
+    const ps = (sets?.data || []).find(x => norm(x.name) === norm(name));
+    got = [];
+    if (ps) {
+      const j = await getJSON(PTCG + 'cards?q=' + encodeURIComponent('set.id:' + ps.id) + '&pageSize=250&select=id,name,number,images,hp,rarity,artist,nationalPokedexNumbers,types,supertype', 20000);
+      got = (j?.data || []).map(x => ({ num: String(x.number || ''), name: x.name || '', image: x.images?.small || '', hp: +x.hp || 0, rarity: x.rarity || '', illus: x.artist || '', dex: x.nationalPokedexNumbers || [], types: x.types || [], cat: x.supertype || '' }));
+    }
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: got })); } catch (e) {}
+  }
+  const strip0 = v => String(v).replace(/^0+(?=\d)/, '').toUpperCase();
+  const known = new Set(have.map(c => strip0(c.localId)));
+  const width = have.find(c => /^0\d/.test(c.localId))?.localId.length || 0;
+  const out = [];
+  for (const x of got) {
+    if (!x.num || !x.image || known.has(strip0(x.num))) continue;
+    const num = width && /^\d+$/.test(x.num) ? x.num.padStart(width, '0') : x.num;
+    const cid = id + '-' + num;
+    EXTRA.set(cid, { id: cid, name: x.name, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
+    out.push({ id: cid, localId: num, name: x.name, image: x.image });
+  }
+  return out;
+}
 async function fullCard(id) {
   if (cards.has(id)) return cards.get(id);
+  if (EXTRA.has(id)) return Object.assign({}, EXTRA.get(id), { copies: [], want: false, heart: false });
   const d = await api('cards/' + encodeURIComponent(id));
   return d ? Object.assign(await fromApi(d), { copies: [], want: false, heart: false }) : null;
 }
@@ -581,8 +614,9 @@ async function setView(id, inBinder) {
   if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(holdable) }); }
   if (!here()) return;
   const mainCards = (s.cards || []).filter(holdable);
-  const full = mainCards.concat(...extra.map(x => x.cards));
-  const list = st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full;
+  let full, list;
+  const lists = () => { full = mainCards.concat(...extra.map(x => x.cards)); list = st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full; };
+  lists();
   const off = s.cardCount?.official || mainCards.length;
   const count = () => {
     const haveMain = list.filter(c => cards.get(c.id)?.copies?.length && (parseInt(c.localId) || 0) <= off && /^\d+$/.test(c.localId)).length;
@@ -595,14 +629,18 @@ async function setView(id, inBinder) {
     const mine = cards.get(c.id), have = mine?.copies?.length;
     return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
   };
-  const per = 9, pages = Math.ceil(list.length / per), key = 'set:' + id;
+  const per = 9, key = 'set:' + id;
   const draw = () => {
+    const pages = Math.max(1, Math.ceil(list.length / per));
     if (st.look === 'pages') { const p = Math.min(st.page[key] || 0, pages - 1); const sl = list.slice(p * per, p * per + per); $('#setbody').innerHTML = `<div class="page">${sl.map(pocket).join('')}</div>${pnav(p, pages, key)}`; }
     else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
   };
   main(binderTools(`<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + '<div id="setbody"></div>');
-  setView.redraw = () => { if (!here()) return; count(); draw(); }; setView.redraw();
+  setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
+  // Then fill in any cards the main list doesn't have yet.
+  const gaps = await fillGaps(id, s, mainCards).catch(() => []);
+  if (gaps.length && here()) { mainCards.push(...gaps); setView.redraw(); }
 }
 
 /* ---------- Trade: spares, wants, and the only place money shows ---------- */
