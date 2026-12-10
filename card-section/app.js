@@ -492,7 +492,7 @@ function layout(list, g, pkey) {
     const p = Math.min(st.page[pkey] || 0, pages - 1);
     const slice = s.slice(p * per, p * per + per);
     const label = g !== 'dex' && slice[0] ? groupKey(slice[0], g)[1] : '';
-    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}${pnav(p, pages, pkey)}<div class="page">${slice.map(c => tile(c)).join('')}${'<span></span>'.repeat(per - slice.length)}</div>`;
+    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}<div class="page">${slice.map(c => tile(c)).join('')}${'<span></span>'.repeat(per - slice.length)}</div>${pnav(p, pages, pkey)}`;
   }
   const groups = grouped(list, g);
   return groups.map(gr => (gr.label ? `<div class="band"><span class="mono">${esc(gr.label)}<b>${gr.items.length}</b></span></div>` : '') +
@@ -705,7 +705,7 @@ async function setView(id, inBinder) {
   const per = 6, key = 'set:' + id;
   const draw = () => {
     const pages = Math.max(1, Math.ceil(list.length / per));
-    if (st.look === 'pages') { const p = Math.min(st.page[key] || 0, pages - 1); const sl = list.slice(p * per, p * per + per); $('#setbody').innerHTML = `${pnav(p, pages, key)}<div class="page">${sl.map(pocket).join('')}</div>`; }
+    if (st.look === 'pages') { const p = Math.min(st.page[key] || 0, pages - 1); const sl = list.slice(p * per, p * per + per); $('#setbody').innerHTML = `<div class="page">${sl.map(pocket).join('')}</div>${pnav(p, pages, key)}`; }
     else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
   };
@@ -1260,7 +1260,7 @@ document.addEventListener('click', async e => {
   if (d.card) { if ($('#dlg').open) $('#dlg').close(); location.hash = 'card/' + encodeURIComponent(d.card); return; }
   if (d.dex) { location.hash = 'dex/' + d.dex; return; }
   if (d.look) { st.look = d.look; prefs(); if (route().v === 'set' || (st.binder || '').startsWith('set:') && route().v === 'binder') { $$('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === st.look)); setView.redraw?.(); } else drawBinder(); return; }
-  if (d.pg) { st.page[d.pg] = +d.to; prefs(); if (d.pg.startsWith('set:')) setView.redraw?.(); else drawBinder(); const n = $('.pnav'); if (n) window.scrollTo(0, Math.max(0, n.getBoundingClientRect().top + window.scrollY - 8)); return; }
+  if (d.pg) { st.page[d.pg] = +d.to; prefs(); if (d.pg.startsWith('set:')) setView.redraw?.(); else drawBinder(); const n = $('.page'); if (n) window.scrollTo(0, Math.max(0, n.getBoundingClientRect().top + window.scrollY - 8)); return; }
   if (d.dexf) { st.dexf = d.dexf; prefs(); indexView(); return; }
   if (d.trade) { st.tradeTab = d.trade; prefs(); tradeView(); return; }
 });
