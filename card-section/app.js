@@ -255,7 +255,7 @@ async function dexView(arg) {
     if (!Array.isArray(list) || !list.length) list = await api('cards?name=' + encodeURIComponent(name));
     if (route().v !== 'dex' || +route().arg !== n) return;
     const have = new Set(mine.map(c => c.id));
-    const miss = (list || []).filter(c => !have.has(c.id));
+    const miss = (list || []).filter(c => holdable(c) && !have.has(c.id));
     if (!SETS) { try { await allSets(); } catch (e) {} }
     $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `<p class="hint" style="margin-bottom:10px">${W.notFoundNote(miss.length)}</p><div class="grid g4" style="padding:0">${miss.map(c => {
       const sid = setIdOf(c.id); const w = cards.get(c.id)?.want;
@@ -303,7 +303,7 @@ function artistView(arg) {
   main(`<div class="grid" style="padding-top:16px">${sortCards(list, 'set').map(c => tile(c)).join('')}</div><div id="artmore" class="sec"></div>`);
   api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
-    const miss = all.filter(c => !cards.get(c.id)?.copies?.length);
+    const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
     if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span><div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
   }).catch(() => {});
 }
@@ -561,6 +561,7 @@ async function runSearch(q) {
     if (m && name) p += '&localId=' + encodeURIComponent(m[1]) + '|' + encodeURIComponent(pad3(m[1]));
     let list = await api(p);
     if (!Array.isArray(list)) list = [];
+    list = list.filter(holdable);
     if (m && m[2]) list = list.filter(c => { const s = (SETS || []).find(x => x.id === setIdOf(c.id)); return !s || s.official === +m[2] || s.total === +m[2]; });
     if ($('#sq')?.value.trim() !== q) return;
     out.innerHTML = list.length ? list.slice().reverse().slice(0, 150).map(c => resultRow(c)).join('') : `<p class="hint pad">${W.noResults}</p>`;
@@ -624,36 +625,54 @@ function readNumber(t) {
   return null;
 }
 const PROMO = { SWSH: 'swshp', SVP: 'svp', SV: 'svp', SM: 'smp', XY: 'xyp', BW: 'bwp', DP: 'dpp', HGSS: 'hgssp' };
+/* Hit points: "60 HP" on older cards, "HP 60" on newer ones. */
+function readHP(t) { const m = String(t).toUpperCase().replace(/O/g, '0').match(/(\d{2,3})\s*HP|HP\s*(\d{2,3})/); const v = m && +(m[1] || m[2]); return v && v >= 30 && v <= 400 && v % 10 === 0 ? v : 0; }
+function readIllus(t) { const m = String(t).match(/Il+us\.?\s*([A-Za-z][A-Za-z .'-]{2,30})/i); return m ? m[1].replace(/\s+[\d\W].*$/, '').trim() : ''; }
+/* Digital-only cards from the phone game have no card to hold. */
+const POCKET = /^(A\d+[a-z]?|B\d+[a-z]?|P-A|P-B)$/i;
+const holdable = c => c && c.image && !POCKET.test(setIdOf(c.id));
 async function identify(nameText, numText) {
-  const n = readNumber(numText);
+  const n = readNumber(numText), hp = readHP(nameText + ' ' + numText), illus = readIllus(numText);
   const sets = await allSets();
   let cands = [];
   if (n?.total) {
-    const ss = sets.filter(s => s.official === n.total || s.total === n.total).slice(-14);
+    const ss = sets.filter(s => (s.official === n.total || s.total === n.total) && !POCKET.test(s.id)).slice(-14);
     const got = await Promise.all(ss.map(s => api(`sets/${encodeURIComponent(s.id)}/${encodeURIComponent(n.num)}`).catch(() => null).then(d => d || api(`sets/${encodeURIComponent(s.id)}/${pad3(n.num)}`).catch(() => null))));
     cands = got.filter(Boolean);
   } else if (n?.promo) {
     const d = await api(`sets/${PROMO[n.promo]}/${n.promo}${pad3(n.num)}`).catch(() => null);
     if (d) cands = [d];
   }
-  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) })).sort((a, b) => b.s - a.s);
+  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) + (hp && d.hp === hp ? 0.15 : 0) })).sort((a, b) => b.s - a.s);
   if (cands.length && (cands[0].s >= 0.7 || (cands.length === 1 && cands[0].s >= 0.45))) return { best: cands[0].d, others: cands.slice(1).filter(x => x.s >= 0.5).map(x => x.d) };
-  // No number: find the creature's name, then let the person pick.
+  // No clear number: find the name, then narrow by HP, illustrator and number.
   const dex = DEX || await dexList().catch(() => []);
   let bestName = '', bs = 0;
   for (const nm of dex) { const s = nameScore(nm, nameText); if (s > bs) { bs = s; bestName = nm; } }
-  if (bs >= 0.8) {
-    let list = await api('cards?name=' + encodeURIComponent(bestName)).catch(() => []);
-    if (Array.isArray(list) && list.length) { if (n?.num) list = list.filter(c => String(+c.localId) === n.num).concat(list.filter(c => String(+c.localId) !== n.num)); return { pick: list.slice(0, 60), name: bestName }; }
+  if (bs < 0.8) return null;
+  const q = 'cards?name=' + encodeURIComponent(bestName);
+  const tries = [];
+  if (hp && n?.num) tries.push(`${q}&hp=eq:${hp}&localId=${encodeURIComponent(n.num)}|${pad3(n.num)}`);
+  if (hp && illus) tries.push(`${q}&hp=eq:${hp}&illustrator=${encodeURIComponent(illus)}`);
+  if (hp) tries.push(`${q}&hp=eq:${hp}`);
+  if (n?.num) tries.push(`${q}&localId=${encodeURIComponent(n.num)}|${pad3(n.num)}`);
+  tries.push(q);
+  for (const p of tries) {
+    let list = await api(p).catch(() => null);
+    if (!Array.isArray(list)) continue;
+    list = list.filter(holdable);
+    if (!list.length) continue;
+    if (list.length === 1) { const d = await api('cards/' + encodeURIComponent(list[0].id)).catch(() => null); if (d) return { best: d, others: [] }; }
+    return { pick: list.slice().reverse().slice(0, 40), name: bestName, hp, narrow: p !== q, total: list.length };
   }
   return null;
 }
-let lastKey = '', stable = 0, misses = 0, present = '';
+let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0;
 async function tick() {
   const w = await reader(); const box = guideBox();
   if (!box.w || (!feedImg && !$('#video').videoWidth)) return;
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const top = await w.recognize(strip(box, 0.04, 0.02, 0.7, 0.095, 80));
+  const top = await w.recognize(strip(box, 0.03, 0.015, 0.94, 0.1, 80));
   const nameText = top.data.confidence >= 35 ? top.data.text : '';
   const key = norm(nameText).replace(/\b\w{1,2}\b/g, '').trim();
   if (key.length < 3) { if (++misses >= 3) { present = ''; lastKey = ''; stable = 0; flash(''); } return; }
@@ -662,12 +681,15 @@ async function tick() {
   stable = sim(key, lastKey) >= 0.7 ? stable + 1 : 1; lastKey = key;
   if (stable < 2) return;
   scanMsg(W.reading);
-  const bot = await w.recognize(strip(box, 0.02, 0.895, 0.96, 0.09, 110));
-  const res = await identify(nameText, bot.data.text);
+  const bl = await w.recognize(strip(box, 0.02, 0.86, 0.56, 0.13, 150));
+  const br = await w.recognize(strip(box, 0.44, 0.88, 0.54, 0.11, 150));
+  let res = await identify(nameText, bl.data.text + '\n' + br.data.text);
+  if (res?.pick && ++pickTries < 3) { present = ''; stable = 1; return; } // look again before asking
+  pickTries = 0;
   if (!running) return;
   present = key;
   if (res?.best) { flash('hit'); buzz(true); showFound(await fromApi(res.best), res.others || []); }
-  else if (res?.pick) { flash('unsure'); buzz(false); showPick(res.pick, res.name); }
+  else if (res?.pick) { flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
   else if (stable >= 4) { flash('unsure'); scanMsg(W.unsure); present = ''; }
   else present = '';
 }
@@ -709,9 +731,9 @@ function showFound(c, others) {
   foundAlts = others; shown = c;
 }
 let foundAlts = [];
-function showPick(list, name) {
+function showPick(list, name, extra = {}) {
   scanPaused = true; scanMsg('');
-  $('#scanfoot').innerHTML = `<div class="found" style="grid-template-columns:1fr;max-height:52dvh;overflow:auto"><div class="row"><h3>${W.pickOne}</h3><span class="sp"></span><button data-act="scannext">${W.cancel}</button></div><p class="hint">${esc(name)}</p><div class="grid g4" style="padding:0">${list.map(c => `<button class="tile" data-scanpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="n">${esc(setName(setIdOf(c.id)) || setIdOf(c.id))} · ${esc(c.localId)}</div></button>`).join('')}</div></div>`;
+  $('#scanfoot').innerHTML = `<div class="found" style="grid-template-columns:1fr;max-height:52dvh;overflow:auto"><div class="row"><h3>${W.pickOne}</h3><span class="sp"></span><button data-act="scannext">${W.tryAgain}</button></div><p class="hint">${esc(W.pickNote(name, extra.hp, extra.total))}</p><div class="grid g4" style="padding:0">${list.map(c => `<button class="tile" data-scanpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="n">${esc(setName(setIdOf(c.id)) || setIdOf(c.id))} · ${esc(c.localId)}</div></button>`).join('')}</div></div>`;
 }
 function resumeScan(keepPresent) { $('#scanfoot').innerHTML = ''; flash(''); if (!keepPresent) present = ''; scanPaused = false; scanMsg(W.pointCard); }
 
@@ -756,7 +778,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.q || ''); }
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'typeit') { closeScan(); return searchSheet(); }
-  if (d.act === 'scannext') return resumeScan(true);
+  if (d.act === 'scannext') return resumeScan(!t.closest('.found')?.querySelector('[data-scanpick]'));
   if (d.act === 'scanadd') {
     const p = $('#scanfoot input[name=sp]:checked')?.value;
     const c = await quickAdd(d.id, p); if (!c) return;

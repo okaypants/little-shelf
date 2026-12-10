@@ -84,6 +84,8 @@ const W = {
   youHave: n => n ? `You have ${n}` : "You don't have this one yet",
   unsure: "Couldn't tell which card that is. Try more light, or type it.",
   pickOne: 'Which one is it?',
+  tryAgain: 'Scan again',
+  pickNote: (name, hp, n) => `${n > 40 ? 'Newest 40 of ' + n : n} ${name} cards${hp ? ' with ' + hp + ' HP' : ''}. The number at the bottom narrows it to one: hold the card flat and close, then tap Scan again.`,
   // sets
   setsIntro: 'Sets you have cards from. Tap one to see it as binder pages.',
   oneEach: 'One of each', everyPrint: 'Every print',
