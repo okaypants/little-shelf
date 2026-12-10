@@ -1,4 +1,4 @@
-const V = 'magic-drawer-v1';
+const V = 'magic-drawer-v2';
 const SHELL = ['./', 'index.html', 'words.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const MEDIA = ['cards.scryfall.io', 'svgs.scryfall.io', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const DATA = ['api.scryfall.com'];

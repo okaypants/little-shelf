@@ -77,9 +77,10 @@ const W = {
   // wants
   wantsNote: 'Cards you are looking for.', noWants: 'No wants yet. Open a card and tap “+ Want”.', got: 'Got it',
   // scan
-  scanTitle: 'Scan', pointCard: 'Hold a card inside the frame, name at the top.', starting: 'Starting the camera…', reading: 'Reading…',
+  scanTitle: 'Scan', pointCard: 'Hold a card in the frame, name at the top.', starting: 'Starting the camera…', reading: 'Reading…',
   noCamera: "The camera didn't start. Search by name instead.", typeInstead: 'Type it instead',
   unsure: "Couldn't read that one. Try more light, or type it.",
+  scanCount: n => n + ' added', otherVersion: 'Different version? Tap the right one.', maybe: 'Is it one of these?', light: 'Light',
   scanAdded: (name, n) => `${name} · you have ${n}`,
   // menu
   menuTitle: 'Magic Drawer',
