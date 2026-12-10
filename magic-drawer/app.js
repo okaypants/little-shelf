@@ -229,7 +229,7 @@ function render() {
   if (['cards', 'decks', 'sets', 'wants'].includes(r.v)) sessionStorage.setItem('md.tab', r.v);
   $('nav.bar').hidden = r.v === 'play';
   const fn = { cards: cardsView, card: cardView, decks: decksView, deck: deckView, play: playView, sets: setsView, set: setView, wants: wantsView }[r.v] || cardsView;
-  fn(r.arg);
+  try { const out = fn(r.arg); if (out && out.catch) out.catch(() => toast(W.oops)); } catch (e) { toast(W.oops); }
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
 }
 const head = h => { $('#head').innerHTML = h; };
@@ -242,10 +242,13 @@ function matchQ(c, q) { if (!q) return true; const h = norm([c.name, c.setName, 
 function cardsView() {
   const n = ownedCount();
   head(title(W.cards, `<span class="mono mute">${n ? W.count(n) : ''}</span>`) + `<label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off"></label>`);
-  if (!n) { main(`<div class="empty"><p>${W.emptyCards}</p><button class="pri" data-act="add">${W.addTitle}</button></div>`); return; }
+  if (!n) { main(`<div class="pad" style="padding-top:26px"><h2>${W.emptyTitle}</h2><p class="mute" style="margin-top:8px">${W.emptyText}</p><div class="opts" style="margin-top:16px">
+   <button class="pri opt" data-act="search"><b>${W.addSearch}</b><span>${W.addSearchNote}</span></button>
+   <button class="opt" data-act="browse"><b>${W.addSet}</b><span>${W.addSetNote}</span></button>
+   <button class="opt" data-act="scan"><b>${W.addScan}</b><span>${W.addScanNote}</span></button></div></div>`); return; }
   main(`<div class="tools"><div class="seg">${W.looks.map(l => `<button data-look="${l[0]}" aria-pressed="${st.look === l[0]}">${l[1]}</button>`).join('')}</div><select id="sort" aria-label="Order">${W.sorts.map(s => `<option value="${s[0]}" ${st.sort === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></div>
    <div class="pad" style="padding-top:8px;padding-bottom:4px"><div class="chips">${[['', W.all]].concat(COLORS.map(c => [c[0], c[1]]), [['L', W.landsT]]).map(c => `<button class="chip" data-colf="${c[0]}" aria-pressed="${st.colf === c[0]}">${c[1]}</button>`).join('')}</div></div>
-   <div class="pad" style="padding-top:6px;padding-bottom:0" id="mostly">${mostly()}</div><div id="body"></div>`);
+   <div class="pad" style="padding-top:6px;padding-bottom:0"><p class="mono mute">${W.summary(owned().length, new Set(owned().map(c => c.set)).size)}</p><div id="mostly">${mostly()}</div></div><div id="body"></div>`);
   drawCards();
 }
 const worthOf = c => Math.max(+(c.usd || 0), c.foil ? +(c.usdFoil || 0) : 0);
@@ -764,7 +767,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'restore') return $('#rf').click();
   if (d.act === 'add') return addSheet();
   if (d.act === 'scan') { $('#sheet').open && $('#sheet').close(); return openScan(); }
-  if (d.act === 'browse') { $('#sheet').close(); st.tapAdd = true; prefs(); location.hash = 'sets'; return; }
+  if (d.act === 'browse') { $('#sheet').open && $('#sheet').close(); st.tapAdd = true; prefs(); location.hash = 'sets'; return; }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.deck || ''); }
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'typeit') { closeScan(); return searchSheet(); }
