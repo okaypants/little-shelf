@@ -1,6 +1,6 @@
 {
-  "name": "Card Section",
-  "short_name": "Card Section",
+  "name": "Pokémon Drawer",
+  "short_name": "Pokémon Drawer",
   "description": "A personal trading card collection",
   "start_url": "./",
   "scope": "./",

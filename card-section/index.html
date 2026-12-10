@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Card Section</title>
+<title>Pokémon Drawer</title>
 <meta name="description" content="A personal trading card collection">
 <meta name="theme-color" content="#eceff1">
 <link rel="manifest" href="manifest.webmanifest">
@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Card Section">
+<meta name="apple-mobile-web-app-title" content="Pokémon Drawer">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,20 @@
 /* ARCHIVAL: fog-grey paper, near-black ink, violet for actions, pink coral for sticker moments */
 :root{color-scheme:light;--bg:#eceff1;--card:#f7f8f9;--ink:#14171a;--mute:#666d73;--soft:#e4e7ea;--rule:#c9ced3;--acc:#7c6ad6;--acct:#5b49c4;--coral:#f4877c;--coralt:#c2453a;--nav:76px}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+body{overscroll-behavior-y:none}
+button.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9aa1a7}
+button.lnk.acc{color:var(--acct);text-decoration-color:currentColor}
+.fillbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:10px 18px;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
+.fillbar button{background:#fff;min-height:36px}
+.addgo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.addgo button{min-height:54px;font-size:15px}
+.understood{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}
+.understood span{font:500 10.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);padding:3px 7px;background:var(--card)}
+.scantop .light[aria-pressed=true]{background:#ffe680}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Inter Tight',Inter,system-ui,sans-serif;letter-spacing:-.005em;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom));overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.03em;line-height:1.05}
 h1{font-size:32px}h2{font-size:26px}h3{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
@@ -126,7 +139,7 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1.5px solid var(--ink);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
 nav.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
 nav.bar a,nav.bar button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;font:600 11px 'Inter Tight',system-ui,sans-serif;color:var(--mute);padding:4px 0;-webkit-tap-highlight-color:transparent}
-nav.bar a[aria-current]{color:var(--acct)}
+nav.bar [aria-current]{color:var(--acct)}
 nav.bar svg{width:24px;height:24px}
 nav.bar .scan span.k{width:50px;height:50px;margin-top:-22px;background:var(--acc);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;color:#fff}
 nav.bar a:focus-visible,nav.bar button:focus-visible{outline:2px solid var(--acc)}
@@ -180,11 +193,11 @@ dialog.sheet .dh{padding-top:16px}
 <header id="hdr"><div class="wrap" id="head"></div></header>
 <main><div class="wrap" id="main"></div></main>
 <nav class="bar" aria-label="Views"><div class="in">
- <a href="#index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Index</a>
- <a href="#binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</a>
- <button class="scan" data-act="scan" aria-label="Scan or add a card"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
- <a href="#sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</a>
- <a href="#trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</a>
+ <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Index</button>
+ <button data-go="binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</button>
+ <button class="scan" data-act="add" aria-label="Add cards"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
+ <button data-go="sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</button>
+ <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>

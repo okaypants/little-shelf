@@ -1,4 +1,4 @@
-# Card Section
+# Pokémon Drawer
 
 A personal trading card collection that lives on your phone.
 
