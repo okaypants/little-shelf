@@ -60,7 +60,7 @@ const W = {
   yourSets: 'Sets you collect',
   allSets: 'Every set',
   tapToAdd: 'Tap to add',
-  tapOn: 'Tap a card to add it. Undo is always there.',
+  tapOn: 'Tap a card to add it. − takes one out.',
   tapOff: 'Tap a card to see it.',
 
   emptyBinder: 'Your binder is empty. Scan a card, or search for one by name.',
@@ -112,6 +112,9 @@ const W = {
   fillStart: 'Tap to add cards',
   fillOn: 'Tap each card you have.',
   fillAdded: (n, k) => k > 1 ? `${n} added. You have ${k}.` : `${n} added.`,
+  openCard: 'Open',
+  tookOut: n => `${n} taken out.`,
+  tookOutMore: (n, next) => `${n} taken out. Undo ${next} too?`,
   fillDone: 'Done adding.',
   fillPick: 'Pick a set, then tap each card you have.',
   light: 'Light',

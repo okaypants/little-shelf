@@ -38,7 +38,17 @@ function tidy(c) { if (!c.copies.length && !c.want && !c.heart) drop(c.id); else
 /* ---------- toast ---------- */
 let tt, undoFn = null;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2600); }
-function toastUndo(t, fn) { const e = $('#toast'); e.innerHTML = `<span>${esc(t)}</span><button type="button" data-act="undo">${W.undo}</button>`; e.hidden = false; undoFn = fn; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; undoFn = null; }, 7000); }
+/* Tap-to-add keeps a trail, so Undo can walk back through several adds in a row. */
+let addLog = [];
+function undoAdds(text, again, open) {
+  toastUndo(text, () => {
+    const x = addLog.pop(); if (!x) return;
+    const c = cards.get(x.id); if (c) { c.copies = c.copies.filter(k => k.id !== x.kid); tidy(c); }
+    again();
+    if (addLog.length) undoAdds(W.tookOutMore(x.name, addLog[addLog.length - 1].name), again); else toast(W.tookOut(x.name));
+  }, open);
+}
+function toastUndo(t, fn, open) { const e = $('#toast'); e.innerHTML = `<span>${esc(t)}</span><button type="button" data-act="undo">${W.undo}</button>${open ? `<button type="button" data-act="openadded" data-id="${esc(open)}">${W.openCard}</button>` : ''}`; e.hidden = false; undoFn = fn; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; undoFn = null; }, 7000); }
 
 /* ---------- the card list online (TCGdex) ---------- */
 const API = 'https://api.tcgdex.net/v2/en/';
@@ -537,7 +547,7 @@ async function setView(id, inBinder) {
   const act = c => st.tapAdd ? `data-fadd="${esc(c.id)}"` : `data-card="${esc(c.id)}"`;
   const pocket = c => {
     const mine = cards.get(c.id), have = mine?.copies?.length;
-    return `<button class="tile" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
+    return `<button class="tile" ${act(c)}>${have && st.tapAdd ? `<span class="less" data-fminus="${esc(c.id)}" aria-label="Take one out">−</span>` : ''}${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
   };
   const per = 9, pages = Math.ceil(list.length / per), key = 'set:' + id;
   const draw = () => {
@@ -699,6 +709,16 @@ function guideBox() {
   const ox = (v.videoWidth * scale - r.width) / 2, oy = (v.videoHeight * scale - r.height) / 2;
   return { src: v, x: (g.left - r.left + ox) / scale, y: (g.top - r.top + oy) / scale, w: g.width / scale, h: g.height / scale };
 }
+/* Draw part of a picture, clipped to the picture's own edges: some phones draw nothing at all
+   when asked for pixels past the edge. */
+const srcSize = s => s.videoWidth ? [s.videoWidth, s.videoHeight] : s.naturalWidth ? [s.naturalWidth, s.naturalHeight] : [s.width, s.height];
+function blit(x, src, sx, sy, sw, sh, dx, dy, dw, dh) {
+  const [W0, H0] = srcSize(src); if (!W0 || !H0 || sw <= 0 || sh <= 0) return;
+  const kx = dw / sw, ky = dh / sh;
+  const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(W0, sx + sw), y1 = Math.min(H0, sy + sh);
+  if (x1 - x0 < 1 || y1 - y0 < 1) return;
+  x.drawImage(src, x0, y0, x1 - x0, y1 - y0, dx + (x0 - sx) * kx, dy + (y0 - sy) * ky, (x1 - x0) * kx, (y1 - y0) * ky);
+}
 /* A strip of the card, stretched to full contrast so dim rooms still read.
    flip: for light type on dark art, keep only the brightest marks and turn them dark. */
 function strip(box, fx, fy, fw, fh, outH, flip) {
@@ -706,7 +726,7 @@ function strip(box, fx, fy, fw, fh, outH, flip) {
   const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = outH;
   const x = c.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.drawImage(box.src, box.x + box.w * fx, box.y + box.h * fy, sw, sh, 0, 0, c.width, c.height);
+  blit(x, box.src, box.x + box.w * fx, box.y + box.h * fy, sw, sh, 0, 0, c.width, c.height);
   try {
     const im = x.getImageData(0, 0, c.width, c.height), p = im.data, hist = new Uint32Array(256);
     for (let i = 0; i < p.length; i += 4) { const v = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000 | 0; p[i] = v; hist[v]++; }
@@ -743,15 +763,17 @@ function readNumber(t) {
   const up = String(t).toUpperCase().replace(/[O]/g, '0');
   const g = up.match(/\b(TG|GG|SV|RC)\s*(\d{1,3})\s*\/\s*(TG|GG|SV|RC)\s*(\d{1,3})/);
   if (g) return { num: g[1] + g[2], total: 0, sub: g[1] };
-  const m = up.match(/(\d{1,3})\s*[\/|\\]\s*(\d{2,3})/) || up.match(/\b(\d{1,3})\s*[1lI]\s*(\d{2,3})\b(?=[^\d]*$)/);
+  const m = up.match(/(\d{1,3})\s*[\/|\\]\s*(\d{2,3})/) || up.match(/(?<![A-Z0-9])(\d{1,3})\s*[1LI]\s*([1-9]\d{1,2})(?![A-Z0-9])/);
   if (m) return { num: String(+m[1]), total: +m[2] };
   const p = up.match(/\b(SWSH|SVP|SV|SM|XY|BW|DP|HGSS)\s*-?\s*(\d{1,3})\b/);
   if (p) return { promo: p[1], num: p[2] };
+  /* The slash was lost: 4102 is most likely 4/102. */
+  for (const r of [...up.matchAll(/(?<![A-Z0-9])(\d{3,6})(?![A-Z0-9])/g)].reverse()) for (const tl of [3, 2]) { const a = r[1].slice(0, -tl), b = r[1].slice(-tl); if (a && a.length <= 3 && b[0] !== '0' && +b <= 350 && !/^(19|20)\d\d$/.test(r[1]) && +a <= +b + 60) return { num: String(+a), total: +b, loose: true }; }
   return null;
 }
 const PROMO = { SWSH: 'swshp', SVP: 'svp', SV: 'svp', SM: 'smp', XY: 'xyp', BW: 'bwp', DP: 'dpp', HGSS: 'hgssp' };
 /* Hit points: "60 HP" on older cards, "HP 60" on newer ones. */
-function readHP(t) { const m = String(t).toUpperCase().replace(/O/g, '0').match(/(\d{2,3})\s*HP|HP\s*(\d{2,3})/); const v = m && +(m[1] || m[2]); return v && v >= 30 && v <= 400 && v % 10 === 0 ? v : 0; }
+function readHP(t) { const m = String(t).toUpperCase().replace(/O/g, '0').replace(/H\s*[PFR]\b/g, 'HP').match(/(\d{2,3})\s*HP|HP\s*(\d{2,3})/); const v = m && +(m[1] || m[2]); return v && v >= 30 && v <= 400 && v % 10 === 0 ? v : 0; }
 function readIllus(t) { const m = String(t).match(/Il+us\.?\s*([A-Za-z][A-Za-z .'-]{2,30})/i); return m ? m[1].replace(/\s+[\d\W].*$/, '').trim() : ''; }
 /* Digital-only cards from the phone game have no card to hold. */
 const POCKET = /^(A\d+[a-z]?|B\d+[a-z]?|P-A|P-B)$/i;
@@ -760,7 +782,7 @@ const holdable = c => c && c.image && !POCKET.test(setIdOf(c.id));
 /* A tiny fingerprint of a picture: 16 by 22 greys, evened out for light. */
 function sigOf(src, x, y, w, h) {
   const c = document.createElement('canvas'); c.width = 16; c.height = 22;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, x, y, w, h, 0, 0, 16, 22);
+  const g = c.getContext('2d', { willReadFrequently: true }); blit(g, src, x, y, w, h, 0, 0, 16, 22);
   const p = g.getImageData(0, 0, 16, 22).data, v = new Float32Array(352); let m = 0;
   for (let i = 0; i < 352; i++) { v[i] = (p[i * 4] * 3 + p[i * 4 + 1] * 6 + p[i * 4 + 2]) / 10; m += v[i]; }
   m /= 352; let sd = 0; for (let i = 0; i < 352; i++) { v[i] -= m; sd += v[i] * v[i]; }
@@ -827,16 +849,26 @@ async function identify(nameText, numText, box) {
   }
   return null;
 }
-/* One careful read of a still picture or the live frame. */
+/* One read of a still picture or the live frame: the name band, then each bottom corner up close. */
 async function readCard(box, careful) {
   const w = await reader();
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const top = await w.recognize(strip(box, -0.04, -0.03, 1.08, careful ? 0.26 : 0.2, careful ? 300 : 220));
-  const nameText = top.data.text;
-  let bot = '';
-  const r1 = await w.recognize(strip(box, -0.03, 0.82, 1.06, 0.2, careful ? 320 : 260)); bot = r1.data.text;
-  if (careful && !readNumber(bot)) { const r2 = await w.recognize(strip(box, -0.03, 0.82, 1.06, 0.2, 320, true)); bot += '\n' + r2.data.text; }
-  return { nameText, bot };
+  const top = await w.recognize(strip(box, -0.04, careful ? -0.07 : -0.04, 1.08, careful ? 0.3 : 0.22, careful ? 320 : 230));
+  // The small print sits anywhere in a tall corner band, so read it as scattered text.
+  await w.setParameters({ tessedit_pageseg_mode: '11' });
+  const H = careful ? 480 : 360;
+  const parts = [];
+  for (const [fx, fw] of [[-0.03, 0.58], [0.45, 0.58]]) parts.push((await w.recognize(strip(box, fx, 0.8, fw, 0.25, H))).data.text);
+  let bot = parts.join('\n');
+  if (careful && !readNumber(bot)) {
+    // Try tighter bands, then light-on-dark print, until a number turns up.
+    await w.setParameters({ tessedit_pageseg_mode: '6' });
+    for (const [fy, fh, flip] of [[0.86, 0.13], [0.9, 0.12], [0.82, 0.14], [0.86, 0.13, true]]) {
+      for (const [fx, fw] of [[0.45, 0.58], [-0.03, 0.58]]) bot += '\n' + (await w.recognize(strip(box, fx, fy, fw, fh, 260, flip))).data.text;
+      if (readNumber(bot)) break;
+    }
+  }
+  return { nameText: top.data.text, bot };
 }
 let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0;
 const nameKey = t => norm(String(t).split('\n').filter(l => /[a-z]{3}/i.test(l)).slice(0, 2).join(' ')).replace(/\b\w{1,2}\b/g, '').trim();
@@ -846,7 +878,7 @@ async function tick() {
   if (!box.w || (!feedImg && !$('#video').videoWidth)) return;
   const w = await reader();
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const top = await w.recognize(strip(box, -0.04, -0.03, 1.08, 0.2, 220));
+  const top = await w.recognize(strip(box, -0.04, -0.04, 1.08, 0.22, 230));
   const key = nameKey(top.data.text);
   if (key.length < 3) { if (++misses >= 3) { present = ''; lastKey = ''; stable = 0; flash(''); } return; }
   misses = 0;
@@ -872,21 +904,22 @@ async function loop(sess) {
 async function shutter() {
   if (busy || !running) return;
   busy = true; scanPaused = false;
-  const box = guideBox();
-  const c = document.createElement('canvas'); c.width = Math.round(box.w * 1.1); c.height = Math.round(box.h * 1.1);
-  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.drawImage(box.src, box.x - box.w * 0.05, box.y - box.h * 0.05, box.w * 1.1, box.h * 1.1, 0, 0, c.width, c.height);
-  const still = { src: c, x: box.w * 0.05, y: box.h * 0.05, w: box.w, h: box.h };
-  const fr = $('#freeze'); fr.src = c.toDataURL('image/jpeg', 0.85); fr.hidden = false;
-  $('.shutter').disabled = true; scanMsg(W.readingSlow); $('#scanfoot').innerHTML = '';
+  const fr = $('#freeze'), btn = $('.shutter');
   try {
+    const box = guideBox();
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(box.w * 1.1)); c.height = Math.max(1, Math.round(box.h * 1.1));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    blit(x, box.src, box.x - box.w * 0.05, box.y - box.h * 0.05, box.w * 1.1, box.h * 1.1, 0, 0, c.width, c.height);
+    const still = { src: c, x: box.w * 0.05, y: box.h * 0.05, w: box.w, h: box.h };
+    fr.src = c.toDataURL('image/jpeg', 0.85); fr.hidden = false;
+    btn.disabled = true; scanMsg(W.readingSlow); $('#scanfoot').innerHTML = '';
     const { nameText, bot } = await readCard(still, true);
     const res = await identify(nameText, bot, still);
     if (res?.best) await foundIt(res.best, res.others);
     else if (res?.pick) { buzz(false); showPick(res.pick, res.name, res); }
     else { buzz(false); flash('unsure'); scanMsg(W.unsureStill); }
   } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.unsureStill); }
-  fr.hidden = true; $('.shutter').disabled = false; busy = false; present = lastKey;
+  finally { if (fr) fr.hidden = true; if (btn) btn.disabled = false; busy = false; present = lastKey; }
 }
 const scanMsg = t => { const e = $('#scanmsg'); if (e) e.textContent = t; };
 const flash = k => { const g = $('.guide'); if (g) g.className = 'guide' + (k ? ' ' + k : ''); };
@@ -977,9 +1010,10 @@ async function restore(file) {
 
 /* ---------- taps ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,a,[data-card],[data-dex]'); if (!t) return;
+  const t = e.target.closest('[data-fminus],button,a,[data-card],[data-dex]'); if (!t) return;
   const d = t.dataset;
-  if (d.act === 'undo') { if (undoFn) { const f = undoFn; undoFn = null; f(); } $('#toast').hidden = true; return; }
+  if (d.act === 'undo') { $('#toast').hidden = true; if (undoFn) { const f = undoFn; undoFn = null; f(); } return; }
+  if (d.act === 'openadded') { $('#toast').hidden = true; undoFn = null; location.hash = 'card/' + encodeURIComponent(d.id); return; }
   if (d.act === 'back') { history.length > 1 ? history.back() : (location.hash = lastTab()); return; }
   if (d.act === 'close') { t.closest('dialog')?.close(); return; }
   if (d.act === 'menu') return menuSheet();
@@ -1006,7 +1040,15 @@ document.addEventListener('click', async e => {
     if (!c) return toast(W.offline);
     const again = () => { const y = window.scrollY; if (route().v === 'set' || route().v === 'binder') setView.redraw?.(); else render(); setTimeout(() => window.scrollTo(0, y), 60); };
     buzz(true); again();
-    toastUndo(W.fillAdded(c.name, c.copies.length), () => { c.copies.pop(); tidy(c); again(); });
+    addLog.push({ id: c.id, kid: c.copies[c.copies.length - 1].id, name: c.name });
+    undoAdds(W.fillAdded(c.name, c.copies.length), again, c.id);
+    return;
+  }
+  if (d.fminus) {
+    const c = cards.get(d.fminus); if (!c?.copies?.length) return;
+    const k = c.copies.pop(); tidy(c); addLog = addLog.filter(x => x.kid !== k.id);
+    const again = () => { const y = window.scrollY; setView.redraw?.(); setTimeout(() => window.scrollTo(0, y), 60); };
+    again(); toastUndo(W.tookOut(c.name), () => { const m = cards.get(c.id) || c; m.copies.push(k); putCard(m); cards.set(m.id, m); again(); });
     return;
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.q || ''); }
