@@ -146,7 +146,8 @@ const SUBSET = /classic collection|trainer gallery|galarian gallery|shiny vault|
 /* Promos printed for a set's release but numbered in a promo set (e.g. "(30th Celebration)"). */
 async function relatedOf(id) {
   const list = (await gapsData())?.related?.[id] || [];
-  return list.map(r => {
+  const seen = new Set();
+  return list.filter(r => !seen.has(r.s + '-' + r.n) && seen.add(r.s + '-' + r.n)).sort((a, b) => String(a.n).localeCompare(String(b.n), 'en', { numeric: true })).map(r => {
     const cid = r.s + '-' + r.n, m = SETMETA[r.s] || {};
     if (!cards.has(cid) && !EXTRA.has(cid)) EXTRA.set(cid, { id: cid, name: r.name, num: String(r.n), setId: r.s, setName: m.name || setName(r.s) || '', official: 0, serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: `https://tcgplayer-cdn.tcgplayer.com/product/${+r.p}_200w.jpg`, dex: [], types: [], cat: '', rarity: r.r || '', illus: '', variants: { holo: true }, price: null, priceAt: today() });
     const c = cards.get(cid) || EXTRA.get(cid);
@@ -183,7 +184,7 @@ async function fillGaps(id, s, have) {
     if (!x.dex?.length && dex.length) { let bn = 0, bs = 0; for (let i = 0; i < dex.length; i++) { if (!dex[i]) continue; const sc = nameScore(dex[i], x.name.replace(/\b(ex|EX|GX|V|VMAX|VSTAR)\b/g, '')); if (sc > bs) { bs = sc; bn = i + 1; } } if (bs >= 0.9) { x.dex = [bn]; x.cat = 'Pokemon'; } }
     if (!x.num || !x.image || (!x.v && known.has(strip0(x.num)))) continue;
     const num = width && /^\d+$/.test(x.num) ? x.num.padStart(width, '0') : x.num;
-    const cid = id + '-' + num + (x.v ? '_' + norm(x.v).replace(/ /g, '') : '');
+    const cid = id + '-' + num + (x.v ? '_' + norm(x.v + (SUBSET.test(x.v) ? ' ' + x.name : '')).replace(/ /g, '') : '');
     if (x.v && have.some(c => c.id === cid)) continue;
     const nm = x.v ? `${x.name} (${x.v})` : x.name;
     EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
