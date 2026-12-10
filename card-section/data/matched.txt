@@ -1,0 +1,164 @@
+POP Series 1 -> pop1 POP Series 1
+POP Series 2 -> pop2 POP Series 2
+POP Series 3 -> pop3 POP Series 3
+POP Series 4 -> pop4 POP Series 4
+POP Series 5 -> pop5 POP Series 5
+POP Series 6 -> pop6 POP Series 6
+POP Series 7 -> pop7 POP Series 7
+POP Series 8 -> pop8 POP Series 8
+POP Series 9 -> pop9 POP Series 9
+ME06: Delta Reign -> me06 Delta Reign
+ME: 30th Celebration -> 30th 30th Celebration
+ME: 30th Celebration Classic Collection -> 30th 30th Celebration
+ME05: Pitch Black -> me05 Pitch Black
+ME04: Chaos Rising -> me04 Chaos Rising
+ME03: Perfect Order -> me03 Perfect Order
+ME: Ascended Heroes -> me02.5 Ascended Heroes
+ME02: Phantasmal Flames -> me02 Phantasmal Flames
+ME: Mega Evolution Promo -> mep MEP Black Star Promos
+ME01: Mega Evolution -> me01 Mega Evolution
+SV: Black Bolt -> sv10.5b Black Bolt
+SV: White Flare -> sv10.5w White Flare
+SV10: Destined Rivals -> sv10 Destined Rivals
+SV09: Journey Together -> sv09 Journey Together
+SV: Prismatic Evolutions -> sv08.5 Prismatic Evolutions
+SV08: Surging Sparks -> sv08 Surging Sparks
+SV07: Stellar Crown -> sv07 Stellar Crown
+SV: Shrouded Fable -> sv06.5 Shrouded Fable
+SV06: Twilight Masquerade -> sv06 Twilight Masquerade
+SV05: Temporal Forces -> sv05 Temporal Forces
+SV: Paldean Fates -> sv04.5 Paldean Fates
+SV04: Paradox Rift -> sv04 Paradox Rift
+My First Battle -> mfb My First Battle
+SV: Scarlet & Violet 151 -> sv03.5 151
+SV03: Obsidian Flames -> sv03 Obsidian Flames
+SV02: Paldea Evolved -> sv02 Paldea Evolved
+SV: Scarlet & Violet Promo Cards -> svp SVP Black Star Promos
+SV01: Scarlet & Violet Base Set -> sv01 Scarlet & Violet
+SWSH: Crown Zenith -> swsh12.5 Crown Zenith
+SWSH: Crown Zenith: Galarian Gallery -> swsh12.5gg Crown Zenith Galarian Gallery
+SWSH12: Silver Tempest -> swsh12 Silver Tempest
+SWSH12: Silver Tempest Trainer Gallery -> swsh12tg Silver Tempest Trainer Gallery
+SWSH11: Lost Origin -> swsh11 Lost Origin
+SWSH11: Lost Origin Trainer Gallery -> swsh11tg Lost Origin Trainer Gallery
+Pokemon GO -> swsh10.5 Pokémon GO
+SWSH10: Astral Radiance -> swsh10 Astral Radiance
+SWSH10: Astral Radiance Trainer Gallery -> swsh10tg Astral Radiance Trainer Gallery
+SWSH09: Brilliant Stars -> swsh9 Brilliant Stars
+SWSH09: Brilliant Stars Trainer Gallery -> swsh9tg Brilliant Stars Trainer Gallery
+SWSH08: Fusion Strike -> swsh8 Fusion Strike
+Celebrations -> cel25 Celebrations
+Celebrations: Classic Collection -> cel25cc Celebrations Classic Collection
+SWSH07: Evolving Skies -> swsh7 Evolving Skies
+SWSH06: Chilling Reign -> swsh6 Chilling Reign
+SWSH05: Battle Styles -> swsh5 Battle Styles
+Shining Fates -> swsh4.5 Shining Fates
+Shining Fates: Shiny Vault -> swsh4.5sv Shining Fates Shiny Vault
+SWSH04: Vivid Voltage -> swsh4 Vivid Voltage
+Champion's Path -> swsh3.5 Champion's Path
+SWSH03: Darkness Ablaze -> swsh3 Darkness Ablaze
+SWSH02: Rebel Clash -> swsh2 Rebel Clash
+SWSH01: Sword & Shield Base Set -> swsh1 Sword & Shield
+SWSH: Sword & Shield Promo Cards -> swshp SWSH Black Star Promos
+SM - Cosmic Eclipse -> sm12 Cosmic Eclipse
+Hidden Fates -> sm115 Hidden Fates
+Hidden Fates: Shiny Vault -> sma Hidden Fates Shiny Vault
+SM - Unified Minds -> sm11 Unified Minds
+SM - Unbroken Bonds -> sm10 Unbroken Bonds
+Detective Pikachu -> det1 Detective Pikachu
+SM - Team Up -> sm9 Team Up
+SM - Lost Thunder -> sm8 Lost Thunder
+Dragon Majesty -> sm7.5 Dragon Majesty
+SM - Celestial Storm -> sm7 Celestial Storm
+SM - Forbidden Light -> sm6 Forbidden Light
+SM - Ultra Prism -> sm5 Ultra Prism
+SM - Crimson Invasion -> sm4 Crimson Invasion
+Shining Legends -> sm3.5 Shining Legends
+SM - Burning Shadows -> sm3 Burning Shadows
+SM - Guardians Rising -> sm2 Guardians Rising
+SM Base Set -> sm1 Sun & Moon
+SM Promos -> smp SM Black Star Promos
+XY - Evolutions -> xy12 Evolutions
+XY - Steam Siege -> xy11 Steam Siege
+XY - Fates Collide -> xy10 Fates Collide
+Generations -> g1 Generations
+Generations: Radiant Collection -> g1 Generations
+XY - BREAKpoint -> xy9 BREAKpoint
+XY - BREAKthrough -> xy8 BREAKthrough
+XY - Ancient Origins -> xy7 Ancient Origins
+XY - Roaring Skies -> xy6 Roaring Skies
+Double Crisis -> dc1 Double Crisis
+XY - Primal Clash -> xy5 Primal Clash
+XY - Phantom Forces -> xy4 Phantom Forces
+XY - Furious Fists -> xy3 Furious Fists
+XY - Flashfire -> xy2 Flashfire
+XY Base Set -> xy1 XY
+XY Promos -> xyp XY Black Star Promos
+Kalos Starter Set -> xy0 Kalos Starter Set
+Legendary Treasures -> bw11 Legendary Treasures
+Legendary Treasures: Radiant Collection -> bw11 Legendary Treasures
+Plasma Blast -> bw10 Plasma Blast
+Plasma Freeze -> bw9 Plasma Freeze
+Plasma Storm -> bw8 Plasma Storm
+Boundaries Crossed -> bw7 Boundaries Crossed
+Dragon Vault -> dv1 Dragon Vault
+Dragons Exalted -> bw6 Dragons Exalted
+Dark Explorers -> bw5 Dark Explorers
+Next Destinies -> bw4 Next Destinies
+Noble Victories -> bw3 Noble Victories
+Emerging Powers -> bw2 Emerging Powers
+Black and White -> bw1 Black & White
+Black and White Promos -> bwp BW Black Star Promos
+Call of Legends -> col1 Call of Legends
+Triumphant -> hgss4 Triumphant
+Undaunted -> hgss3 Undaunted
+Unleashed -> hgss2 Unleashed
+HeartGold SoulSilver -> hgss1 HeartGold SoulSilver
+HGSS Promos -> hgssp HGSS Black Star Promos
+Arceus -> pl4 Arceus
+Supreme Victors -> pl3 Supreme Victors
+Rising Rivals -> pl2 Rising Rivals
+Platinum -> pl1 Platinum
+Stormfront -> dp7 Stormfront
+Legends Awakened -> dp6 Legends Awakened
+Majestic Dawn -> dp5 Majestic Dawn
+Great Encounters -> dp4 Great Encounters
+Secret Wonders -> dp3 Secret Wonders
+Mysterious Treasures -> dp2 Mysterious Treasures
+Diamond and Pearl -> dp1 Diamond & Pearl
+Diamond and Pearl Promos -> dpp DP Black Star Promos
+EX Power Keepers -> ex16 Power Keepers
+EX Dragon Frontiers -> ex15 Dragon Frontiers
+EX Crystal Guardians -> ex14 Crystal Guardians
+EX Holon Phantoms -> ex13 Holon Phantoms
+EX Legend Maker -> ex12 Legend Maker
+EX Delta Species -> ex11 Delta Species
+EX Unseen Forces -> ex10 Unseen Forces
+EX Emerald -> ex9 Emerald
+EX Deoxys -> ex8 Deoxys
+EX Team Rocket Returns -> ex7 Team Rocket Returns
+EX FireRed & LeafGreen -> ex6 FireRed & LeafGreen
+EX Hidden Legends -> ex5 Hidden Legends
+EX Team Magma vs Team Aqua -> ex4 Team Magma vs Team Aqua
+EX Dragon -> ex3 Dragon
+EX Sandstorm -> ex2 Sandstorm
+Nintendo Promos -> np Nintendo Black Star Promos
+EX Ruby and Sapphire -> ex1 Ruby & Sapphire
+Skyridge -> ecard3 Skyridge
+Aquapolis -> ecard2 Aquapolis
+Expedition -> ecard1 Expedition Base Set
+Legendary Collection -> lc Legendary Collection
+Neo Destiny -> neo4 Neo Destiny
+Neo Revelation -> neo3 Neo Revelation
+Southern Islands -> si1 Southern Islands
+Neo Discovery -> neo2 Neo Discovery
+Neo Genesis -> neo1 Neo Genesis
+Gym Challenge -> gym2 Gym Challenge
+Gym Heroes -> gym1 Gym Heroes
+Team Rocket -> base5 Team Rocket
+Base Set 2 -> base4 Base Set 2
+Fossil -> base3 Fossil
+WoTC Promo -> basep Wizards Black Star Promos
+Jungle -> base2 Jungle
+Base Set -> base1 Base Set
+Base Set (Shadowless) -> base1 Base Set
