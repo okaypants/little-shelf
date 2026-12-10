@@ -19,9 +19,9 @@ const TEST = /[?&]test\b/.test(location.search);
 /* ---------- storage: everything on the phone ---------- */
 const cards = new Map(), sealed = new Map(), binders = new Map();
 const LK = 'cardsection.v1';
-const st = { owner: '', tapAdd: true, setMine: false, binder: 'all', look: 'pages', group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
+const st = { owner: '', tapAdd: true, setMine: false, master: false, binder: 'all', look: 'pages', group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -574,12 +574,21 @@ async function setView(id, inBinder) {
   const here = () => inBinder ? route().v === 'binder' && st.binder === 'set:' + id : route().v === 'set' && route().arg === id;
   if (!s || !here()) return;
   if ($('#setname')) $('#setname').textContent = s.name;
-  const full = (s.cards || []).filter(holdable);
+  // Sets that belong together (a main set and its gallery, classic or promo add-on) count as one master set.
+  const base = n => String(n || '').split(/:| - | Trainer Gallery| Galarian Gallery| Shiny Vault| Classic Collection/)[0].trim().toLowerCase();
+  const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id));
+  const extra = [];
+  if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(holdable) }); }
+  if (!here()) return;
+  const mainCards = (s.cards || []).filter(holdable);
+  const full = mainCards.concat(...extra.map(x => x.cards));
   const list = st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full;
-  const off = s.cardCount?.official || list.length;
+  const off = s.cardCount?.official || mainCards.length;
   const count = () => {
     const haveMain = list.filter(c => cards.get(c.id)?.copies?.length && (parseInt(c.localId) || 0) <= off && /^\d+$/.test(c.localId)).length;
-    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveMain}</b> <span class="mute">of ${off}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveMain / off * 100).toFixed(1)}%"></i></div>${list.length > off ? `<p class="hint" style="margin-top:6px">Plus ${list.length - off} secret cards past ${off}.</p>` : ''}`;
+    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveMain}</b> <span class="mute">of ${off}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveMain / off * 100).toFixed(1)}%"></i></div>${mainCards.length > off ? `<p class="hint" style="margin-top:6px">${W.secretLine(mainCards.length - off, off)}</p>` : ''}
+      ${full.length > off ? `<p class="hint" style="margin-top:4px">${W.everything(full.filter(c => cards.get(c.id)?.copies?.length).length, full.length)}</p>` : ''}
+      ${partners.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;
   const pocket = c => {
@@ -1071,6 +1080,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'pickcards') { picking = !picking; drawBinder(); return; }
   if (d.pickin) { const b = binders.get((st.binder || '').slice(2)); if (!b) return; const s = new Set(b.ids || []); s.has(d.pickin) ? s.delete(d.pickin) : s.add(d.pickin); b.ids = [...s]; putBinder(b); const y = window.scrollY; drawBinder(); window.scrollTo(0, y); return; }
   if (d.inb) { const b = binders.get(d.inb); if (!b) return; const s = new Set(b.ids || []); s.has(d.id) ? s.delete(d.id) : s.add(d.id); b.ids = [...s]; putBinder(b); render(); return; }
+  if (d.act === 'master') { st.master = !st.master; prefs(); const y = window.scrollY; render(); setTimeout(() => window.scrollTo(0, y), 300); return; }
   if (d.setmine) { st.setMine = d.setmine === 'true'; prefs(); const y = window.scrollY; render(); setTimeout(() => window.scrollTo(0, y), 60); return; }
   if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
   if (d.act === 'peekclose') return closePeek();
