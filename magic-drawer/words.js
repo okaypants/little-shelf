@@ -1,13 +1,16 @@
 /* Every word the app shows lives here, so it can be rewritten in one place. */
 const W = {
   app: 'Magic Drawer',
-  cards: 'Cards', decks: 'Decks', sets: 'Sets', wants: 'Wants', add: 'Add',
+  cards: 'Collection', decks: 'Decks', sets: 'Sets', wants: 'Wants', add: 'Add',
   doIHave: 'Do I have…',
   count: n => n === 1 ? '1 card' : n.toLocaleString() + ' cards',
   looks: [['grid', 'Grid'], ['pages', 'Pages'], ['list', 'List']],
   sorts: [['added', 'Newest added'], ['set', 'By set'], ['color', 'By color'], ['type', 'By type'], ['cost', 'By cost'], ['name', 'Name A–Z'], ['rarity', 'By rarity'], ['qty', 'Most copies'], ['worth', 'Worth']],
   page: (a, b) => `Page ${a} of ${b}`,
   emptyCards: 'No cards yet. Tap Add to put your first ones in.',
+  emptyTitle: 'Your collection starts here', emptyText: 'Every card you own shows up on this page. Put the first ones in:',
+  summary: (kinds, sets) => `${kinds} different · from ${sets} set${sets === 1 ? '' : 's'}`,
+  oops: 'Something went wrong on this page. Close the app and open it again.',
   nothingMatches: 'Nothing here matches.',
   mostly: (colors, nick) => `Mostly ${colors}` + (nick ? `, called <b>${nick}</b>` : ''),
   all: 'All',
