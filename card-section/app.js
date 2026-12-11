@@ -58,10 +58,9 @@ function zoomCard(c) {
 function drawZoom() {
   let z = $('#zoom'); if (!z) { z = document.createElement('div'); z.id = 'zoom'; z.className = 'zoom'; document.body.appendChild(z); }
   const x = tileInfo(zoomList[zoomAt]), hi = hiRes(x.lo), n = zoomList.length;
-  z.innerHTML = `<button class="zoom-x" data-act="zoomclose" aria-label="${W.close}">✕</button>
-    <div class="zoom-in">${x.lo ? `<img src="${esc(x.lo)}" alt="">${hi !== x.lo ? `<img class="hi" src="${esc(hi)}" alt="" onerror="this.hidden=true">` : ''}` : `<span class="ph">${esc(x.name)}</span>`}</div>
+  z.innerHTML = `<div class="zoom-in">${x.lo ? `<img src="${esc(x.lo)}" alt="">${hi !== x.lo ? `<img class="hi" src="${esc(hi)}" alt="" onerror="this.hidden=true">` : ''}` : `<span class="ph">${esc(x.name)}</span>`}</div>
     <div class="zoom-name">${esc(x.name)}${n > 1 ? `<span class="mono">${zoomAt + 1} of ${n}</span>` : ''}</div>
-    <div class="zoom-foot"><button data-act="zoomprev" aria-label="${W.prev}" ${zoomAt ? '' : 'disabled'}>‹</button><button class="zoom-h" data-act="zoomheart" aria-pressed="${x.heart}" aria-label="${x.heart ? W.heartOn : W.heartOff}">${heartSVG('pkh')}</button><button data-act="zoomnext" aria-label="${W.next}" ${zoomAt < n - 1 ? '' : 'disabled'}>›</button></div>`;
+    <div class="zoom-foot"><span></span><div class="zoom-mid"><button data-act="zoomprev" aria-label="${W.prev}" ${zoomAt ? '' : 'disabled'}>‹</button><button class="zoom-h" data-act="zoomheart" aria-pressed="${x.heart}" aria-label="${x.heart ? W.heartOn : W.heartOff}">${heartSVG('pkh')}</button><button data-act="zoomnext" aria-label="${W.next}" ${zoomAt < n - 1 ? '' : 'disabled'}>›</button></div><button class="zoom-x" data-act="zoomclose" aria-label="${W.close}">✕</button></div>`;
   z.hidden = false;
   // Warm up the next picture so swiping feels instant.
   const nx = zoomList[zoomAt + 1]; if (nx) { const im = new Image(); im.src = hiRes(tileInfo(nx).lo); }
