@@ -1,36 +1,24 @@
 30th-c	30th Classic Collection	30	2026-09-16
 mee	Mega Evolution Energy	16	2025-09-25
-2024sv	McDonald's Collection 2024	15	2024-12-04
-2023sv	McDonald's Collection 2023	15	2023-08-01
 sve	Scarlet & Violet Energy	24	2023-03-31
-2022swsh	McDonald's Collection 2022	15	2022-08-03
 2021swsh	McDonald's Collection 2021	25	2021-02-09
 fut2020	Pokémon Futsal 2020	5	2020-09-11
-2019sm	McDonald's Collection 2019	12	2019-10-15
-2018sm	McDonald's Collection 2018	12	2018-10-19
-2017sm	McDonald's Collection 2017	12	2017-08-03
 tk-sm-l	SM trainer Kit (Lycanroc)	18	2017-04-21
 tk-sm-r	SM trainer Kit (Alolan Raichu)	30	2017-04-21
-2016xy	McDonald's Collection 2016	12	2016-08-20
 tk-xy-p	XY trainer Kit (Pikachu Libre)	30	2016-04-27
 tk-xy-su	XY trainer Kit (Suicune)	30	2016-04-27
-2015xy	McDonald's Collection 2015	12	2015-11-27
 tk-xy-latia	XY trainer Kit (Latias)	30	2015-04-29
 tk-xy-latio	XY trainer Kit (Latios)	30	2015-04-29
 tk-xy-w	XY trainer Kit (Wigglytuff)	30	2014-11-01
 tk-xy-b	XY trainer Kit (Bisharp)	30	2014-11-01
-2014xy	McDonald's Collection 2014	12	2014-05-23
 tk-xy-sy	XY trainer Kit (Sylveon)	30	2014-03-12
 tk-xy-n	XY trainer Kit (Noivern)	30	2014-03-12
 xya	Yellow A Alternate	6	2014-02-05
 rc	Radiant Collection	0	2013-11-06
-2012bw	McDonald's Collection 2012	12	2012-06-15
 tk-bw-e	BW trainer Kit (Excadrill)	30	2011-09-01
 tk-bw-z	BW trainer Kit (Zoroark)	30	2011-09-01
-2011bw	McDonald's Collection 2011	12	2011-06-17
 tk-hs-r	HS trainer Kit (Raichu)	30	2010-05-01
 tk-hs-g	HS trainer Kit (Gyarados)	30	2010-05-01
-ru1	Pokémon Rumble	16	2009-12-02
 tk-dp-m	DP trainer Kit (Manaphy)	12	2007-09-01
 tk-dp-l	DP trainer Kit (Lucario)	11	2007-09-01
 tk-ex-p	EX trainer Kit 2 (Plusle)	12	2006-03-01
@@ -39,7 +27,6 @@ exu	Unseen Forces Unown Collection	28	2005-08-22
 ex5.5	Poké Card Creator Pack	5	2004-07-01
 tk-ex-latio	EX trainer Kit (Latios)	10	2004-07-01
 tk-ex-latia	EX trainer Kit (Latias)	10	2004-07-01
-bog	Best of game	9	2002-12-01
 sp	Sample	0	2002-08-01
 jumbo	Jumbo cards	0	2000-02-01
 wp	W Promotional	0	1999-09-01

@@ -22,6 +22,7 @@ SV: Black Bolt -> sv10.5b Black Bolt
 SV: White Flare -> sv10.5w White Flare
 SV10: Destined Rivals -> sv10 Destined Rivals
 SV09: Journey Together -> sv09 Journey Together
+McDonald's Promos 2024 -> 2024sv McDonald's Collection 2024
 SV: Prismatic Evolutions -> sv08.5 Prismatic Evolutions
 SV08: Surging Sparks -> sv08 Surging Sparks
 SV07: Stellar Crown -> sv07 Stellar Crown
@@ -32,6 +33,7 @@ SV: Paldean Fates -> sv04.5 Paldean Fates
 SV04: Paradox Rift -> sv04 Paradox Rift
 My First Battle -> mfb My First Battle
 SV: Scarlet & Violet 151 -> sv03.5 151
+McDonald's Promos 2023 -> 2023sv McDonald's Collection 2023
 SV03: Obsidian Flames -> sv03 Obsidian Flames
 SV02: Paldea Evolved -> sv02 Paldea Evolved
 SV: Scarlet & Violet Promo Cards -> svp SVP Black Star Promos
@@ -43,6 +45,7 @@ SWSH12: Silver Tempest -> swsh12 Silver Tempest
 SWSH12: Silver Tempest Trainer Gallery -> swsh12tg Silver Tempest Trainer Gallery
 SWSH11: Lost Origin -> swsh11 Lost Origin
 SWSH11: Lost Origin Trainer Gallery -> swsh11tg Lost Origin Trainer Gallery
+McDonald's Promos 2022 -> 2022swsh McDonald's Collection 2022
 Pokemon GO -> swsh10.5 Pokémon GO
 SWSH10: Astral Radiance -> swsh10 Astral Radiance
 SWSH10: Astral Radiance Trainer Gallery -> swsh10tg Astral Radiance Trainer Gallery
@@ -63,6 +66,7 @@ SWSH02: Rebel Clash -> swsh2 Rebel Clash
 SWSH01: Sword & Shield Base Set -> swsh1 Sword & Shield
 SWSH: Sword & Shield Promo Cards -> swshp SWSH Black Star Promos
 SM - Cosmic Eclipse -> sm12 Cosmic Eclipse
+McDonald's Promos 2019 -> 2019sm McDonald's Collection 2019
 Hidden Fates -> sm115 Hidden Fates
 Hidden Fates: Shiny Vault -> sma Hidden Fates Shiny Vault
 SM - Unified Minds -> sm11 Unified Minds
@@ -70,10 +74,12 @@ SM - Unbroken Bonds -> sm10 Unbroken Bonds
 Detective Pikachu -> det1 Detective Pikachu
 SM - Team Up -> sm9 Team Up
 SM - Lost Thunder -> sm8 Lost Thunder
+McDonald's Promos 2018 -> 2018sm McDonald's Collection 2018
 Dragon Majesty -> sm7.5 Dragon Majesty
 SM - Celestial Storm -> sm7 Celestial Storm
 SM - Forbidden Light -> sm6 Forbidden Light
 SM - Ultra Prism -> sm5 Ultra Prism
+McDonald's Promos 2017 -> 2017sm McDonald's Collection 2017
 SM - Crimson Invasion -> sm4 Crimson Invasion
 Shining Legends -> sm3.5 Shining Legends
 SM - Burning Shadows -> sm3 Burning Shadows
@@ -81,11 +87,13 @@ SM - Guardians Rising -> sm2 Guardians Rising
 SM Base Set -> sm1 Sun & Moon
 SM Promos -> smp SM Black Star Promos
 XY - Evolutions -> xy12 Evolutions
+McDonald's Promos 2016 -> 2016xy McDonald's Collection 2016
 XY - Steam Siege -> xy11 Steam Siege
 XY - Fates Collide -> xy10 Fates Collide
 Generations -> g1 Generations
 Generations: Radiant Collection -> g1 Generations
 XY - BREAKpoint -> xy9 BREAKpoint
+McDonald's Promos 2015 -> 2015xy McDonald's Collection 2015
 XY - BREAKthrough -> xy8 BREAKthrough
 XY - Ancient Origins -> xy7 Ancient Origins
 XY - Roaring Skies -> xy6 Roaring Skies
@@ -93,6 +101,7 @@ Double Crisis -> dc1 Double Crisis
 XY - Primal Clash -> xy5 Primal Clash
 XY - Phantom Forces -> xy4 Phantom Forces
 XY - Furious Fists -> xy3 Furious Fists
+McDonald's Promos 2014 -> 2014xy McDonald's Collection 2014
 XY - Flashfire -> xy2 Flashfire
 XY Base Set -> xy1 XY
 XY Promos -> xyp XY Black Star Promos
@@ -105,10 +114,12 @@ Plasma Storm -> bw8 Plasma Storm
 Boundaries Crossed -> bw7 Boundaries Crossed
 Dragon Vault -> dv1 Dragon Vault
 Dragons Exalted -> bw6 Dragons Exalted
+McDonald's Promos 2012 -> 2012bw McDonald's Collection 2012
 Dark Explorers -> bw5 Dark Explorers
 Next Destinies -> bw4 Next Destinies
 Noble Victories -> bw3 Noble Victories
 Emerging Powers -> bw2 Emerging Powers
+McDonald's Promos 2011 -> 2011bw McDonald's Collection 2011
 Black and White -> bw1 Black & White
 Black and White Promos -> bwp BW Black Star Promos
 Call of Legends -> col1 Call of Legends
@@ -117,6 +128,7 @@ Undaunted -> hgss3 Undaunted
 Unleashed -> hgss2 Unleashed
 HeartGold SoulSilver -> hgss1 HeartGold SoulSilver
 HGSS Promos -> hgssp HGSS Black Star Promos
+Rumble -> ru1 Pokémon Rumble
 Arceus -> pl4 Arceus
 Supreme Victors -> pl3 Supreme Victors
 Rising Rivals -> pl2 Rising Rivals
@@ -148,6 +160,7 @@ Nintendo Promos -> np Nintendo Black Star Promos
 EX Ruby and Sapphire -> ex1 Ruby & Sapphire
 Skyridge -> ecard3 Skyridge
 Aquapolis -> ecard2 Aquapolis
+Best of Promos -> bog Best of game
 Expedition -> ecard1 Expedition Base Set
 Legendary Collection -> lc Legendary Collection
 Neo Destiny -> neo4 Neo Destiny
