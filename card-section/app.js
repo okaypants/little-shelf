@@ -1185,11 +1185,17 @@ async function identify(nameText, numText, box) {
   }
   return null;
 }
-/* One read of a still picture or the live frame: the name band, then each bottom corner up close. */
-async function readCard(box, careful) {
+/* The top of the card (name + HP) does most of the work; the small print at the bottom only breaks ties. */
+async function readTop(box, careful) {
   const w = await reader();
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const top = await w.recognize(strip(box, -0.04, careful ? -0.07 : -0.04, 1.08, careful ? 0.3 : 0.22, careful ? 320 : 230));
+  const bands = careful ? [[-0.04, 0.22, 320], [-0.07, 0.3, 360], [0, 0.14, 300]] : [[-0.04, 0.22, 230]];
+  let t = '';
+  for (const [fy, fh, H] of bands) t += (await w.recognize(strip(box, -0.04, fy, 1.08, fh, H))).data.text + '\n';
+  return t;
+}
+async function readBottom(box, careful) {
+  const w = await reader();
   // The small print sits anywhere in a tall corner band, so read it as scattered text.
   await w.setParameters({ tessedit_pageseg_mode: '11' });
   const H = careful ? 480 : 360;
@@ -1197,14 +1203,22 @@ async function readCard(box, careful) {
   for (const [fx, fw] of [[-0.03, 0.58], [0.45, 0.58]]) parts.push((await w.recognize(strip(box, fx, 0.8, fw, 0.25, H))).data.text);
   let bot = parts.join('\n');
   if (careful && !readNumber(bot)) {
-    // Try tighter bands, then light-on-dark print, until a number turns up.
     await w.setParameters({ tessedit_pageseg_mode: '6' });
-    for (const [fy, fh, flip] of [[0.86, 0.13], [0.9, 0.12], [0.82, 0.14], [0.86, 0.13, true]]) {
+    for (const [fy, fh, flip] of [[0.86, 0.13], [0.9, 0.12], [0.86, 0.13, true]]) {
       for (const [fx, fw] of [[0.45, 0.58], [-0.03, 0.58]]) bot += '\n' + (await w.recognize(strip(box, fx, fy, fw, fh, 260, flip))).data.text;
       if (readNumber(bot)) break;
     }
   }
-  return { nameText: top.data.text, bot };
+  return bot;
+}
+// Name + HP + picture first. Only if that leaves more than one card, read the bottom corners too.
+async function readAndFind(box, careful, top) {
+  const nameText = top || await readTop(box, careful);
+  const first = await identify(nameText, '', box);
+  if (first?.best) return first;
+  const bot = await readBottom(box, careful);
+  const second = await identify(nameText, bot, box);
+  return second?.best ? second : second || first;
 }
 let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0;
 const nameKey = t => norm(String(t).split('\n').filter(l => /[a-z]{3}/i.test(l)).slice(0, 2).join(' ')).replace(/\b\w{1,2}\b/g, '').trim();
@@ -1222,9 +1236,7 @@ async function tick() {
   stable = sim(key, lastKey) >= 0.65 ? stable + 1 : 1; lastKey = key;
   if (stable < 2) return;
   scanMsg(W.reading);
-  const r = await readCard(box, pickTries > 0);
-  if (!running || busy) return;
-  const res = await identify(r.nameText, r.bot, box);
+  const res = await readAndFind(box, pickTries > 0, pickTries > 0 ? '' : top.data.text);
   if (!running || busy) return;
   if (res?.best) { present = key; pickTries = 0; await foundIt(res.best, res.others); }
   else if (res?.pick && ++pickTries >= 3) { present = key; pickTries = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
@@ -1242,15 +1254,14 @@ async function shutter() {
   busy = true; scanPaused = false;
   const fr = $('#freeze'), btn = $('.shutter');
   try {
-    const box = guideBox();
-    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(box.w * 1.1)); c.height = Math.max(1, Math.round(box.h * 1.1));
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    blit(x, box.src, box.x - box.w * 0.05, box.y - box.h * 0.05, box.w * 1.1, box.h * 1.1, 0, 0, c.width, c.height);
-    const still = { src: c, x: box.w * 0.05, y: box.h * 0.05, w: box.w, h: box.h };
+    // Freeze the whole frame exactly as it was on screen (no zooming in), and read the part inside the box.
+    const box = guideBox(), [VW, VH] = srcSize(box.src);
+    const c = document.createElement('canvas'); c.width = VW; c.height = VH;
+    c.getContext('2d').drawImage(box.src, 0, 0, VW, VH);
+    const still = { src: c, x: box.x, y: box.y, w: box.w, h: box.h };
     fr.src = c.toDataURL('image/jpeg', 0.85); fr.hidden = false;
     btn.disabled = true; scanMsg(W.readingSlow); $('#scanfoot').innerHTML = '';
-    const { nameText, bot } = await readCard(still, true);
-    const res = await identify(nameText, bot, still);
+    const res = await readAndFind(still, true);
     if (res?.best) await foundIt(res.best, res.others);
     else if (res?.pick) { buzz(false); showPick(res.pick, res.name, res); }
     else { buzz(false); flash('unsure'); scanMsg(W.unsureStill); }
