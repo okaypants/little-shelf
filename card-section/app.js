@@ -212,6 +212,8 @@ let SETINFO = {};
 const setInfoP = getJSON(new URL('data/setinfo.json', location.href).href, 8000).then(j => { if (j) SETINFO = j; }).catch(() => {});
 const setDateOf = id => SETINFO[id]?.d || SETMETA[id]?.date || '';
 const setEraOf = id => ERAS[SETINFO[id]?.s || SETMETA[id]?.serie] || SETINFO[id]?.sn || SETMETA[id]?.serieName || W.otherCards;
+// The years a series ran, e.g. "2023–2026", from the release dates of its sets.
+function seriesYears(name) { const ys = Object.keys(SETINFO).filter(id => setEraOf(id) === name).map(id => +setDateOf(id).slice(0, 4)).filter(Boolean); if (!ys.length) return ''; const a = Math.min(...ys), b = Math.max(...ys); return a === b ? String(a) : a + '–' + b; }
 // Newest first; cards without a known date fall back to the order of the set list.
 const bySetDate = (a, b) => (setDateOf(b) || '0').localeCompare(setDateOf(a) || '0') || (SETS || []).findIndex(x => x.id === b) - (SETS || []).findIndex(x => x.id === a);
 getJSON(new URL('data/folded.json', location.href).href, 8000).then(j => { if (j) { FOLDED = j; if (route().v === 'sets') render(); } }).catch(() => {});
@@ -324,7 +326,7 @@ function favOf(n, list) {
 const firstGot = list => { let best = ''; for (const c of list) for (const k of c.copies) { const g = k.got || ''; if (g && (!best || g < best)) best = g; } return best; };
 
 /* ---------- grouping and order ---------- */
-const ERA_ORDER = ['Original era', 'Neo era', 'e-Card era', 'EX era', 'Diamond & Pearl era', 'Platinum era', 'HeartGold & SoulSilver era', 'Black & White era', 'XY era', 'Sun & Moon era', 'Sword & Shield era', 'Scarlet & Violet era', 'Mega Evolution era', 'Trainer kits', 'Pocket', 'Other'];
+const ERA_ORDER = ['Original Series', 'Neo Series', 'e-Card Series', 'EX Series', 'Diamond & Pearl Series', 'Platinum Series', 'HeartGold & SoulSilver Series', 'Black & White Series', 'XY Series', 'Sun & Moon Series', 'Sword & Shield Series', 'Scarlet & Violet Series', 'Mega Evolution Series', 'Trainer kits', 'Pocket', 'Other'];
 const eraOf = c => ERAS[c.serie] || c.serieName || 'Other';
 const colorOf = c => c.cat === 'Trainer' ? 'Trainer' : c.cat === 'Energy' ? 'Energy' : (c.types || [])[0] || 'Colorless';
 const numKey = c => (parseInt(c.num) || 0) * 1000 + (String(c.num).replace(/\d+/g, '').charCodeAt(0) || 0);
@@ -450,8 +452,8 @@ async function dexView(arg) {
     if (!SETS) { try { await allSets(); } catch (e) {} }
     await setInfoP;
     miss.sort((a, b) => bySetDate(setIdOf(a.id), setIdOf(b.id)) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
-    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)).replace(/ era$/, ''); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
-    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}${[...eraBands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}<b>${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
+    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
+    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}${[...eraBands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const sid = setIdOf(c.id); const w = cards.get(c.id)?.want, yr = setDateOf(sid).slice(0, 4);
       return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${w ? ' · want' : ''}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
@@ -1449,7 +1451,7 @@ window.addEventListener('hashchange', render);
 
 /* ---------- start ---------- */
 (async () => {
-  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') binders.set(o.id, o); else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
+  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era' && / era$/.test(o.rule.v || '')) o.rule.v = o.rule.v.replace(/ era$/, ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
   movePromos();
   render();
   allSets().catch(() => {});

@@ -30,7 +30,7 @@ const W = {
   doIHave: 'Do I have…',
   show: 'Show',
   looks: [['grid', 'Scroll'], ['pages', 'Pages'], ['list', 'List']],
-  groups: [['dex', 'National order'], ['set', 'By set'], ['type', 'By color'], ['era', 'By era'], ['region', 'By region'], ['artist', 'By illustrator'], ['added', 'Newest added']],
+  groups: [['dex', 'National order'], ['set', 'By set'], ['type', 'By color'], ['era', 'By series'], ['region', 'By region'], ['artist', 'By illustrator'], ['added', 'Newest added']],
   page: (a, b) => `Page ${a} of ${b}`,
   pocketNote: 'Empty pockets show the numbers you are missing. Tap one to see it.',
   allCards: 'All my cards',
@@ -47,7 +47,7 @@ const W = {
   binderNameHint: 'Fire cards · My favorites · Arita art',
   untitled: 'New binder',
   whatGoesIn: 'What goes in it',
-  ruleKinds: { pick: 'Cards I pick', color: 'One color', illus: 'One illustrator', region: 'One region', era: 'One era', heart: 'My favorites ♥' },
+  ruleKinds: { pick: 'Cards I pick', color: 'One color', illus: 'One illustrator', region: 'One region', era: 'One series', heart: 'My favorites ♥' },
   ruleNote: r => r.k === 'heart' ? 'Every card you mark ♥ shows up here.' : `Every ${r.v} card you own shows up here.`,
   pickCards: 'Pick cards',
   donePicking: 'Done picking',
@@ -83,7 +83,7 @@ const W = {
   forTrade: 'For trade',
   where: 'Where', got: 'Got it', from: 'Where from', paid: 'Paid', note: 'Note',
   details: 'Details',
-  number: 'Number', set: 'Set', era: 'Era', rarity: 'Rarity', color: 'Color', region: 'Region',
+  number: 'Number', set: 'Set', era: 'Series', rarity: 'Rarity', color: 'Color', region: 'Region',
   seeCreature: n => `All your ${n} cards ›`,
   seeSet: 'See this set in the binder ›',
   seeArtist: n => `More by ${n} ›`,
@@ -211,9 +211,9 @@ const W = {
 
 /* Eras: each card series, with the years it ran. */
 const ERAS = {
-  base: 'Original era', gym: 'Original era', neo: 'Neo era', lc: 'Original era', ecard: 'e-Card era', ex: 'EX era', pop: 'EX era', tk: 'Trainer kits',
-  dp: 'Diamond & Pearl era', pl: 'Platinum era', hgss: 'HeartGold & SoulSilver era', col: 'HeartGold & SoulSilver era', bw: 'Black & White era', xy: 'XY era',
-  sm: 'Sun & Moon era', swsh: 'Sword & Shield era', sv: 'Scarlet & Violet era', me: 'Mega Evolution era', misc: 'Other', mc: 'Other', tcgp: 'Pocket',
+  base: 'Original Series', gym: 'Original Series', neo: 'Neo Series', lc: 'Original Series', ecard: 'e-Card Series', ex: 'EX Series', pop: 'EX Series', tk: 'Trainer kits',
+  dp: 'Diamond & Pearl Series', pl: 'Platinum Series', hgss: 'HeartGold & SoulSilver Series', col: 'HeartGold & SoulSilver Series', bw: 'Black & White Series', xy: 'XY Series',
+  sm: 'Sun & Moon Series', swsh: 'Sword & Shield Series', sv: 'Scarlet & Violet Series', me: 'Mega Evolution Series', misc: 'Other', mc: 'Other', tcgp: 'Pocket',
 };
 /* Regions by national number. */
 const REGIONS = [['Kanto', 1, 151], ['Johto', 152, 251], ['Hoenn', 252, 386], ['Sinnoh', 387, 493], ['Unova', 494, 649], ['Kalos', 650, 721], ['Alola', 722, 809], ['Galar', 810, 905], ['Paldea', 906, 1025]];
