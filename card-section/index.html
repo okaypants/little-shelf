@@ -216,9 +216,11 @@ dialog.sheet .dh{padding-top:16px}
 .peek[hidden]{display:none}
 body.peeking main{padding-bottom:300px}
 .pk-top{display:flex;gap:12px;align-items:flex-start}
-.worth{display:inline-block;margin:0 8px 0 0;font:500 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;background:var(--ink);color:#fff;padding:3px 8px;vertical-align:middle}
-.worth.soft{background:none;color:var(--mute);border:1px solid var(--rule)}
-#dexcount .worth{display:block;width:max-content;margin:8px 0 0}
+.worth{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.02em;color:var(--coralt);background:#fff4f2;border:1px solid #f2b3ab;padding:4px 7px 4px 6px;transform:rotate(-2deg);vertical-align:middle;white-space:nowrap}
+.worth::before{content:'';width:4px;height:4px;border-radius:50%;border:1px solid currentColor;opacity:.7}
+.worth.soft{color:var(--mute);background:none;border:1px dashed var(--rule);transform:none}
+.worths{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#dexcount .worth,.hrow .worth{margin-left:8px}
 .chip .cv{font-weight:400;opacity:.7;margin-left:2px}
 .pk-face{width:52px;flex:none;padding:0;border:0;background:none;cursor:zoom-in}
 .pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}

@@ -88,7 +88,7 @@ const W = {
   seeSet: 'See this set in the binder ›',
   seeArtist: n => `More by ${n} ›`,
   heartOn: 'Favorite', heartOff: 'Not a favorite',
-  worth: v => `Yours ≈ ${v}`, wholeWorth: v => `Whole set ≈ ${v}`, rawPrice: (v, print) => `≈ ${v} raw${print ? ' · ' + print : ''}`,
+  worth: v => `≈${v}`, mineWorth: v => `yours ≈${v}`, wholeWorth: v => `whole set ≈${v}`, rawPrice: (v, print) => `≈${v}${print ? ' · ' + print.toLowerCase() : ''}`,
   rawNote: 'Raw (ungraded) market price from TCGplayer, checked daily.',
   findInSet: 'Find a card: name or number', setNoMatch: q => `Nothing in this set matches “${q}”.`,
   setBinderEmpty: 'No cards from this set yet.', openSetPage: 'See the whole set',

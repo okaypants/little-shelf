@@ -71,7 +71,7 @@ function drawPeek(c) {
   const prints = known?.length ? PRINTS.filter(p => known.includes(p)) : printsOf(c), n = c.copies?.length || 0, last = n ? c.copies[n - 1] : null;
   const o = peekOpts[c.id] || (peekOpts[c.id] = { print: last?.print || wantsOf(c)[0] || prints[0] || 'normal', cond: last?.cond || 'NM' });
   e.innerHTML = `<div class="pk-top"><button class="pk-face" data-act="pkzoom" aria-label="${W.seeBig}">${cardFace(c, { heart: false })}</button>
-      <div class="pk-name"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || setName(c.setId) || '')} · ${esc(pad3(c.num))}</span>${priceFor(c, o.print) != null ? `<span class="worth" style="margin-top:8px">${W.rawPrice(money(priceFor(c, o.print)), prints.length > 1 ? W.printNames[o.print] : '')}</span>` : ''}</div>
+      <div class="pk-name"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || setName(c.setId) || '')} · ${esc(pad3(c.num))}</span>${priceFor(c, o.print) != null ? `<div style="margin-top:8px"><span class="worth">${W.rawPrice(money(priceFor(c, o.print)), prints.length > 1 ? W.printNames[o.print] : '')}</span></div>` : ''}</div>
       <button class="pk-heart" data-act="pkheart" aria-pressed="${!!c.heart}" aria-label="${c.heart ? W.heartOn : W.heartOff}">${heartSVG('pkh')}</button><button class="x" data-act="peekclose" aria-label="${W.close}">✕</button></div>
     <div class="pk-add">${n ? `<span class="own">${W.inCollection}</span><span class="sp"></span><div class="step"><button data-act="pkminus" aria-label="${W.oneLess}">−</button><b>${n}</b><button data-act="pkplus" aria-label="${W.oneMore}">+</button></div>`
       : `<button class="pri bigadd" data-act="pkplus">${W.addToCollection}</button>`}</div>
@@ -737,7 +737,7 @@ function setWorth(id, sd, promos) {
   for (const o of Object.values(sd?.value || {})) for (const v of Object.values(o)) { whole += v; n++; }
   if (st.master) for (const r of sd?.related || []) { const v = r.m && Object.values(r.m)[0]; if (v != null) { whole += v; n++; } }
   if (mine == null && !n) return '';
-  return `<p style="margin-top:8px">${mine != null ? worthLine(mine, '') : ''}${n ? `<span class="worth soft">${W.wholeWorth(money(whole))}</span>` : ''}</p>`;
+  return `<div class="worths">${mine != null ? `<span class="worth">${W.mineWorth(money(mine))}</span>` : ''}${n ? `<span class="worth soft">${W.wholeWorth(money(whole))}</span>` : ''}</div>`;
 }
 /* Find a card inside one set: any mix of name, number (4, 004, 4/102, TG12), illustrator, rarity or version. */
 let setQ = { id: '', q: '' };
@@ -786,7 +786,7 @@ async function setView(id, inBinder) {
     const haveAll = cnt ? mainOnly.reduce((a, c) => a + ownedVersions(c, P?.[verKey(c)]), 0) : mainOnly.filter(c => cards.get(c.id)?.copies?.length).length;
     const haveExtra = extraCards.filter(c => cards.get(c.id)?.copies?.length).length;
     const line = cnt && cnt.versions > cnt.cards ? W.versionsLine(cnt.cards, cnt.versions - cnt.cards) : mainCards.length > off ? W.splitLine(off, mainCards.filter(c => !c.id.includes('_') && !/^E/i.test(String(c.localId ?? c.num))).length - off, mainCards.filter(c => c.id.includes('_')).length, mainCards.filter(c => !c.id.includes('_') && /^E/i.test(String(c.localId ?? c.num))).length) : '';
-    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${line ? `<p class="hint" style="margin-top:6px">${line}</p>` : ''}${extraCards.length ? `<p class="hint" style="margin-top:4px">${W.extrasLine(haveExtra, extraCards.length)}</p>` : ''}${setWorth(id, sd, promos)}
+    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${setWorth(id, sd, promos)}${line ? `<p class="hint" style="margin-top:6px">${line}</p>` : ''}${extraCards.length ? `<p class="hint" style="margin-top:4px">${W.extrasLine(haveExtra, extraCards.length)}</p>` : ''}
       ${partners.length || promos.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;
