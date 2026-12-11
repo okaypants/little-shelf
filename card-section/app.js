@@ -19,10 +19,11 @@ const TEST = /[?&]test\b/.test(location.search);
 /* ---------- storage: everything on the phone ---------- */
 const cards = new Map(), sealed = new Map(), binders = new Map();
 const LK = 'cardsection.v1';
-const st = { owner: '', tapAdd: true, setMine: false, master: false, binder: 'all', look: 'grid', lookV: 2, group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
+const st = { owner: '', tapAdd: true, setMine: false, master: true, binder: 'all', look: 'grid', lookV: 2, group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
-if (st.lookV !== 2) { st.lookV = 2; st.look = 'grid'; } // every card in one scroll is the default now
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
+if (st.lookV !== 2) { st.lookV = 2; st.look = 'grid'; }
+if (!st.promosV) { st.promosV = 1; st.master = true; } // promos show with their set unless switched off // every card in one scroll is the default now
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -203,7 +204,7 @@ async function fillGaps(id, s, have) {
     const num = width && /^\d+$/.test(x.num) ? x.num.padStart(width, '0') : x.num;
     const cid = id + '-' + num + (x.v ? '_' + norm(x.v + (SUBSET.test(x.v) ? ' ' + x.name : '')).replace(/ /g, '') : '');
     if (x.v && have.some(c => c.id === cid)) continue;
-    const nm = x.v ? `${x.name} (${x.v})` : x.name;
+    const nm = x.v && x.v !== x.name ? `${x.name} (${x.v})` : x.name;
     EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
     out.push({ id: cid, localId: num, name: nm, image: x.image, sub: SUBSET.test(x.v || '') });
   }
@@ -709,11 +710,13 @@ async function setView(id, inBinder) {
   const off = s.cardCount?.official || mainCards.length;
   const count = () => {
     const P = sd?.prints, cnt = sd?.count;
-    const total = cnt ? cnt.versions + (full.length - mainCards.length) : full.length || off;
+    const extraCards = full.filter(c => !mainCards.includes(c)), mainOnly = full.filter(c => mainCards.includes(c));
+    const total = cnt ? cnt.versions : mainOnly.length || off;
     if (!st.master && SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
-    const haveAll = cnt ? full.reduce((a, c) => a + ownedVersions(c, P?.[verKey(c)]), 0) : full.filter(c => cards.get(c.id)?.copies?.length).length;
-    const line = cnt && cnt.versions > cnt.cards ? W.versionsLine(cnt.cards, cnt.versions - cnt.cards) : mainCards.length > off ? W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, full.length - mainCards.length) : '';
-    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${line ? `<p class="hint" style="margin-top:6px">${line}</p>` : ''}
+    const haveAll = cnt ? mainOnly.reduce((a, c) => a + ownedVersions(c, P?.[verKey(c)]), 0) : mainOnly.filter(c => cards.get(c.id)?.copies?.length).length;
+    const haveExtra = extraCards.filter(c => cards.get(c.id)?.copies?.length).length;
+    const line = cnt && cnt.versions > cnt.cards ? W.versionsLine(cnt.cards, cnt.versions - cnt.cards) : mainCards.length > off ? W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, 0) : '';
+    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${line ? `<p class="hint" style="margin-top:6px">${line}</p>` : ''}${extraCards.length ? `<p class="hint" style="margin-top:4px">${W.extrasLine(haveExtra, extraCards.length)}</p>` : ''}
       ${partners.length || promos.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;

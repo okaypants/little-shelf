@@ -124,6 +124,7 @@ const W = {
   photoFail: 'That photo didn\'t work. Try another.',
   masterSet: 'Include promos and extras',
   promosFor: 'Promos',
+  extrasLine: (h, n) => `Plus promos and extras: ${h} of ${n}.`,
   versionsLine: (cards, more) => `${cards} cards · ${more} more versions (reverse holos, patterns, stamps). Every version counts.`,
   splitLine: (num, sec, spec, ext) => [`${num} numbered`, sec > 0 ? `${sec} secret` : '', spec ? `${spec} special versions` : '', ext ? `${ext} extras` : ''].filter(Boolean).join(' · '),
   onlyMine: 'Only mine',

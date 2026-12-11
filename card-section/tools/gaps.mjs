@@ -87,10 +87,16 @@ export async function findGaps(io = { get, log: console.log }) {
     const rows = [];
     for (const p of products) {
       const printed = ext(p, 'Number');
-      if (!printed) continue; // sealed products, code cards
+      let full = String(p.name || '').trim(); const tags = [];
+      if (!printed) {
+        // Basic Energy cards carry no number; special foil ones still belong to the set. Sealed products are skipped.
+        if (!/\benergy\b/i.test(full) || !(p.extendedData || []).length || /\b(box|bundle|pack|tin|deck|collection|code)\b/i.test(full)) continue;
+        const v = full.replace(/\s*-\s*$/, '');
+        rows.push({ n: 'E', k: 'E', energy: v, name: v, tags: [], r: ext(p, 'Rarity'), p: p.productId });
+        continue;
+      }
       const n = printed.split('/')[0].trim(), k = numKey(n);
       if (!k) continue;
-      let full = String(p.name || '').trim(); const tags = [];
       for (let m; (m = full.match(/\s*\(([^)]*)\)\s*$/)); full = full.slice(0, m.index)) tags.unshift(m[1].trim());
       const name = full.replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?\s*$/i, '').trim();
       for (const t of tags) seen(d.id, 'tag: ' + t);
@@ -100,6 +106,11 @@ export async function findGaps(io = { get, log: console.log }) {
     if (promo) { const pp = promoCards[d.id] = promoCards[d.id] || new Map(); for (const x of rows) if (!pp.has(x.k) || !x.tags.length) pp.set(x.k, x); }
     const add = (id, o) => (gaps[id] = gaps[id] || []).push(o);
     for (const x of rows) {
+      if (x.energy) {
+        const key = 'E_' + norm(x.energy).replace(/ /g, '');
+        if (have.has(key)) continue; have.add(key); pr(key, x); add(d.id, { n: 'E', v: x.energy, name: x.name, r: x.r, p: x.p });
+        continue;
+      }
       // A card printed for another set's release (e.g. "(30th Celebration)") also belongs with that set.
       for (const t of x.tags) { const o = byName.get(norm(t)); if (o && o.id !== d.id) (related[o.id] = related[o.id] || []).push({ s: d.id, n: x.n, name: x.name, r: x.r, p: x.p }); }
       const tag = x.tags.filter(t => !byName.get(norm(t))).join(' · ');
@@ -121,6 +132,22 @@ export async function findGaps(io = { get, log: console.log }) {
   // Promos given out with a set (prerelease, blisters, Elite Trainer Boxes, collections), from Bulbapedia's promo lists.
   const PAGES = { mep: 'MEP Black Star Promos (TCG)', svp: 'SVP Black Star Promos (TCG)', swshp: 'SWSH Black Star Promos (TCG)', smp: 'SM Black Star Promos (TCG)' };
   const names = detail.filter(d => !/promo/i.test(d.name) && norm(d.name).length >= 4).map(d => [norm(d.name), d]).sort((a, b) => b[0].length - a[0].length);
+  // Bulbapedia doesn't answer the job, so the ones looked up by hand come first (MEP Black Star Promos list, Dec 2026).
+  const KNOWN = { mep: { me01: '1-10', me02: '14-22', 'me02.5': '31-36', me03: '64-70', me04: '74-80', me05: '82-88', '30th': '94-110' } };
+  for (const [pid, sets] of Object.entries(KNOWN)) {
+    const pp = promoCards[pid]; if (!pp) continue;
+    for (const [sid, range] of Object.entries(sets)) {
+      if (!byId.get(sid)) continue;
+      const [a, b] = range.split('-').map(Number);
+      for (let i = a; i <= b; i++) { const x = pp.get(String(i)); if (!x) continue; const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === pid && numKey(r.n) === x.k)) list.push({ s: pid, n: x.n, name: x.name, r: x.r, p: x.p }); }
+    }
+  }
+  // Delta Reign's promos aren't numbered on the list yet: match them by name among the newest promos.
+  const BYNAME = { me06: ['Masquerain', 'Magmortar', 'Enamorus', 'Kommo-o', 'Kyogre'] };
+  for (const [sid, nm] of Object.entries(BYNAME)) {
+    const pp = promoCards.mep; if (!pp || !byId.get(sid)) continue;
+    for (const x of pp.values()) if (+x.k > 110 && nm.some(n => norm(x.name) === norm(n))) { const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === 'mep' && numKey(r.n) === x.k)) list.push({ s: 'mep', n: x.n, name: x.name, r: x.r, p: x.p }); }
+  }
   for (const [pid, page] of Object.entries(PAGES)) {
     const pp = promoCards[pid]; if (!pp) continue;
     const j = await io.get('https://bulbapedia.bulbagarden.net/w/api.php?action=parse&format=json&prop=wikitext&page=' + encodeURIComponent(page));
