@@ -1,0 +1,8 @@
+2026-11-06 me06 Delta Reign: card list 141, filled in 0, second versions/subsets 0, cards 141, every version 228
+2026-09-16 30th 30th Celebration: card list 161, filled in 0, second versions/subsets 30, cards 191, every version 191
+2026-09-16 30th-c 30th Classic Collection: card list 30, filled in 0, second versions/subsets 0, cards undefined, every version undefined
+2026-07-17 me05 Pitch Black: card list 120, filled in 0, second versions/subsets 0, cards 120, every version 194
+2026-05-22 me04 Chaos Rising: card list 122, filled in 0, second versions/subsets 0, cards 122, every version 198
+2026-03-27 me03 Perfect Order: card list 124, filled in 0, second versions/subsets 0, cards 124, every version 203
+2026-01-30 me02.5 Ascended Heroes: card list 295, filled in 0, second versions/subsets 270, cards 565, every version 613
+2025-11-14 me02 Phantasmal Flames: card list 130, filled in 0, second versions/subsets 0, cards 130, every version 214
