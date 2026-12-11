@@ -229,7 +229,9 @@ body.peeking main{padding-bottom:300px}
 .worths{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 #dexcount .worth,.hrow .worth{margin-left:8px}
 .chip .cv{font-weight:400;opacity:.7;margin-left:2px}
-.pk-face{width:52px;flex:none;padding:0;border:0;background:none;cursor:zoom-in}
+.pk-face{width:64px;flex:none;padding:0;border:0;background:none;cursor:zoom-in;position:relative}
+.pk-face .mag{position:absolute;right:-8px;bottom:-8px;z-index:3;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink);box-shadow:1.5px 1.5px 0 var(--ink);display:grid;place-items:center}
+.pk-face .mag svg{width:15px;height:15px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
 .pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}
 .pk-heart svg{width:26px;height:26px;filter:grayscale(1) drop-shadow(1px 1px 0 var(--ink));opacity:.45}
 .pk-heart[aria-pressed=true] svg{filter:drop-shadow(1.5px 1.5px 0 var(--ink));opacity:1;transform:rotate(12deg)}

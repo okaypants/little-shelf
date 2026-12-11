@@ -92,7 +92,7 @@ function drawPeek(c) {
   const known = SDC[c.setId]?.prints?.[verKey({ id: c.id, localId: c.num })];
   const prints = known?.length ? PRINTS.filter(p => known.includes(p)) : printsOf(c), n = c.copies?.length || 0, last = n ? c.copies[n - 1] : null;
   const o = peekOpts[c.id] || (peekOpts[c.id] = { print: last?.print || wantsOf(c)[0] || prints[0] || 'normal', cond: last?.cond || 'NM' });
-  e.innerHTML = `<div class="pk-top"><button class="pk-face" data-act="pkzoom" aria-label="${W.seeBig}">${cardFace(c, { heart: false })}</button>
+  e.innerHTML = `<div class="pk-top"><button class="pk-face" data-act="pkzoom" aria-label="${W.seeBig}">${cardFace(c, { heart: false })}<span class="mag" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span></button>
       <div class="pk-name"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || setName(c.setId) || '')} · ${esc(pad3(c.num))}</span>${priceFor(c, o.print) != null ? `<div style="margin-top:8px"><span class="worth">${W.rawPrice(money(priceFor(c, o.print)), prints.length > 1 ? W.printNames[o.print] : '')}</span></div>` : ''}</div>
       <button class="pk-heart" data-act="pkheart" aria-pressed="${!!c.heart}" aria-label="${c.heart ? W.heartOn : W.heartOff}">${heartSVG('pkh')}</button><button class="x" data-act="peekclose" aria-label="${W.close}">✕</button></div>
     <div class="pk-add">${n ? `<span class="own">${W.inCollection}</span><span class="sp"></span><div class="step"><button data-act="pkminus" aria-label="${W.oneLess}">−</button><b>${n}</b><button data-act="pkplus" aria-label="${W.oneMore}">+</button></div>`
@@ -214,8 +214,8 @@ const setDateOf = id => SETINFO[id]?.d || SETMETA[id]?.date || '';
 const setEraOf = id => ERAS[SETINFO[id]?.s || SETMETA[id]?.serie] || SETINFO[id]?.sn || SETMETA[id]?.serieName || W.otherCards;
 // The years a series ran, e.g. "2023–2026", from the release dates of its sets.
 function seriesYears(name) { const ys = Object.keys(SETINFO).filter(id => setEraOf(id) === name).map(id => +setDateOf(id).slice(0, 4)).filter(Boolean); if (!ys.length) return ''; const a = Math.min(...ys), b = Math.max(...ys); return a === b ? String(a) : a + '–' + b; }
-// Newest first; cards without a known date fall back to the order of the set list.
-const bySetDate = (a, b) => (setDateOf(b) || '0').localeCompare(setDateOf(a) || '0') || (SETS || []).findIndex(x => x.id === b) - (SETS || []).findIndex(x => x.id === a);
+// Oldest first; cards without a known date go last, in the order of the set list.
+const bySetDate = (a, b) => (setDateOf(a) || '9999').localeCompare(setDateOf(b) || '9999') || (SETS || []).findIndex(x => x.id === a) - (SETS || []).findIndex(x => x.id === b);
 getJSON(new URL('data/folded.json', location.href).href, 8000).then(j => { if (j) { FOLDED = j; if (route().v === 'sets') render(); } }).catch(() => {});
 getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
 const numK = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
