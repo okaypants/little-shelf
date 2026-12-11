@@ -751,7 +751,7 @@ function setsView() {
     <label class="search"><span aria-hidden="true">⌕</span><input id="setq" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
   main('<div id="setlist"></div>');
   drawSets('');
-  allSets().then(() => { if (route().v === 'sets') drawSets($('#setq')?.value || ''); }).catch(() => {});
+  Promise.all([allSets(), setInfoP]).then(() => { if (route().v === 'sets') drawSets($('#setq')?.value || ''); }).catch(() => {});
 }
 function drawSets(q) {
   const out = $('#setlist'); if (!out) return;
@@ -765,7 +765,12 @@ function drawSets(q) {
     if (mine.size) h += `<div class="band"><span class="mono">${W.yourSets}<b>${mine.size}</b></span></div><div>${[...mine.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(setRow).join('')}</div>`;
   }
   const list = all.filter(hit);
-  h += `<div class="band"><span class="mono">${W.allSets}<b>${list.length || ''}</b></span></div>` + (SETS ? (list.length ? `<div>${list.map(s => setRow(mine.get(s.id) || { id: s.id, name: s.name, n: 0, of: allOf(s.id, s.official) })).join('')}</div>` : `<p class="hint pad">${W.noResults}</p>`) : `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
+  // Every set, grouped by series (newest first), each heading with the years it ran, plus a jump line to each series.
+  const g0 = new Map(); for (const x of list) { const e = setEraOf(x.id); if (!g0.has(e)) g0.set(e, []); g0.get(e).push(x); }
+  const rank = e => { const i = ERA_ORDER.indexOf(e); return i < 0 || ['Trainer kits', 'Pocket', 'Other'].includes(e) ? -1 - Math.max(0, i) : i; };
+  const groups = new Map([...g0.entries()].sort((a, b) => rank(b[0]) - rank(a[0])).map(([e, xs]) => [e, xs.sort((a, b) => (setDateOf(b.id) || '').localeCompare(setDateOf(a.id) || ''))]));
+  const row = x => setRow(mine.get(x.id) || { id: x.id, name: x.name, n: 0, of: allOf(x.id, x.official) });
+  h += `<div class="band" id="allsets"><span class="mono">${W.allSets}<b>${list.length || ''}</b></span></div>` + (SETS ? (list.length ? `${!q && groups.size > 1 ? `<div class="jump"><span class="mono mute jlabel">${W.jumpTo}</span><div class="jstrip">${[...groups.keys()].map(e => `<button class="jword" data-serjump="${esc(e)}">${esc(e.replace(/ (Series|era)$/, ''))}</button>`).join('')}</div></div>` : ''}${[...groups.entries()].map(([e, xs]) => `<div class="band ser" data-ser="${esc(e)}"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${xs.length}</b></span></div><div>${xs.map(row).join('')}</div>`).join('')}` : `<p class="hint pad">${W.noResults}</p>`) : `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
   if (!q) h += `<div class="band"><span class="mono">${W.sealed}</span></div><p class="hint" style="padding:0 18px 6px">${W.sealedNote}</p><div>${[...sealed.values()].sort((a, b) => (b.added || 0) - (a.added || 0)).map(x => `<button class="lr" data-sealed="${esc(x.id)}" style="grid-template-columns:1fr auto"><div><h3>${esc(x.name)}</h3><span class="mono mute">${[x.qty > 1 ? '×' + x.qty : '', fd(x.got), x.where].filter(Boolean).map(esc).join(' · ')}</span></div><span class="r">›</span></button>`).join('')}</div><div class="pad"><button data-act="addsealed">${W.addSealed}</button></div>`;
   out.innerHTML = h;
 }
@@ -1386,6 +1391,7 @@ document.addEventListener('click', async e => {
   if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
   if (d.act === 'peekclose') return closePeek();
   if (d.jump !== undefined && setView.jump) return setView.jump(d.jump);
+  if (d.serjump !== undefined) { const t = $$('[data-ser]').find(e => e.dataset.ser === d.serjump); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); return; }
   if (d.act === 'jumptop') { const j = $('#jump'); if (j) window.scrollTo({ top: j.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); return; }
   if (d.act === 'zoomclose') return zoomClose();
   if (d.act === 'zoomprev') return zoomStep(-1);
