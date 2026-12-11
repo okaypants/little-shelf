@@ -1,6 +1,6 @@
 2026-11-06 me06 Delta Reign: promos 1, card list 141, filled in 0, second versions/subsets 0, cards 141, every version 228
     seen: print: Normal ×105, print: Reverse Holofoil ×87, print: Holofoil ×58, tag: Left ×3, tag: Right ×3
-2026-09-16 30th 30th Celebration: promos 18, card list 161, filled in 0, second versions/subsets 42, cards 203, every version 203
+2026-09-16 30th 30th Celebration: promos 18, card list 161, filled in 8, second versions/subsets 30, cards 199, every version 199
     seen: print: Normal ×63, print: Holofoil ×191, tag: Delta Species ×1, tag: Team Plasma ×1, tag: Prime ×1, tag: Top ×1, tag: Bottom ×1, tag: Supporter ×1
 2026-09-16 30th-c 30th Classic Collection: promos 0, card list 30, filled in 0, second versions/subsets 0, cards undefined, every version undefined
     seen: 
