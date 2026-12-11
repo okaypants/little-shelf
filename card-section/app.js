@@ -52,7 +52,8 @@ async function openPeek(id) {
 }
 function drawPeek(c) {
   const e = $('#peek'); if (!e || !c || peekId !== c.id) return;
-  const prints = printsOf(c), n = c.copies?.length || 0, last = n ? c.copies[n - 1] : null;
+  const known = SDC[c.setId]?.prints?.[verKey({ id: c.id, localId: c.num })];
+  const prints = known?.length ? PRINTS.filter(p => known.includes(p)) : printsOf(c), n = c.copies?.length || 0, last = n ? c.copies[n - 1] : null;
   const o = peekOpts[c.id] || (peekOpts[c.id] = { print: last?.print || wantsOf(c)[0] || prints[0] || 'normal', cond: last?.cond || 'NM' });
   e.innerHTML = `<div class="pk-top"><span class="pk-face">${cardFace(c, { heart: false })}</span>
       <div class="pk-name"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || setName(c.setId) || '')} · ${esc(pad3(c.num))}</span></div>
@@ -143,10 +144,25 @@ function priceOf(d) {
   return Object.keys(o).length ? o : null;
 }
 const gapsData = () => getJSON(new URL('data/gaps.json', location.href).href, 8000).catch(() => null);
+/* What the daily check knows about one set: missing cards, promos, which prints each card comes in, and the full count. */
+const SDC = {};
+const setData = id => getJSON(new URL('data/sets/' + encodeURIComponent(id) + '.json', location.href).href, 8000).catch(() => null).then(j => (SDC[id] = j));
+let COUNTS = {};
+getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
+const numK = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+// The key the daily check uses for a card: its number, plus the version for second versions.
+const verKey = c => { const id = String(c.id), i = id.indexOf('_', id.lastIndexOf('-')); return numK(c.localId ?? c.num) + (i > 0 ? id.slice(i) : ''); };
+// How many versions of a card you have: each print counts, a second version counts once.
+function ownedVersions(c, prints) {
+  const m = cards.get(c.id); if (!m?.copies?.length) return 0;
+  if (String(c.id).includes('_') || !prints) return 1;
+  const got = new Set(m.copies.map(k => k.print)); let n = 0; for (const p of prints) if (got.has(p)) n++;
+  return Math.max(1, n);
+}
 const SUBSET = /classic collection|trainer gallery|galarian gallery|shiny vault|radiant collection/i;
 /* Promos printed for a set's release but numbered in a promo set (e.g. "(30th Celebration)"). */
 async function relatedOf(id) {
-  const list = (await gapsData())?.related?.[id] || [];
+  const list = (await setData(id))?.related || (await gapsData())?.related?.[id] || [];
   const seen = new Set();
   return list.filter(r => !seen.has(r.s + '-' + r.n) && seen.add(r.s + '-' + r.n)).sort((a, b) => String(a.n).localeCompare(String(b.n), 'en', { numeric: true })).map(r => {
     const cid = r.s + '-' + r.n, m = SETMETA[r.s] || {};
@@ -164,7 +180,7 @@ async function fillGaps(id, s, have) {
   let got = null;
   try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 3 * 864e5) got = c.list; } catch (e) {}
   // First the list this app keeps itself, checked against TCGplayer every day.
-  const mine = (await gapsData())?.gaps?.[id];
+  const mine = (await setData(id))?.gaps || (await gapsData())?.gaps?.[id];
   if (mine?.length) got = mine.map(x => ({ num: String(x.n), v: x.v || '', name: x.name, image: `https://tcgplayer-cdn.tcgplayer.com/product/${+x.p}_200w.jpg`, hp: 0, rarity: x.r || '', illus: '', dex: [], types: [], cat: '' }));
   if (!got) {
     const name = String(s.name || '').replace(/["\\]/g, '');
@@ -628,11 +644,11 @@ async function toggleWant(id, print) {
 /* How many cards a set has in all: numbered, secret and filled-in ones. */
 function allOf(id, official) {
   const m = SETMETA[id] || {}, x = (SETS || []).find(v => v.id === id) || {};
-  return m.all || Math.max(m.total || 0, x.total || 0, m.official || 0, x.official || 0, official || 0);
+  return COUNTS[id]?.versions || m.all || Math.max(m.total || 0, x.total || 0, m.official || 0, x.official || 0, official || 0);
 }
 function setStats() {
   const m = new Map();
-  for (const c of owned()) { if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, of: allOf(c.setId, c.official), date: c.setDate, era: eraOf(c) }); m.get(c.setId).n++; }
+  for (const c of owned()) { if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, of: allOf(c.setId, c.official), date: c.setDate, era: eraOf(c) }); m.get(c.setId).n += COUNTS[c.setId] ? Math.max(1, new Set(c.copies.map(k => k.print)).size) : 1; }
   return [...m.values()];
 }
 function setRow(s) {
@@ -679,6 +695,7 @@ async function setView(id, inBinder) {
   const base = n => String(n || '').split(/:| - | Trainer Gallery| Galarian Gallery| Shiny Vault| Classic Collection/)[0].trim().toLowerCase();
   const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id));
   const extra = [];
+  const sd = await setData(id);
   const promos = await relatedOf(id).catch(() => []);
   if (st.master && promos.length) extra.push({ name: W.promosFor, cards: promos });
   if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(holdable) }); }
@@ -691,10 +708,12 @@ async function setView(id, inBinder) {
   lists();
   const off = s.cardCount?.official || mainCards.length;
   const count = () => {
-    const total = full.length || off;
+    const P = sd?.prints, cnt = sd?.count;
+    const total = cnt ? cnt.versions + (full.length - mainCards.length) : full.length || off;
     if (!st.master && SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
-    const haveAll = full.filter(c => cards.get(c.id)?.copies?.length).length;
-    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${mainCards.length > off ? `<p class="hint" style="margin-top:6px">${W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, full.length - mainCards.length)}</p>` : ''}
+    const haveAll = cnt ? full.reduce((a, c) => a + ownedVersions(c, P?.[verKey(c)]), 0) : full.filter(c => cards.get(c.id)?.copies?.length).length;
+    const line = cnt && cnt.versions > cnt.cards ? W.versionsLine(cnt.cards, cnt.versions - cnt.cards) : mainCards.length > off ? W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, full.length - mainCards.length) : '';
+    $('#setcount').innerHTML = `<div class="row" style="margin-top:10px"><span class="mute">${esc(ERAS[s.serie?.id] || s.serie?.name || '')}${s.releaseDate ? ' · ' + s.releaseDate.slice(0, 4) : ''}</span><span class="sp"></span><span style="font-size:18px"><b>${haveAll}</b> <span class="mute">of ${total}</span></span></div><div class="prog"><i style="width:${Math.min(100, haveAll / total * 100).toFixed(1)}%"></i></div>${line ? `<p class="hint" style="margin-top:6px">${line}</p>` : ''}
       ${partners.length || promos.length ? `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="chip" data-act="master" aria-pressed="${!!st.master}">${st.master ? '✓ ' : ''}${W.masterSet}</button>${partners.map(x => `<button class="chip" data-go="set/${esc(encodeURIComponent(x.id))}">${esc(x.name)} ›</button>`).join('')}</div>` : ''}`;
   };
   const act = c => `data-peek="${esc(c.id)}"`;

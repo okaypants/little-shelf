@@ -59,7 +59,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, unmatched = [];
+  const gaps = {}, related = {}, prints = {}, unmatched = [];
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
     const base = groupBase(g.name);
@@ -73,6 +73,15 @@ export async function findGaps(io = { get, log: console.log }) {
     const label = viaExtra ? (base.match(EXTRA_PARTS) || [])[0].replace(/\b\w/g, x => x.toUpperCase()) : '';
     const products = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
     await (io.pause || wait)(250);
+    // Which prints each card comes in (regular, holo, reverse holo, 1st edition), from TCGplayer's price list.
+    const subs = new Map();
+    for (const x of (await io.get(TCGCSV + g.groupId + '/prices'))?.results || []) {
+      const t = String(x.subTypeName || ''), k = /1st edition/i.test(t) ? 'firstEdition' : /reverse/i.test(t) ? 'reverse' : /holo/i.test(t) ? 'holo' : 'normal';
+      if (!subs.has(x.productId)) subs.set(x.productId, new Set()); subs.get(x.productId).add(k);
+    }
+    await (io.pause || wait)(250);
+    const P = prints[d.id] = prints[d.id] || {};
+    const pr = (key, x) => { const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
     const have = new Set((d.cards || []).map(c => numKey(c.localId)));
     const rows = [];
     for (const p of products) {
@@ -94,25 +103,41 @@ export async function findGaps(io = { get, log: console.log }) {
       if (viaExtra) {
         // A subset the card list doesn't have on its own (e.g. a Classic Collection): keep every card, marked.
         const v = label + (tag ? ' · ' + tag : ''), key = x.k + '_' + norm(v + ' ' + x.name).replace(/ /g, '');
-        if (have.has(key)) continue; have.add(key); add(d.id, { n: x.n, v, name: x.name, r: x.r, p: x.p });
+        if (have.has(key)) continue; have.add(key); pr(key, x); add(d.id, { n: x.n, v, name: x.name, r: x.r, p: x.p });
       } else if (!have.has(x.k)) {
-        have.add(x.k); add(d.id, { n: x.n, name: x.name, r: x.r, p: x.p });
+        have.add(x.k); pr(x.k, x); add(d.id, { n: x.n, name: x.name, r: x.r, p: x.p });
+      } else if (!tag || perNum.get(x.k) === 1) {
+        pr(x.k, x); // the listed card itself
       } else if (tag && perNum.get(x.k) > 1 && !/^(reverse|holo|non holo|normal|full art|alternate)/i.test(tag)) {
         // A second version of a listed card (a stamp, a pattern, a store exclusive): its own card.
         const key = x.k + '_' + norm(tag).replace(/ /g, '');
-        if (have.has(key)) continue; have.add(key); add(d.id, { n: x.n, v: tag, name: x.name, r: x.r, p: x.p });
+        if (have.has(key)) continue; have.add(key); pr(key, x); add(d.id, { n: x.n, v: tag, name: x.name, r: x.r, p: x.p });
       }
     }
   }
+  // One total per set: every card and every version of it (the "master set").
+  const counts = {}, report = [];
+  for (const d of detail) {
+    const P = prints[d.id]; if (!P) continue;
+    const keys = new Set((d.cards || []).map(c => numKey(c.localId)));
+    for (const x of gaps[d.id] || []) keys.add(numKey(x.n) + (x.v ? '_' + norm(x.v + (EXTRA_PARTS.test(norm(x.v)) ? ' ' + x.name : '')).replace(/ /g, '') : ''));
+    let versions = 0; for (const k of keys) versions += (P[k] || ['normal']).length;
+    counts[d.id] = { cards: keys.size, versions };
+  }
+  for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, unmatched, matched };
+  return { gaps, related, prints, counts, report, unmatched, matched };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, unmatched, matched } = await findGaps();
-  await mkdir(new URL('../data/', import.meta.url), { recursive: true });
+  const { gaps, related, prints, counts, report, unmatched, matched } = await findGaps();
+  await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
+  await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
+  for (const id of new Set([...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
+    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, count: counts[id] || null }) + '\n');
   await writeFile(new URL('../data/unmatched.txt', import.meta.url), unmatched.join('\n') + '\n');
   await writeFile(new URL('../data/matched.txt', import.meta.url), matched.join('\n') + '\n');
+  await writeFile(new URL('../data/report.txt', import.meta.url), report.join('\n') + '\n');
 }
