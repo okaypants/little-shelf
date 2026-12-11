@@ -105,6 +105,13 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .sec{border-top:1px solid var(--rule);margin:0 18px;padding:16px 0}
 .sec>.mono{display:block;color:var(--mute);margin-bottom:10px}
 .band{margin:18px 18px 8px;display:flex;align-items:center;gap:10px}
+.band .dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid var(--ink);margin-right:7px;vertical-align:0}
+.jump{padding:4px 18px 6px;display:grid;gap:8px}
+.jrow{display:flex;align-items:center;gap:10px;min-width:0}.jrow>.mono{flex:none;width:58px;font-size:11px}
+.jchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}.jchips::-webkit-scrollbar{display:none}
+.jchip{flex:none;white-space:nowrap;font-size:11px;padding:6px 9px;min-height:0}.jchip i{display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid var(--ink);margin-right:6px}
+.jump .lnk{justify-self:start;font-size:13px}
+.band .jtop{order:3;font:500 11px 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);text-decoration:none}
 .band:after{content:"";flex:1;height:1px;background:var(--rule)}
 .band .mono b{font-weight:500;color:var(--mute);margin-left:6px}
 
@@ -243,7 +250,7 @@ body.peeking main{padding-bottom:300px}
 .pk-row{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-row>.mono{width:74px;flex:none;font-size:10px}.pk-row .chips{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pk-row .chips::-webkit-scrollbar{display:none}.pk-row .chip{flex:none}
 .pk-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
 .tile.peeked .cd,.lr.peeked{outline:2.5px solid var(--acc);outline-offset:2px}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
 body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}

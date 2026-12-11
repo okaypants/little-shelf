@@ -93,6 +93,9 @@ const W = {
   findInSet: 'Find a card: name or number', setNoMatch: q => `Nothing in this set matches “${q}”.`,
   setBinderEmpty: 'No cards from this set yet.', openSetPage: 'See the whole set',
   prev: 'Previous card', next: 'Next card',
+  jumpTop: '↑ Jump', jumpColor: 'Color', jumpRarity: 'Rarity', backToNumbers: 'Back to number order', otherCards: 'Other',
+  colorWord: t => ({ Grass: 'Green', Fire: 'Red', Water: 'Blue', Lightning: 'Yellow', Psychic: 'Purple', Fighting: 'Brown', Darkness: 'Dark', Metal: 'Steel', Fairy: 'Pink', Dragon: 'Dragon', Colorless: 'Colorless', Trainer: 'Trainers', Energy: 'Energy' })[t] || t,
+  rarityWord: r => ({ 'Special Illustration Rare': 'Special illustration rare', 'Illustration Rare': 'Illustration rare', 'Ultra Rare': 'Ultra rare · full art', 'Hyper Rare': 'Hyper rare · gold', 'Double Rare': 'Double rare', 'Secret Rare': 'Secret rare', 'Holo Rare': 'Holo rare', 'ACE SPEC Rare': 'ACE SPEC' })[r] || r,
   seeBig: 'See it big', onWishList: 'On your wish list because of the ♥.', addedToWishList: 'Added to your wish list',
   // copy form
   copyTitle: 'This card', newCopy: 'Add one',

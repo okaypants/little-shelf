@@ -771,6 +771,17 @@ function inSetMatch(c, q) {
   return norm(q.replace(/([a-z0-9]+)\s*\/\s*[a-z0-9]+/gi, '$1')).split(' ').filter(Boolean).every(w =>
     /\d/.test(w) ? numK(num).toLowerCase() === numK(w).toLowerCase() || (/[a-z]/i.test(w) && hay.includes(w)) : hay.includes(w));
 }
+/* Jump menu on set pages: colors and rarities, each one a section of the page. */
+let setGroup = { id: '', by: '', to: '' };
+const RAR_ORDER = ['Special Illustration Rare', 'Hyper Rare', 'Secret Rare', 'Rainbow Rare', 'Mega Hyper Rare', 'Mega Attack Rare', 'Illustration Rare', 'Shiny Ultra Rare', 'Ultra Rare', 'Shiny Rare', 'Black White Rare', 'ACE SPEC Rare', 'Double Rare', 'Amazing Rare', 'Radiant Rare', 'Prism Rare', 'Holo Rare', 'Rare', 'Uncommon', 'Common', 'Promo', 'Classic Collection'];
+const typeWord = t => TYPES.includes(t) ? t : /energy/i.test(t || '') ? 'Energy' : t ? 'Trainer' : '';
+function cardSort(sd) {
+  return {
+    rarity: c => { const m = cards.get(c.id) || EXTRA.get(c.id); return (!m?.promo && sd?.rarity?.[verKey(c)]) || m?.rarity || (m?.promo ? 'Promo' : ''); },
+    type: c => { const m = cards.get(c.id) || EXTRA.get(c.id); const t = !m?.promo && sd?.type?.[verKey(c)]; return t ? typeWord(t) : m && (m.types?.length || m.cat) ? colorOf(m) : ''; },
+  };
+}
+const groupOrder = (by, k) => by === 'type' ? ((i => i < 0 ? 50 : i)([...TYPES, 'Trainer', 'Energy'].indexOf(k))) : ((i => i < 0 ? 15.5 : i)(RAR_ORDER.indexOf(k)));
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
   head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
@@ -797,6 +808,7 @@ async function setView(id, inBinder) {
   for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img });
   let full, list;
   if (setQ.id !== id) setQ = { id, q: '' };
+  if (setGroup.id !== id) setGroup = { id, by: '', to: '' };
   const lists = () => { full = mainCards.concat(...extra.map(x => x.cards)); list = inBinder || st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full; if (setQ.q.trim()) list = list.filter(c => inSetMatch(c, setQ.q)); };
   lists();
   const off = s.cardCount?.official || mainCards.length;
@@ -817,7 +829,21 @@ async function setView(id, inBinder) {
     return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
   };
   const per = 6, key = 'set:' + id;
+  const by = cardSort(sd);
+  const jumpRow = () => {
+    const seen = { type: new Map(), rarity: new Map() };
+    for (const c of full) for (const b of ['type', 'rarity']) { const k = by[b](c); if (k) seen[b].set(k, (seen[b].get(k) || 0) + 1); }
+    const chips = b => [...seen[b].keys()].sort((x, y) => groupOrder(b, x) - groupOrder(b, y)).map(k => `<button class="chip jchip" data-jump="${b}|${esc(k)}" aria-pressed="${setGroup.by === b && setGroup.to === k}">${b === 'type' ? `<i style="background:${TYPE_COLORS[k] || '#d9dcdf'}"></i>${esc(W.colorWord(k))}` : esc(W.rarityWord(k))}</button>`).join('');
+    if (seen.type.size < 2 && seen.rarity.size < 2) return '';
+    return `<div class="jump">${seen.type.size > 1 ? `<div class="jrow"><span class="mono mute">${W.jumpColor}</span><div class="jchips">${chips('type')}</div></div>` : ''}${seen.rarity.size > 1 ? `<div class="jrow"><span class="mono mute">${W.jumpRarity}</span><div class="jchips">${chips('rarity')}</div></div>` : ''}${setGroup.by ? `<button class="lnk" data-jump="">${W.backToNumbers}</button>` : ''}</div>`;
+  };
   const draw = () => {
+    if ($('#jump')) $('#jump').innerHTML = jumpRow();
+    if (setGroup.by && list.length) {
+      const g = new Map(); for (const c of list) { const k = by[setGroup.by](c) || W.otherCards; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+      $('#setbody').innerHTML = [...g.entries()].sort((a, b) => groupOrder(setGroup.by, a[0]) - groupOrder(setGroup.by, b[0])).map(([k, cs]) => `<div class="band" data-sec="${esc(k)}"><span class="mono">${setGroup.by === 'type' ? `<i class="dot" style="background:${TYPE_COLORS[k] || '#d9dcdf'}"></i>${esc(W.colorWord(k))}` : esc(W.rarityWord(k))}<b>${cs.length}</b></span><button class="lnk jtop" data-act="jumptop">${W.jumpTop}</button></div><div class="grid">${cs.map(pocket).join('')}</div>`).join('');
+      return;
+    }
     const pages = Math.max(1, Math.ceil(list.length / per));
     if (st.look === 'pages') { const p = Math.min(st.page[key] || 0, pages - 1); const sl = list.slice(p * per, p * per + per); $('#setbody').innerHTML = `<div class="page">${sl.map(pocket).join('')}</div>${pnav(p, pages, key)}`; }
     else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
@@ -825,7 +851,12 @@ async function setView(id, inBinder) {
     if (!list.length && inBinder && !setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setBinderEmpty}</p><button data-go="set/${esc(encodeURIComponent(id))}">${W.openSetPage} ›</button></div>`;
     if (!list.length && setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setNoMatch(esc(setQ.q.trim()))}</p></div>`;
   };
-  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
+  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div id="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
+  setView.jump = v => {
+    const [b, k] = v ? v.split('|') : ['', '']; setGroup.by = b; setGroup.to = k; draw();
+    if (k) { const t = $$('#setbody [data-sec]').find(e => e.dataset.sec === k); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); }
+    else $('#jump')?.scrollIntoView({ block: 'start' });
+  };
   $("#insetq").oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); };
   setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
   // Then fill in any cards the main list doesn't have yet.
@@ -1329,6 +1360,8 @@ document.addEventListener('click', async e => {
   if (d.setmine) { st.setMine = d.setmine === 'true'; prefs(); const y = window.scrollY; render(); setTimeout(() => window.scrollTo(0, y), 60); return; }
   if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
   if (d.act === 'peekclose') return closePeek();
+  if (d.jump !== undefined && setView.jump) return setView.jump(d.jump);
+  if (d.act === 'jumptop') { const j = $('#jump'); if (j) window.scrollTo({ top: j.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); return; }
   if (d.act === 'zoomclose') return zoomClose();
   if (d.act === 'zoomprev') return zoomStep(-1);
   if (d.act === 'zoomnext') return zoomStep(1);
