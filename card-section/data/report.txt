@@ -1,16 +1,16 @@
-2026-11-06 me06 Delta Reign: promos 0, card list 141, filled in 0, second versions/subsets 0, cards 141, every version 228
+2026-11-06 me06 Delta Reign: promos 1, card list 141, filled in 0, second versions/subsets 0, cards 141, every version 228
     seen: print: Normal ×105, print: Reverse Holofoil ×87, print: Holofoil ×58, tag: Left ×3, tag: Right ×3
 2026-09-16 30th 30th Celebration: promos 18, card list 161, filled in 0, second versions/subsets 30, cards 191, every version 191
     seen: print: Normal ×63, print: Holofoil ×191, tag: Delta Species ×1, tag: Team Plasma ×1, tag: Prime ×1, tag: Top ×1, tag: Bottom ×1, tag: Supporter ×1
 2026-09-16 30th-c 30th Classic Collection: promos 0, card list 30, filled in 0, second versions/subsets 0, cards undefined, every version undefined
     seen: 
-2026-07-17 me05 Pitch Black: promos 0, card list 120, filled in 0, second versions/subsets 0, cards 120, every version 194
+2026-07-17 me05 Pitch Black: promos 7, card list 120, filled in 0, second versions/subsets 0, cards 120, every version 194
     seen: print: Normal ×90, print: Reverse Holofoil ×74, print: Holofoil ×57
-2026-05-22 me04 Chaos Rising: promos 0, card list 122, filled in 0, second versions/subsets 0, cards 122, every version 198
+2026-05-22 me04 Chaos Rising: promos 7, card list 122, filled in 0, second versions/subsets 0, cards 122, every version 198
     seen: print: Normal ×90, print: Reverse Holofoil ×76, print: Holofoil ×58
-2026-03-27 me03 Perfect Order: promos 0, card list 124, filled in 0, second versions/subsets 0, cards 124, every version 203
+2026-03-27 me03 Perfect Order: promos 7, card list 124, filled in 0, second versions/subsets 0, cards 124, every version 203
     seen: print: Normal ×95, print: Reverse Holofoil ×79, print: Holofoil ×56
-2026-01-30 me02.5 Ascended Heroes: promos 0, card list 295, filled in 0, second versions/subsets 270, cards 565, every version 613
+2026-01-30 me02.5 Ascended Heroes: promos 6, card list 295, filled in 0, second versions/subsets 270, cards 565, every version 613
     seen: print: Normal ×198, print: Holofoil ×142, print: Reverse Holofoil ×318, tag: Poke Ball ×34, tag: Friend Ball ×23, tag: Love Ball ×25, tag: Quick Ball ×22, tag: Team Rocket ×10, tag: Dusk Ball ×26, tag: Energy Symbol Pattern ×140
-2025-11-14 me02 Phantasmal Flames: promos 0, card list 130, filled in 0, second versions/subsets 0, cards 130, every version 214
+2025-11-14 me02 Phantasmal Flames: promos 9, card list 130, filled in 0, second versions/subsets 0, cards 130, every version 214
     seen: print: Normal ×102, print: Holofoil ×56, print: Reverse Holofoil ×84
