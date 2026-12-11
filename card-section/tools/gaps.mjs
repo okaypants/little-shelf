@@ -59,7 +59,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, prints = {}, imgs = {}, promoCards = {}, unmatched = [], kinds = {};
+  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
@@ -91,15 +91,18 @@ export async function findGaps(io = { get, log: console.log }) {
     const products = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
     await (io.pause || wait)(250);
     // Which prints each card comes in (regular, holo, reverse holo, 1st edition), from TCGplayer's price list.
-    const subs = new Map();
+    const subs = new Map(), mk = new Map();
     for (const x of (await io.get(TCGCSV + g.groupId + '/prices'))?.results || []) {
       const t = String(x.subTypeName || ''); seen(d.id, 'print: ' + t); const k = /1st edition/i.test(t) ? 'firstEdition' : /reverse/i.test(t) ? 'reverse' : /holo/i.test(t) ? 'holo' : 'normal';
       if (!subs.has(x.productId)) subs.set(x.productId, new Set()); subs.get(x.productId).add(k);
+      // Raw (ungraded) market price per print, in US dollars.
+      const mp = x.marketPrice ?? x.midPrice; if (mp != null) { if (!mk.has(x.productId)) mk.set(x.productId, {}); const o = mk.get(x.productId); if (o[k] == null) o[k] = +(+mp).toFixed(2); }
     }
     await (io.pause || wait)(250);
     const P = prints[d.id] = prints[d.id] || {};
     const I = imgs[d.id] = imgs[d.id] || {};
-    const pr = (key, x) => { if (!I[key]) I[key] = x.p; const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
+    const V = values[d.id] = values[d.id] || {};
+    const pr = (key, x) => { if (!I[key]) I[key] = x.p; if (!V[key] && mk.get(x.p)) V[key] = mk.get(x.p); const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
     const have = new Set((d.cards || []).map(c => numKey(c.localId)));
     const rows = [];
     for (const p of products) {
@@ -109,15 +112,15 @@ export async function findGaps(io = { get, log: console.log }) {
         // Basic Energy cards carry no number; special foil ones still belong to the set. Sealed products are skipped.
         if (!ext(p, 'Rarity') || /^none$/i.test(ext(p, 'Rarity')) || !/\benergy\b/i.test(full) || /\b(box|bundle|pack|tin|deck|collection|code|sleeve|binder|case|display)\b/i.test(full)) continue;
         const v = full.replace(/\s*-\s*$/, '');
-        rows.push({ n: 'E', k: 'E', energy: v, name: v, tags: [], r: ext(p, 'Rarity'), p: p.productId });
+        rows.push({ n: 'E', k: 'E', energy: v, name: v, tags: [], r: ext(p, 'Rarity'), p: p.productId, m: mk.get(p.productId) });
         continue;
       }
       const n = printed.split('/')[0].trim(), k = numKey(n);
       if (!k) continue;
       for (let m; (m = full.match(/\s*\(([^)]*)\)\s*$/)); full = full.slice(0, m.index)) tags.unshift(m[1].trim());
-      const name = full.replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?\s*$/i, '').trim();
+      const name = full.replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z0-9-]+)?\s*$/i, '').trim();
       for (const t of tags) seen(d.id, 'tag: ' + t);
-      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), p: p.productId });
+      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), p: p.productId, m: mk.get(p.productId) });
     }
     const perNum = new Map(); for (const x of rows) perNum.set(x.k, (perNum.get(x.k) || 0) + 1);
     if (promo) { const pp = promoCards[d.id] = promoCards[d.id] || new Map(); for (const x of rows) if (!pp.has(x.k) || !x.tags.length) pp.set(x.k, x); }
@@ -129,7 +132,7 @@ export async function findGaps(io = { get, log: console.log }) {
         continue;
       }
       // A card printed for another set's release (e.g. "(30th Celebration)") also belongs with that set.
-      if (promo) for (const t of x.tags) { const o = byName.get(norm(t)); if (o && o.id !== d.id) (related[o.id] = related[o.id] || []).push({ s: d.id, n: x.n, name: x.name, r: x.r, p: x.p }); }
+      if (promo) for (const t of x.tags) { const o = byName.get(norm(t)); if (o && o.id !== d.id) (related[o.id] = related[o.id] || []).push({ s: d.id, n: x.n, name: x.name, r: x.r, p: x.p, m: x.m }); }
       const tag = x.tags.filter(t => !byName.get(norm(t))).join(' · ');
       if (viaExtra) {
         // A subset the card list doesn't have on its own (e.g. a Classic Collection): keep every card, marked.
@@ -156,14 +159,14 @@ export async function findGaps(io = { get, log: console.log }) {
     for (const [sid, range] of Object.entries(sets)) {
       if (!byId.get(sid)) continue;
       const [a, b] = range.split('-').map(Number);
-      for (let i = a; i <= b; i++) { const x = pp.get(String(i)); if (!x) continue; const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === pid && numKey(r.n) === x.k)) list.push({ s: pid, n: x.n, name: x.name, r: x.r, p: x.p }); }
+      for (let i = a; i <= b; i++) { const x = pp.get(String(i)); if (!x) continue; const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === pid && numKey(r.n) === x.k)) list.push({ s: pid, n: x.n, name: x.name, r: x.r, p: x.p, m: x.m }); }
     }
   }
   // Delta Reign's promos aren't numbered on the list yet: match them by name among the newest promos.
   const BYNAME = { me06: ['Masquerain', 'Magmortar', 'Enamorus', 'Kommo-o', 'Kyogre'] };
   for (const [sid, nm] of Object.entries(BYNAME)) {
     const pp = promoCards.mep; if (!pp || !byId.get(sid)) continue;
-    for (const x of pp.values()) if (+x.k > 110 && nm.some(n => norm(x.name) === norm(n))) { const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === 'mep' && numKey(r.n) === x.k)) list.push({ s: 'mep', n: x.n, name: x.name, r: x.r, p: x.p }); }
+    for (const x of pp.values()) if (+x.k > 110 && nm.some(n => norm(x.name) === norm(n))) { const list = related[sid] = related[sid] || []; if (!list.some(r => r.s === 'mep' && numKey(r.n) === x.k)) list.push({ s: 'mep', n: x.n, name: x.name, r: x.r, p: x.p, m: x.m }); }
   }
   for (const [pid, page] of Object.entries(PAGES)) {
     const pp = promoCards[pid]; if (!pp) continue;
@@ -177,7 +180,7 @@ export async function findGaps(io = { get, log: console.log }) {
       const hit = names.find(([n]) => flat.includes(' ' + n + ' '));
       if (!hit || hit[1].id === pid) continue;
       const list = related[hit[1].id] = related[hit[1].id] || [];
-      if (!list.some(r => r.s === pid && numKey(r.n) === x.k)) { list.push({ s: pid, n: x.n, name: x.name, r: x.r, p: x.p }); found++; }
+      if (!list.some(r => r.s === pid && numKey(r.n) === x.k)) { list.push({ s: pid, n: x.n, name: x.name, r: x.r, p: x.p, m: x.m }); found++; }
     }
     io.log(`${page}: ${found} promos linked to their sets`);
   }
@@ -195,18 +198,18 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, prints, imgs, counts, report, unmatched, matched };
+  return { gaps, related, prints, imgs, values, counts, report, unmatched, matched };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, prints, imgs, counts, report, unmatched, matched } = await findGaps();
+  const { gaps, related, prints, imgs, values, counts, report, unmatched, matched } = await findGaps();
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
   await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');
   for (const id of new Set([...Object.keys(imgs), ...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
-    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, count: counts[id] || null }) + '\n');
+    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, value: values[id] || {}, count: counts[id] || null }) + '\n');
   await writeFile(new URL('../data/unmatched.txt', import.meta.url), unmatched.join('\n') + '\n');
   await writeFile(new URL('../data/matched.txt', import.meta.url), matched.join('\n') + '\n');
   await writeFile(new URL('../data/tcgdex-unmatched.txt', import.meta.url), (globalThis.__noMatch || []).join('\n') + '\n');

@@ -216,7 +216,20 @@ dialog.sheet .dh{padding-top:16px}
 .peek[hidden]{display:none}
 body.peeking main{padding-bottom:300px}
 .pk-top{display:flex;gap:12px;align-items:flex-start}
-.pk-face{width:52px;flex:none}
+.worth{display:inline-block;margin:0 8px 0 0;font:500 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.03em;background:var(--ink);color:#fff;padding:3px 8px;vertical-align:middle}
+.worth.soft{background:none;color:var(--mute);border:1px solid var(--rule)}
+#dexcount .worth{display:block;width:max-content;margin:8px 0 0}
+.chip .cv{font-weight:400;opacity:.7;margin-left:2px}
+.pk-face{width:52px;flex:none;padding:0;border:0;background:none;cursor:zoom-in}
+.pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}
+.pk-heart svg{width:26px;height:26px;filter:grayscale(1) drop-shadow(1px 1px 0 var(--ink));opacity:.45}
+.pk-heart[aria-pressed=true] svg{filter:drop-shadow(1.5px 1.5px 0 var(--ink));opacity:1;transform:rotate(12deg)}
+.zoom{position:fixed;inset:0;z-index:200;background:rgba(10,12,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.zoom[hidden]{display:none}
+.zoom-in{border:0;background:none;padding:0;max-width:min(92vw,520px);width:100%;aspect-ratio:63/88;display:flex;align-items:center;justify-content:center}
+.zoom-in img{width:100%;height:100%;object-fit:contain;border-radius:4.5%}
+.zoom-in .ph{color:#fff}
+.zoom-foot{display:flex;gap:16px;align-items:center;color:#fff;margin-top:14px;font-size:15px}.zoom-foot .lnk{color:#fff}
 .pk-name{flex:1;min-width:0}.pk-name h3{font:600 17px/1.2 'Inter Tight',system-ui,sans-serif;margin:2px 0 3px}
 .peek .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:16px;margin:-6px -6px 0 0}
 .pk-add{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-add .bigadd{width:100%;margin:0}
