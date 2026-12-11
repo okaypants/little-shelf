@@ -74,10 +74,12 @@ export async function findGaps(io = { get, log: console.log }) {
       await (io.pause || wait)(250);
       for (const p of ps) {
         const full = String(p.name || '').trim(), m = full.match(/\(([^)]*)\)\s*$/); if (!m || !/\benergy\b/i.test(full)) continue;
+        const r = ext(p, 'Rarity'); if (!r || /^none$/i.test(r)) continue; // plain energies from decks aren't part of the set
         const o = byName.get(norm(m[1])) || byName.get(norm(m[1]).replace(/ (stamp|stamped|holo|holofoil|foil)$/, '')); if (!o) continue;
-        const key = 'E_' + norm(full).replace(/ /g, ''); const P = prints[o.id] = prints[o.id] || {};
-        if (P[key]) continue; P[key] = ['holo'];
-        (gaps[o.id] = gaps[o.id] || []).push({ n: 'E', v: full, name: full, r: ext(p, 'Rarity'), p: p.productId });
+        const num = (full.match(/-\s*(\d+)\s*\(/) || [])[1] || '', name = full.replace(/\s*-\s*\d+\s*\(.*$/, '').replace(/\s*\(.*$/, '').trim();
+        const n = 'E' + (num || String(Object.keys(prints[o.id] || {}).length)), key = numKey(n); const P = prints[o.id] = prints[o.id] || {};
+        if (P[key]) continue; P[key] = ['holo']; (imgs[o.id] = imgs[o.id] || {})[key] = p.productId;
+        (gaps[o.id] = gaps[o.id] || []).push({ n, name, r, p: p.productId });
       }
       matched.push(g.name + ' -> energies by set name');
       continue;
@@ -105,7 +107,7 @@ export async function findGaps(io = { get, log: console.log }) {
       let full = String(p.name || '').trim(); const tags = [];
       if (!printed) {
         // Basic Energy cards carry no number; special foil ones still belong to the set. Sealed products are skipped.
-        if (!/\benergy\b/i.test(full) || /\b(box|bundle|pack|tin|deck|collection|code|sleeve|binder|case|display)\b/i.test(full)) continue;
+        if (!ext(p, 'Rarity') || /^none$/i.test(ext(p, 'Rarity')) || !/\benergy\b/i.test(full) || /\b(box|bundle|pack|tin|deck|collection|code|sleeve|binder|case|display)\b/i.test(full)) continue;
         const v = full.replace(/\s*-\s*$/, '');
         rows.push({ n: 'E', k: 'E', energy: v, name: v, tags: [], r: ext(p, 'Rarity'), p: p.productId });
         continue;
@@ -127,7 +129,7 @@ export async function findGaps(io = { get, log: console.log }) {
         continue;
       }
       // A card printed for another set's release (e.g. "(30th Celebration)") also belongs with that set.
-      for (const t of x.tags) { const o = byName.get(norm(t)); if (o && o.id !== d.id) (related[o.id] = related[o.id] || []).push({ s: d.id, n: x.n, name: x.name, r: x.r, p: x.p }); }
+      if (promo) for (const t of x.tags) { const o = byName.get(norm(t)); if (o && o.id !== d.id) (related[o.id] = related[o.id] || []).push({ s: d.id, n: x.n, name: x.name, r: x.r, p: x.p }); }
       const tag = x.tags.filter(t => !byName.get(norm(t))).join(' · ');
       if (viaExtra) {
         // A subset the card list doesn't have on its own (e.g. a Classic Collection): keep every card, marked.
@@ -180,6 +182,7 @@ export async function findGaps(io = { get, log: console.log }) {
     io.log(`${page}: ${found} promos linked to their sets`);
   }
 
+  globalThis.__noMatch = detail.filter(d => !prints[d.id]).map(d => `${d.id}\t${d.name}\t${(d.cards || []).length}\t${d.releaseDate || ''}`);
   // One total per set: every card and every version of it (the "master set").
   const counts = {}, report = [];
   for (const d of detail) {
@@ -206,5 +209,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, count: counts[id] || null }) + '\n');
   await writeFile(new URL('../data/unmatched.txt', import.meta.url), unmatched.join('\n') + '\n');
   await writeFile(new URL('../data/matched.txt', import.meta.url), matched.join('\n') + '\n');
+  await writeFile(new URL('../data/tcgdex-unmatched.txt', import.meta.url), (globalThis.__noMatch || []).join('\n') + '\n');
   await writeFile(new URL('../data/report.txt', import.meta.url), report.join('\n') + '\n');
 }
