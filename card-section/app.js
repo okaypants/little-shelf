@@ -848,16 +848,18 @@ async function setView(id, inBinder) {
   };
   const per = 6, key = 'set:' + id;
   const by = cardSort(sd);
+  // One quiet strip: color dots, then rarities, each in the order they first appear in the set (so each tap goes further down).
   const jumpRow = () => {
-    const seen = { type: new Map(), rarity: new Map() };
-    for (const c of full) for (const b of ['type', 'rarity']) { const k = by[b](c); if (k) seen[b].set(k, (seen[b].get(k) || 0) + 1); }
-    const chips = b => [...seen[b].keys()].sort((x, y) => groupOrder(b, x) - groupOrder(b, y)).map(k => `<button class="chip jchip" data-jump="${b}|${esc(k)}" aria-pressed="${setGroup.by === b && setGroup.to === k}">${b === 'type' ? `<i style="background:${TYPE_COLORS[k] || '#d9dcdf'}"></i>${esc(W.colorWord(k))}` : esc(W.rarityWord(k))}</button>`).join('');
-    if (seen.type.size < 2 && seen.rarity.size < 2) return '';
-    return `<div class="jump">${seen.type.size > 1 ? `<div class="jrow"><span class="mono mute">${W.jumpColor}</span><div class="jchips">${chips('type')}</div></div>` : ''}${seen.rarity.size > 1 ? `<div class="jrow"><span class="mono mute">${W.jumpRarity}</span><div class="jchips">${chips('rarity')}</div></div>` : ''}${setGroup.by ? `<button class="lnk" data-jump="">${W.backToNumbers}</button>` : ''}</div>`;
+    const first = { type: new Map(), rarity: new Map() };
+    list.forEach((c, i) => { for (const b of ['type', 'rarity']) { const k = by[b](c); if (k && !first[b].has(k)) first[b].set(k, i); } });
+    const order = b => [...first[b].entries()].sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    const dots = order('type').filter(k => TYPE_COLORS[k]), words = order('type').filter(k => !TYPE_COLORS[k]), rars = order('rarity').filter(k => !/^(common|uncommon|rare)$/i.test(k));
+    if (dots.length + words.length < 2 && !rars.length) return '';
+    return `<span class="mono mute jlabel">${W.jumpTo}</span><div class="jstrip">${dots.map(k => `<button class="jdot" data-jump="type|${esc(k)}" aria-label="${esc(W.colorWord(k))}" style="background:${TYPE_COLORS[k]}"></button>`).join('')}${words.map(k => `<button class="jword" data-jump="type|${esc(k)}">${esc(W.colorWord(k))}</button>`).join('')}${rars.length ? `<span class="jsep"></span>${rars.map(k => `<button class="jword" data-jump="rarity|${esc(k)}" aria-label="${esc(W.rarityWord(k))}">${esc(W.rarityShort(k))}</button>`).join('')}` : ''}</div>`;
   };
   const draw = () => {
     if ($('#jump')) $('#jump').innerHTML = jumpRow();
-    if (setGroup.by && list.length) {
+    if (false) {
       const g = new Map(); for (const c of list) { const k = by[setGroup.by](c) || W.otherCards; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
       $('#setbody').innerHTML = [...g.entries()].sort((a, b) => groupOrder(setGroup.by, a[0]) - groupOrder(setGroup.by, b[0])).map(([k, cs]) => `<div class="band" data-sec="${esc(k)}"><span class="mono">${setGroup.by === 'type' ? `<i class="dot" style="background:${TYPE_COLORS[k] || '#d9dcdf'}"></i>${esc(W.colorWord(k))}` : esc(W.rarityWord(k))}<b>${cs.length}</b></span><button class="lnk jtop" data-act="jumptop">${W.jumpTop}</button></div><div class="grid">${cs.map(pocket).join('')}</div>`).join('');
       return;
@@ -869,11 +871,16 @@ async function setView(id, inBinder) {
     if (!list.length && inBinder && !setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setBinderEmpty}</p><button data-go="set/${esc(encodeURIComponent(id))}">${W.openSetPage} ›</button></div>`;
     if (!list.length && setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setNoMatch(esc(setQ.q.trim()))}</p></div>`;
   };
-  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div id="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
+  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div id="jump" class="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
+  // Like a link to an anchor: the page stays in number order and scrolls to the first matching card.
   setView.jump = v => {
-    const [b, k] = v ? v.split('|') : ['', '']; setGroup.by = b; setGroup.to = k; draw();
-    if (k) { const t = $$('#setbody [data-sec]').find(e => e.dataset.sec === k); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' }); }
-    else $('#jump')?.scrollIntoView({ block: 'start' });
+    const [b, k] = String(v || '').split('|'); if (!k) return;
+    const i = list.findIndex(c => by[b](c) === k); if (i < 0) return;
+    const c = list[i];
+    if (st.look === 'pages') { st.page[key] = Math.floor(i / per); draw(); }
+    const t = $(`#setbody [data-peek="${CSS.escape(c.id)}"]`); if (!t) return;
+    window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
   };
   $("#insetq").oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); };
   setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
