@@ -170,7 +170,7 @@ async function fromApi(d) {
   return {
     id: d.id, name: d.name, num: String(d.localId ?? ''), setId: sid, setName: d.set?.name || m.name || '', official: d.set?.cardCount?.official || m.official || 0,
     serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: d.image || (SDC[sid]?.img?.[numK(d.localId)] ? `https://tcgplayer-cdn.tcgplayer.com/product/${+SDC[sid].img[numK(d.localId)]}_200w.jpg` : ''), dex: Array.isArray(d.dexId) ? d.dexId : [], types: d.types || [],
-    cat: d.category || '', rarity: d.rarity || '', illus: d.illustrator || '', variants: d.variants || { normal: true }, price: priceOf(d), priceAt: today(),
+    cat: d.category || '', hp: +d.hp || 0, moves: [...(d.abilities || []), ...(d.attacks || [])].map(x => x?.name).filter(Boolean), rarity: d.rarity || '', illus: d.illustrator || '', variants: d.variants || { normal: true }, price: priceOf(d), priceAt: today(),
   };
 }
 const PRICEKEY = { normal: ['normal', 'unlimited'], holo: ['holofoil', 'unlimited-holofoil'], reverse: ['reverse-holofoil'], firstEdition: ['1st-edition-holofoil', '1st-edition'] };
@@ -469,7 +469,11 @@ async function dexView(arg) {
 
 const tapRow = () => `<p class="hint" style="margin:2px 0 12px">${W.peekHint}</p>`;
 /* ---------- Binder: your cards, many ways ---------- */
-function matchQ(c, q) { if (!q) return true; const h = norm([c.name, c.setName, c.illus, c.num, c.rarity, colorOf(c), eraOf(c)].join(' ')); return norm(q).split(' ').every(w => h.includes(w)); }
+function matchQ(c, q) {
+  if (!q || !q.trim()) return true;
+  findIndex().then(j => { if (j && !matchQ.drawn) { matchQ.drawn = true; if (route().v === 'binder') drawBinder(); } });
+  return cardMatches(parseQuery(q), { setId: c.setId, num: c.num, name: c.name, extra: [c.setName, c.illus, c.rarity, colorOf(c), eraOf(c), c.cat, ...(c.types || [])] });
+}
 function binderTools(extra = '') {
   return `<div class="tools"><div class="seg" role="group" aria-label="${W.show}">${W.looks.map(([k, l]) => `<button data-look="${k}" aria-pressed="${st.look === k}">${l}</button>`).join('')}</div>${extra}</div>`;
 }
@@ -758,7 +762,7 @@ function drawSets(q) {
   const out = $('#setlist'); if (!out) return;
   const mine = new Map(setStats().map(s => [s.id, s]));
   const all = (SETS || []).filter(s => !POCKET.test(s.id) && !FOLDED[s.id]).slice().reverse();
-  const hit = s => !q || norm(s.name + ' ' + s.id).includes(norm(q));
+  const hit = s => !q || norm(q).split(' ').every(w => (' ' + norm([s.name, s.id, SETINFO[s.id]?.a, setEraOf(s.id), setDateOf(s.id).slice(0, 4)].join(' ')) + ' ').includes(' ' + w));
   let h = '';
   if (!q) {
     const close = [...mine.values()].filter(x => x.of && x.n < x.of && x.n / x.of >= 0.4).sort((a, b) => (a.of - a.n) - (b.of - b.n)).slice(0, 3);
@@ -790,10 +794,7 @@ let setQ = { id: '', q: '' };
 function inSetMatch(c, q) {
   const m = cards.get(c.id) || EXTRA.get(c.id) || {};
   const num = String(c.localId ?? m.num ?? '');
-  const hay = ' ' + norm([c.name, m.name, num, numK(num), m.illus || c.illustrator, m.rarity || c.rarity, m.official ? numK(num) + '/' + m.official : ''].join(' ')) + ' ';
-  // "4/102" means card 4: the part after the slash is the set's size.
-  return norm(q.replace(/([a-z0-9]+)\s*\/\s*[a-z0-9]+/gi, '$1')).split(' ').filter(Boolean).every(w =>
-    /\d/.test(w) ? numK(num).toLowerCase() === numK(w).toLowerCase() || (/[a-z]/i.test(w) && hay.includes(w)) : hay.includes(w));
+  return cardMatches(parseQuery(q, { sets: false }), { setId: m.setId || setIdOf(c.id), num, name: c.name || m.name, official: m.official, extra: [m.illus || c.illustrator, m.rarity || c.rarity, c.v || m.v] });
 }
 /* Jump menu on set pages: colors and rarities, each one a section of the page. */
 let setGroup = { id: '', by: '', to: '' };
@@ -888,7 +889,7 @@ async function setView(id, inBinder) {
     window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
     t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
   };
-  $("#insetq").oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); };
+  $("#insetq").oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); if (!FIND) findIndex().then(j => { if (j && here() && setQ.q.trim()) { lists(); draw(); } }); };
   setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
@@ -968,22 +969,68 @@ function searchSheet(q = '') {
   i.oninput = () => { clearTimeout(sT); sT = setTimeout(() => runSearch(i.value), 450); };
   if (q) runSearch(q);
 }
-/* "pikachu 60 hp base set 58/102", "TG12", "charizard sv 199" */
-function parseQuery(q) {
+/* One way to read a search, used by every search box: "pikachu 60 hp base set 58/102", "TG12", "obf 125", "charizard burning darkness". */
+function parseQuery(q, o0 = {}) {
   let s = ' ' + String(q).replace(/[,;]+/g, ' ') + ' ';
-  const o = { hp: 0, num: '', of: '', set: null, name: '' };
+  const o = { hp: 0, num: '', of: '', bare: false, set: null, name: '', words: [] };
   const h = s.match(/\s(?:hp\s*(\d{2,3})|(\d{2,3})\s*hp)(?=\s)/i);
   if (h) { o.hp = +(h[1] || h[2]); s = s.replace(h[0], ' '); }
   const n = s.match(/\s(?:no\.?\s*|#)?([a-z]{0,4}\d{1,3}[a-z]?)\s*\/\s*([a-z]{0,4}\d{1,3})(?=\s)/i) || s.match(/\s(?:no\.?\s*|#)?((?:tg|gg|sv|rc|swsh|sm|xy|bw|h)\d{1,3}|\d{1,3})(?=\s)/i);
-  if (n) { o.num = n[1].toUpperCase(); o.of = (n[2] || '').toUpperCase(); s = s.replace(n[0], ' '); }
+  if (n) { o.num = n[1].toUpperCase(); o.of = (n[2] || '').toUpperCase(); o.bare = /^\s*\d+\s*$/.test(n[0]); s = s.replace(n[0], ' '); }
   const words = ' ' + norm(s) + ' ';
-  for (const x of SETS || []) {
+  if (o0.sets !== false) for (const x of SETS || []) {
+    if (POCKET.test(x.id)) continue;
+    const ab = norm(SETINFO[x.id]?.a || '').split(' ').filter(a => a.length >= 3);
     const k = norm(x.name), id = norm(x.id);
-    const hit = (k.length >= 3 && words.includes(' ' + k + ' ')) ? k : (id.length >= 3 && words.includes(' ' + id + ' ')) ? id : '';
+    const hit = (k.length >= 3 && words.includes(' ' + k + ' ')) ? k : (id.length >= 3 && words.includes(' ' + id + ' ')) ? id : ab.find(a => words.includes(' ' + a + ' ')) || '';
     if (hit && (!o.set || hit.length > o.setHit.length)) { o.set = x; o.setHit = hit; }
   }
   o.name = (o.set ? words.replace(' ' + o.setHit + ' ', ' ') : words).trim();
+  o.words = o.name.split(' ').filter(Boolean);
+  // A lone number like "60" could be the card number or its HP.
+  if (o.bare && !o.of && +o.num >= 10 && !o.hp) o.hpOrNum = true;
   return o;
+}
+/* The search list the daily check writes: every card's name, HP, attacks and abilities. Loaded once, when a search needs it. */
+let FIND = null, findP = null;
+const findIndex = () => findP || (findP = getJSON(new URL('data/find.json', location.href).href, 20000).then(j => (FIND = j && typeof j === 'object' ? j : null)).catch(() => { findP = null; return null; }));
+function findEntry(setId, num) {
+  const S = FIND?.[setId]; if (!S) return null;
+  let e = S.c[num];
+  if (e == null) { const k = numK(num); for (const x in S.c) if (numK(x) === k) { e = S.c[x]; num = x; break; } }
+  if (e == null) return null;
+  const [name, hp, mv, id, img] = e.split('|');
+  return { localId: num, name, hp: +hp || 0, moves: mv ? mv.split('~') : [], id: id || setId + '-' + num, image: img === '-' ? '' : img || (S.b ? S.b + num : '') };
+}
+/* Does one card fit the search? Every word has to land somewhere: name, attack or ability, set, illustrator, rarity, color… */
+function cardMatches(o, c) {
+  const e = findEntry(c.setId, c.num);
+  const hp = e?.hp || c.hp || 0, num = numK(c.num);
+  if (o.set && c.setId !== o.set.id) return false;
+  if (o.hp && hp !== o.hp) return false;
+  if (o.num) {
+    const isNum = num.toLowerCase() === numK(o.num).toLowerCase();
+    if (!(isNum || (o.hpOrNum && hp === +o.num))) return false;
+  }
+  if (!o.words.length) return true;
+  const sm = SETMETA[c.setId], si = SETINFO[c.setId];
+  const hay = ' ' + norm([c.name, e?.name, ...(e?.moves || []), ...(c.moves || []), sm?.name || setName(c.setId), c.setId, si?.a, ...(c.extra || [])].filter(Boolean).join(' ')) + ' ';
+  return o.words.every(w => hay.includes(' ' + w));
+}
+/* Every card that fits, from the search list. Best fits first: the name says it all, then newest sets. */
+function searchIndex(o) {
+  const out = [];
+  for (const sid in FIND) {
+    if (POCKET.test(sid) || FOLDED[sid] || (o.set && sid !== o.set.id)) continue;
+    for (const num in FIND[sid].c) {
+      const e = findEntry(sid, num);
+      if (!e.image) continue;
+      if (!cardMatches(o, { setId: sid, num, name: e.name })) continue;
+      const nm = ' ' + norm(e.name) + ' ';
+      out.push({ id: e.id, localId: num, name: e.name, image: e.image, _n: o.words.every(w => nm.includes(' ' + w)) ? 1 : 0, _d: setDateOf(sid) || '', _m: e.moves });
+    }
+  }
+  return out.sort((a, b) => b._n - a._n || a._d.localeCompare(b._d) * -1 || (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
 }
 function numVariants(num) {
   const m = String(num).match(/^([A-Z]*)(\d+)([A-Z]?)$/i); if (!m) return [num];
@@ -994,11 +1041,16 @@ async function runSearch(q) {
   if (q.length < 2) { out.innerHTML = ''; return; }
   out.innerHTML = `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`;
   try {
-    await allSets().catch(() => {});
+    await Promise.all([allSets().catch(() => {}), setInfoP, Promise.race([findIndex(), new Promise(r => setTimeout(r, 6000))])]);
     const o = parseQuery(q);
     const nums = o.num ? numVariants(o.num) : [];
-    let list;
-    if (!o.name && o.set) {
+    let list, moveHit = '';
+    if (FIND) {
+      list = searchIndex(o);
+      // Words that aren't in the card's name were found in an attack or ability: say which.
+      const top = list[0];
+      if (top && !top._n) { const nm = ' ' + norm(top.name) + ' '; const rest = o.words.filter(w => !nm.includes(' ' + w)); moveHit = (top._m || []).find(m => rest.every(w => (' ' + norm(m) + ' ').includes(' ' + w))) || ''; if (moveHit) o.name = o.words.filter(w => nm.includes(' ' + w)).join(' '); }
+    } else if (!o.name && o.set) {
       const sd = await setDetail(o.set.id);
       list = (sd?.cards || []).map(c => Object.assign({}, c, { id: c.id }));
       if (nums.length) list = list.filter(c => nums.includes(String(c.localId).toUpperCase()));
@@ -1014,11 +1066,11 @@ async function runSearch(q) {
       if (o.set) list = list.filter(c => setIdOf(c.id) === o.set.id);
     }
     list = list.filter(holdable);
-    if (o.of) list = list.filter(c => { const sx = (SETS || []).find(x => x.id === setIdOf(c.id)); const of = parseInt(o.of.replace(/\D/g, '')); return !sx || /[A-Z]/.test(o.of) || sx.official === of || sx.total === of; });
+    if (o.of && !FIND) list = list.filter(c => { const sx = (SETS || []).find(x => x.id === setIdOf(c.id)); const of = parseInt(o.of.replace(/\D/g, '')); return !sx || /[A-Z]/.test(o.of) || sx.official === of || sx.total === of; });
     if ($('#sq')?.value.trim() !== q) return;
-    const tags = [o.name && W.qName(o.name), o.hp && W.qHP(o.hp), o.set && W.qSet(o.set.name), o.num && W.qNum(o.num + (o.of ? '/' + o.of : ''))].filter(Boolean);
-    out.innerHTML = (tags.length > 1 ? `<div class="understood">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : '') +
-      (list.length ? `<p class="hint" style="padding:0 18px 6px">${W.results(list.length)}</p>` + list.slice().reverse().slice(0, 150).map(c => resultRow(c)).join('') : `<p class="hint pad">${W.noResults}</p>`);
+    const tags = [o.name && W.qName(o.name), o.hp && W.qHP(o.hp), o.set && W.qSet(o.set.name), moveHit && W.qMove(moveHit), o.num && (o.hpOrNum ? W.qNumOrHP(o.num) : W.qNum(o.num + (o.of ? '/' + o.of : '')))].filter(Boolean);
+    out.innerHTML = (tags.length > 1 || moveHit ? `<div class="understood">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : '') +
+      (list.length ? `<p class="hint" style="padding:0 18px 6px">${W.results(list.length)}</p>` + (FIND ? list : list.slice().reverse()).slice(0, 150).map(c => resultRow(c)).join('') : `<p class="hint pad">${W.noResults}</p>`);
   } catch (e) { out.innerHTML = `<p class="hint pad">${W.offline}</p>`; }
 }
 function recentSets() {

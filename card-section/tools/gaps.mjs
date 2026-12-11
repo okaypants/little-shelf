@@ -41,6 +41,20 @@ const PROMO = [[/scarlet and violet promo/, 'svp'], [/sword and shield promo/, '
   [/wotc promo/, 'basep'], [/mega evolution promo/, 'mep']];
 const EXTRA_PARTS = /\b(trainer gallery|galarian gallery|shiny vault|radiant collection|classic collection)\b/;
 const numKey = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
+// Attack and ability names from TCGplayer's card text, e.g. "[1C] Thunder Shock (20)<br>Flip a coin…" or "<strong>Ability: Psychic Embrace</strong>".
+const clean = t => String(t || '').replace(/<[^>]*>/g, '\n').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, '’').replace(/&[a-z]+;/g, ' ');
+function movesOf(p) {
+  const out = [];
+  const keep = n => { n = n.replace(/\s+/g, ' ').trim(); if (n.length >= 3 && n.length <= 40 && /[a-z]/i.test(n) && !out.includes(n)) out.push(n); };
+  for (const k of ['Attack 1', 'Attack 2', 'Attack 3', 'Attack 4']) {
+    const line = clean(ext(p, k)).split('\n').map(x => x.trim()).find(Boolean) || '';
+    keep(line.replace(/^\s*\[[^\]]*\]\s*/, '').replace(/^(?:Ability|Poké-?Power|Poké-?Body|Pokémon Power|Ancient Trait)\s*[:—–-]\s*/i, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+\d+[+×x-]?\s*$/, ''));
+  }
+  const text = clean(ext(p, 'CardText') || ext(p, 'Card Text'));
+  for (const m of text.matchAll(/(?:^|\n)\s*(?:Ability|Poké-?Power|Poké-?Body|Pokémon Power|Ancient Trait|VSTAR Power|GX attack|Tera)\s*[:—–-]\s*([^\n:]{3,40})/gi)) keep(m[1]);
+  return out;
+}
+let extSample = [];
 const ext = (p, k) => (p.extendedData || []).find(x => x.name === k || x.displayName === k || x.name === k.replace(/ /g, ''))?.value || '';
 
 export async function findGaps(io = { get, log: console.log }) {
@@ -59,7 +73,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], rars = {}, kinds2 = {}, promoCards = {}, unmatched = [], kinds = {};
+  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], rars = {}, kinds2 = {}, hps = {}, mvs = {}, promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
@@ -86,6 +100,7 @@ export async function findGaps(io = { get, log: console.log }) {
     }
     if (!d) { unmatched.push(g.name); continue; }
     matched.push(g.name + ' -> ' + d.id + ' ' + d.name);
+    if (g.abbreviation && !promo) { const A = (globalThis.__abbr = globalThis.__abbr || {}); (A[d.id] = A[d.id] || new Set()).add(String(g.abbreviation).toUpperCase()); }
     const viaExtra = !byName.get(base) && !byName.get(ALIAS[base]) && !(promo && byId.get(promo[1])) && EXTRA_PARTS.test(base);
     const label = viaExtra ? (base.match(EXTRA_PARTS) || [])[0].replace(/\b\w/g, x => x.toUpperCase()) : '';
     if (viaExtra) folds.push([d, label]);
@@ -102,8 +117,8 @@ export async function findGaps(io = { get, log: console.log }) {
     await (io.pause || wait)(250);
     const P = prints[d.id] = prints[d.id] || {};
     const I = imgs[d.id] = imgs[d.id] || {};
-    const V = values[d.id] = values[d.id] || {}, RR = rars[d.id] = rars[d.id] || {}, TT = kinds2[d.id] = kinds2[d.id] || {};
-    const pr = (key, x) => { if (!I[key]) I[key] = x.p; if (!V[key] && mk.get(x.p)) V[key] = mk.get(x.p); if (!RR[key] && x.r && !/^none$/i.test(x.r)) RR[key] = x.r; if (!TT[key] && x.ct) TT[key] = x.ct; const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
+    const V = values[d.id] = values[d.id] || {}, RR = rars[d.id] = rars[d.id] || {}, TT = kinds2[d.id] = kinds2[d.id] || {}, HH = hps[d.id] = hps[d.id] || {}, MV = mvs[d.id] = mvs[d.id] || {};
+    const pr = (key, x) => { if (!I[key]) I[key] = x.p; if (!V[key] && mk.get(x.p)) V[key] = mk.get(x.p); if (!RR[key] && x.r && !/^none$/i.test(x.r)) RR[key] = x.r; if (!TT[key] && x.ct) TT[key] = x.ct; if (!HH[key] && +x.hp) HH[key] = +x.hp; if (!MV[key] && x.mv?.length) MV[key] = x.mv; const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
     const have = new Set((d.cards || []).map(c => numKey(c.localId)));
     const rows = [];
     for (const p of products) {
@@ -121,7 +136,8 @@ export async function findGaps(io = { get, log: console.log }) {
       for (let m; (m = full.match(/\s*\(([^)]*)\)\s*$/)); full = full.slice(0, m.index)) tags.unshift(m[1].trim());
       const name = full.replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z0-9-]+)?\s*$/i, '').trim();
       for (const t of tags) seen(d.id, 'tag: ' + t);
-      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), ct: ext(p, 'Card Type'), p: p.productId, m: mk.get(p.productId) });
+      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), ct: ext(p, 'Card Type'), hp: parseInt(ext(p, 'HP')) || 0, mv: movesOf(p), p: p.productId, m: mk.get(p.productId) });
+      if (extSample.length < 6 && (ext(p, 'Attack 1') || ext(p, 'CardText'))) extSample.push(`${name}: ${JSON.stringify(p.extendedData).slice(0, 700)}\n    -> ${movesOf(p).join(' | ')}`);
     }
     const perNum = new Map(); for (const x of rows) perNum.set(x.k, (perNum.get(x.k) || 0) + 1);
     if (promo) { const pp = promoCards[d.id] = promoCards[d.id] || new Map(); for (const x of rows) if (!pp.has(x.k) || !x.tags.length) pp.set(x.k, x); }
@@ -190,9 +206,23 @@ export async function findGaps(io = { get, log: console.log }) {
   const folded = {};
   for (const [d, label] of folds) for (const x of detail) if (x.id !== d.id && !prints[x.id] && norm(x.name).includes(norm(label)) && (x.id.startsWith(d.id) || norm(x.name).split(' ')[0] === norm(d.name).split(' ')[0])) folded[x.id] = { into: d.id, v: label };
   // Era and release date of every set, so cards from many sets can be put in order.
-  const setinfo = {}; for (const d of detail) setinfo[d.id] = { s: d.serie?.id || '', sn: d.serie?.name || '', d: d.releaseDate || '' };
+  const setinfo = {}; for (const d of detail) { const ab = new Set([d.abbreviation?.official, ...(globalThis.__abbr?.[d.id] || [])].filter(Boolean).map(x => String(x).toUpperCase())); setinfo[d.id] = { s: d.serie?.id || '', sn: d.serie?.name || '', d: d.releaseDate || '' }; if (ab.size) setinfo[d.id].a = [...ab].join(' '); }
   globalThis.__setinfo = setinfo;
   globalThis.__noMatch = detail.filter(d => !prints[d.id]).map(d => `${d.id}\t${d.name}\t${(d.cards || []).length}\t${d.releaseDate || ''}`);
+  // A small search index of every card: number -> "name|hp|attack|ability…", so searches can mix name, HP, set, number and attacks.
+  const find = {};
+  for (const d of detail) {
+    const H = hps[d.id] || {}, M = mvs[d.id] || {}, c = {};
+    let base = '';
+    for (const x of d.cards || []) {
+      const k = numKey(x.localId);
+      const id = x.id === d.id + '-' + x.localId ? '' : x.id;
+      if (!base && x.image) base = x.image.slice(0, x.image.length - String(x.localId).length);
+      const img = !x.image ? '-' : x.image === base + x.localId ? '' : x.image;
+      c[x.localId] = [x.name, H[k] || '', (M[k] || []).join('~'), id, img].join('|').replace(/\|+$/, '');
+    }
+    find[d.id] = { b: base, c };
+  }
   // One total per set: every card and every version of it (the "master set").
   const counts = {}, report = [];
   for (const d of detail) {
@@ -205,11 +235,13 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched };
+  report.push('', 'Card text samples:', ...extSample);
+  return { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched, find };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched } = await findGaps();
+  const { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched, find } = await findGaps();
+  await writeFile(new URL('../data/find.json', import.meta.url), JSON.stringify(find) + '\n');
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
