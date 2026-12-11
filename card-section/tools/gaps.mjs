@@ -33,7 +33,7 @@ const ALIAS = {
   'scarlet and violet 151': '151', 'scarlet and violet base set': 'scarlet and violet', 'sword and shield base set': 'sword and shield',
   'sm base set': 'sun and moon', 'sun and moon base set': 'sun and moon', 'xy base set': 'xy', 'expedition': 'expedition base set',
   'base set shadowless': 'base set', 'black and white': 'black and white', 'diamond and pearl': 'diamond and pearl',
-  'ruby and sapphire': 'ruby and sapphire', 'firered and leafgreen': 'firered and leafgreen', 'team magma vs team aqua': 'team magma vs team aqua',
+  'ruby and sapphire': 'ruby and sapphire', 'best of promos': 'best of game', 'unseen forces unown collection': 'unseen forces unown collection', 'firered and leafgreen': 'firered and leafgreen', 'team magma vs team aqua': 'team magma vs team aqua',
 };
 // Promo groups, by the card list's set id
 const PROMO = [[/scarlet and violet promo/, 'svp'], [/sword and shield promo/, 'swshp'], [/^sm promos?$/, 'smp'], [/^xy promos?$/, 'xyp'],
@@ -67,7 +67,7 @@ export async function findGaps(io = { get, log: console.log }) {
     if (/\b(code card|jumbo|deck exclusive|prerelease|world championship)\b/.test(base)) continue;
     const mainName = base.replace(EXTRA_PARTS, '').trim();
     const promo = PROMO.find(([re]) => re.test(base));
-    const d = (promo && byId.get(promo[1])) || byName.get(base) || byName.get(ALIAS[base]) || byName.get(mainName) || byName.get(ALIAS[mainName]) || byName.get(base.replace(/ base set$/, ''));
+    const d = (promo && byId.get(promo[1])) || byName.get(base) || byName.get(ALIAS[base]) || byName.get(mainName) || byName.get(ALIAS[mainName]) || byName.get(base.replace(/ base set$/, '')) || byName.get(base.replace(/^mcdonald s promos (\d{4})$/, 'mcdonald s collection $1')) || byName.get('pokemon ' + base) || byName.get(ALIAS[base.replace(/^ex /, '')]);
     if (!d && /\benergies\b/.test(base)) {
       // Energy groups (e.g. "MEE: Mega Evolution Energies"): an energy marked with a set's name belongs to that set.
       const ps = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
