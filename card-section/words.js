@@ -17,6 +17,8 @@ const W = {
   dexNote: 'A creature counts as found once you own any card of it. Tap one to see every card you have of it.',
   dexLoading: 'Getting the list of creatures…',
   dexOffline: "The creature list needs the internet once. It's kept on your phone after that.",
+  justAdded: 'Just added',
+  protoTitle: 'Prototype.', protoNote: 'Can miss full art cards. Picking from a set’s pictures is often quicker.', protoSets: 'Go to Sets',
   nextUp: 'Next to find',
   nextUpNote: 'The first few gaps in your index, in national order.',
   closest: 'Closest to done',

@@ -404,9 +404,11 @@ async function indexView() {
     <div class="chips" style="margin-top:12px">${[['all', W.fAll], ['found', W.fFound], ['looking', W.fLooking], ['heart', '♥']].map(([k, l]) => `<button class="chip" data-dexf="${k}" aria-pressed="${st.dexf === k}">${l}</button>`).join('')}</div>`;
   const regs = st.region ? REGIONS.filter(r => r[0] === st.region) : REGIONS.filter(r => r[1] <= total);
   let h = '';
-  if (st.dexf === 'all' && found) {
-    const gaps = []; for (let n = 1; n <= total && gaps.length < 6; n++) if (!fm.has(n) && (!st.region || regionOf(n) === st.region)) gaps.push(n);
-    if (gaps.length) h += `<div class="band"><span class="mono">${W.nextUp}</span></div><p class="hint" style="padding:0 18px 4px">${W.nextUpNote}</p><div class="chips" style="padding:6px 18px 4px">${gaps.map(n => `<button class="chip" data-dex="${n}">${pad3(n)} ${esc(dex[n - 1])}</button>`).join('')}</div>`;
+  // Just added: a small strip of the newest cards in your collection.
+  if (st.dexf === 'all') {
+    const at = c => Math.max(c.added || 0, ...(c.copies || []).map(k => k.added || 0));
+    const recent = owned().sort((a, b) => at(b) - at(a)).slice(0, 18);
+    if (recent.length) h += `<div class="band"><span class="mono">${W.justAdded}</span></div><div class="recent">${recent.map(c => `<button class="rc" data-card="${esc(c.id)}" aria-label="${esc(c.name)}">${cardFace(c, { heart: false })}</button>`).join('')}</div>`;
   }
   for (const [name, a, b] of regs) {
     let cells = '', fr = 0;
@@ -1279,7 +1281,7 @@ async function openScan() {
   scanSession++; scanCount = 0; present = ''; lastKey = ''; stable = 0; misses = 0; pickTries = 0; scanPaused = false; busy = false;
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div></div>
    <div class="scantop"><span class="mono">${W.scanTitle}</span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div><div class="shutrow"><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
@@ -1440,6 +1442,7 @@ document.addEventListener('click', async e => {
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.q || ''); }
   if (d.act === 'closescan') return closeScan();
+  if (d.act === 'scantosets') { closeScan(); location.hash = 'sets'; return; }
   if (d.act === 'light') { const on = t.getAttribute('aria-pressed') !== 'true'; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); t.setAttribute('aria-pressed', on); } catch (e) {} return; }
   if (d.act === 'typeit') { closeScan(); return searchSheet(); }
   if (d.act === 'scannext') return resumeScan();
