@@ -133,7 +133,7 @@ async function fromApi(d) {
   const m = SETMETA[sid] || {};
   return {
     id: d.id, name: d.name, num: String(d.localId ?? ''), setId: sid, setName: d.set?.name || m.name || '', official: d.set?.cardCount?.official || m.official || 0,
-    serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: d.image || '', dex: Array.isArray(d.dexId) ? d.dexId : [], types: d.types || [],
+    serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: d.image || (SDC[sid]?.img?.[numK(d.localId)] ? `https://tcgplayer-cdn.tcgplayer.com/product/${+SDC[sid].img[numK(d.localId)]}_200w.jpg` : ''), dex: Array.isArray(d.dexId) ? d.dexId : [], types: d.types || [],
     cat: d.category || '', rarity: d.rarity || '', illus: d.illustrator || '', variants: d.variants || { normal: true }, price: priceOf(d), priceAt: today(),
   };
 }
@@ -149,6 +149,12 @@ const gapsData = () => getJSON(new URL('data/gaps.json', location.href).href, 80
 const SDC = {};
 const setData = id => getJSON(new URL('data/sets/' + encodeURIComponent(id) + '.json', location.href).href, 8000).catch(() => null).then(j => (SDC[id] = j));
 let COUNTS = {};
+// Promos you added before they were kept with their set: move them now.
+const movePromos = () => getJSON(new URL('data/promo-parents.json', location.href).href, 8000).then(j => {
+  if (!j) return; let moved = 0;
+  for (const c of cards.values()) { const to = j[c.id]; if (to && c.setId !== to) { c.setId = to; c.promo = setIdOf(c.id); c.setName = SETMETA[to]?.name || setName(to) || c.setName; putCard(c); moved++; } }
+  if (moved && ['sets', 'binder', 'index'].includes(route().v)) render();
+}).catch(() => {});
 getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
 const numK = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
 // The key the daily check uses for a card: its number, plus the version for second versions.
@@ -166,8 +172,10 @@ async function relatedOf(id) {
   const list = (await setData(id))?.related || (await gapsData())?.related?.[id] || [];
   const seen = new Set();
   return list.filter(r => !seen.has(r.s + '-' + r.n) && seen.add(r.s + '-' + r.n)).sort((a, b) => String(a.n).localeCompare(String(b.n), 'en', { numeric: true })).map(r => {
-    const cid = r.s + '-' + r.n, m = SETMETA[r.s] || {};
-    if (!cards.has(cid) && !EXTRA.has(cid)) EXTRA.set(cid, { id: cid, name: r.name, num: String(r.n), setId: r.s, setName: m.name || setName(r.s) || '', official: 0, serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: `https://tcgplayer-cdn.tcgplayer.com/product/${+r.p}_200w.jpg`, dex: [], types: [], cat: '', rarity: r.r || '', illus: '', variants: { holo: true }, price: null, priceAt: today() });
+    const cid = r.s + '-' + r.n, m = SETMETA[id] || {};
+    // A promo belongs with the set it was made for, so it's counted and found there.
+    const own = cards.get(cid); if (own && (own.setId !== id || !own.promo)) { own.setId = id; own.setName = m.name || own.setName; own.promo = r.s; putCard(own); }
+    if (!cards.has(cid) && !EXTRA.has(cid)) EXTRA.set(cid, { id: cid, name: r.name, num: String(r.n), setId: id, promo: r.s, setName: m.name || setName(id) || '', official: 0, serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: `https://tcgplayer-cdn.tcgplayer.com/product/${+r.p}_200w.jpg`, dex: [], types: [], cat: '', rarity: r.r || '', illus: '', variants: { holo: true }, price: null, priceAt: today() });
     const c = cards.get(cid) || EXTRA.get(cid);
     return { id: cid, localId: String(r.n), name: c.name, image: c.img };
   });
@@ -649,7 +657,7 @@ function allOf(id, official) {
 }
 function setStats() {
   const m = new Map();
-  for (const c of owned()) { if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, of: allOf(c.setId, c.official), date: c.setDate, era: eraOf(c) }); m.get(c.setId).n += COUNTS[c.setId] ? Math.max(1, new Set(c.copies.map(k => k.print)).size) : 1; }
+  for (const c of owned()) { if (c.promo) continue; if (!m.has(c.setId)) m.set(c.setId, { id: c.setId, name: c.setName, n: 0, of: allOf(c.setId, c.official), date: c.setDate, era: eraOf(c) }); m.get(c.setId).n += COUNTS[c.setId] && !String(c.id).includes('_') ? Math.max(1, new Set(c.copies.map(k => k.print).filter(p => !SDC[c.setId]?.prints || (SDC[c.setId].prints[verKey({ id: c.id, localId: c.num })] || ['normal']).includes(p))).size) : 1; }
   return [...m.values()];
 }
 function setRow(s) {
@@ -699,9 +707,11 @@ async function setView(id, inBinder) {
   const sd = await setData(id);
   const promos = await relatedOf(id).catch(() => []);
   if (st.master && promos.length) extra.push({ name: W.promosFor, cards: promos });
-  if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(holdable) }); }
+  if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))) }); }
   if (!here()) return;
-  const mainCards = (s.cards || []).filter(holdable);
+  // Every card shows, even ones the card list has no picture for (TCGplayer's picture is used when there is one).
+  const tcgImg = (c, sid) => c.image || (sd?.img?.[numK(c.localId)] && sid === id ? `https://tcgplayer-cdn.tcgplayer.com/product/${+sd.img[numK(c.localId)]}_200w.jpg` : '');
+  const mainCards = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgImg(c, id) }));
   const mine0 = new Set(mainCards.map(c => c.id));
   for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img });
   let full, list;
@@ -712,7 +722,7 @@ async function setView(id, inBinder) {
     const P = sd?.prints, cnt = sd?.count;
     const extraCards = full.filter(c => !mainCards.includes(c)), mainOnly = full.filter(c => mainCards.includes(c));
     const total = cnt ? cnt.versions : mainOnly.length || off;
-    if (!st.master && SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
+    if (SETMETA[id] && SETMETA[id].all !== mainCards.length) { SETMETA[id].all = mainCards.length; try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {} }
     const haveAll = cnt ? mainOnly.reduce((a, c) => a + ownedVersions(c, P?.[verKey(c)]), 0) : mainOnly.filter(c => cards.get(c.id)?.copies?.length).length;
     const haveExtra = extraCards.filter(c => cards.get(c.id)?.copies?.length).length;
     const line = cnt && cnt.versions > cnt.cards ? W.versionsLine(cnt.cards, cnt.versions - cnt.cards) : mainCards.length > off ? W.splitLine(off, mainCards.filter(c => !c.id.includes('_')).length - off, mainCards.filter(c => c.id.includes('_')).length, 0) : '';
@@ -1301,6 +1311,7 @@ window.addEventListener('hashchange', render);
 /* ---------- start ---------- */
 (async () => {
   try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') binders.set(o.id, o); else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
+  movePromos();
   render();
   allSets().catch(() => {});
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});

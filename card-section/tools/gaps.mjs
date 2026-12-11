@@ -59,7 +59,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, prints = {}, promoCards = {}, unmatched = [], kinds = {};
+  const gaps = {}, related = {}, prints = {}, imgs = {}, promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
@@ -68,6 +68,20 @@ export async function findGaps(io = { get, log: console.log }) {
     const mainName = base.replace(EXTRA_PARTS, '').trim();
     const promo = PROMO.find(([re]) => re.test(base));
     const d = (promo && byId.get(promo[1])) || byName.get(base) || byName.get(ALIAS[base]) || byName.get(mainName) || byName.get(ALIAS[mainName]) || byName.get(base.replace(/ base set$/, ''));
+    if (!d && /\benergies\b/.test(base)) {
+      // Energy groups (e.g. "MEE: Mega Evolution Energies"): an energy marked with a set's name belongs to that set.
+      const ps = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
+      await (io.pause || wait)(250);
+      for (const p of ps) {
+        const full = String(p.name || '').trim(), m = full.match(/\(([^)]*)\)\s*$/); if (!m || !/\benergy\b/i.test(full)) continue;
+        const o = byName.get(norm(m[1])) || byName.get(norm(m[1]).replace(/ (stamp|stamped|holo|holofoil|foil)$/, '')); if (!o) continue;
+        const key = 'E_' + norm(full).replace(/ /g, ''); const P = prints[o.id] = prints[o.id] || {};
+        if (P[key]) continue; P[key] = ['holo'];
+        (gaps[o.id] = gaps[o.id] || []).push({ n: 'E', v: full, name: full, r: ext(p, 'Rarity'), p: p.productId });
+      }
+      matched.push(g.name + ' -> energies by set name');
+      continue;
+    }
     if (!d) { unmatched.push(g.name); continue; }
     matched.push(g.name + ' -> ' + d.id + ' ' + d.name);
     const viaExtra = !byName.get(base) && !byName.get(ALIAS[base]) && !(promo && byId.get(promo[1])) && EXTRA_PARTS.test(base);
@@ -82,7 +96,8 @@ export async function findGaps(io = { get, log: console.log }) {
     }
     await (io.pause || wait)(250);
     const P = prints[d.id] = prints[d.id] || {};
-    const pr = (key, x) => { const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
+    const I = imgs[d.id] = imgs[d.id] || {};
+    const pr = (key, x) => { if (!I[key]) I[key] = x.p; const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
     const have = new Set((d.cards || []).map(c => numKey(c.localId)));
     const rows = [];
     for (const p of products) {
@@ -90,7 +105,7 @@ export async function findGaps(io = { get, log: console.log }) {
       let full = String(p.name || '').trim(); const tags = [];
       if (!printed) {
         // Basic Energy cards carry no number; special foil ones still belong to the set. Sealed products are skipped.
-        if (!/\benergy\b/i.test(full) || !(p.extendedData || []).length || /\b(box|bundle|pack|tin|deck|collection|code)\b/i.test(full)) continue;
+        if (!/\benergy\b/i.test(full) || /\b(box|bundle|pack|tin|deck|collection|code|sleeve|binder|case|display)\b/i.test(full)) continue;
         const v = full.replace(/\s*-\s*$/, '');
         rows.push({ n: 'E', k: 'E', energy: v, name: v, tags: [], r: ext(p, 'Rarity'), p: p.productId });
         continue;
@@ -177,16 +192,18 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, prints, counts, report, unmatched, matched };
+  return { gaps, related, prints, imgs, counts, report, unmatched, matched };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, prints, counts, report, unmatched, matched } = await findGaps();
+  const { gaps, related, prints, imgs, counts, report, unmatched, matched } = await findGaps();
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
-  for (const id of new Set([...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
-    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, count: counts[id] || null }) + '\n');
+  const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
+  await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');
+  for (const id of new Set([...Object.keys(imgs), ...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
+    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, count: counts[id] || null }) + '\n');
   await writeFile(new URL('../data/unmatched.txt', import.meta.url), unmatched.join('\n') + '\n');
   await writeFile(new URL('../data/matched.txt', import.meta.url), matched.join('\n') + '\n');
   await writeFile(new URL('../data/report.txt', import.meta.url), report.join('\n') + '\n');
