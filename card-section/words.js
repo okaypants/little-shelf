@@ -91,6 +91,7 @@ const W = {
   worth: v => `Yours ≈ ${v}`, wholeWorth: v => `Whole set ≈ ${v}`, rawPrice: (v, print) => `≈ ${v} raw${print ? ' · ' + print : ''}`,
   rawNote: 'Raw (ungraded) market price from TCGplayer, checked daily.',
   findInSet: 'Find a card: name or number', setNoMatch: q => `Nothing in this set matches “${q}”.`,
+  setBinderEmpty: 'No cards from this set yet.', openSetPage: 'See the whole set',
   seeBig: 'See it big', onWishList: 'On your wish list because of the ♥.', addedToWishList: 'Added to your wish list',
   // copy form
   copyTitle: 'This card', newCopy: 'Add one',
