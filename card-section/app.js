@@ -183,6 +183,9 @@ const movePromos = () => getJSON(new URL('data/promo-parents.json', location.hre
   for (const c of cards.values()) { const to = j[c.id]; if (to && c.setId !== to) { c.setId = to; c.promo = setIdOf(c.id); c.setName = SETMETA[to]?.name || setName(to) || c.setName; putCard(c); moved++; } }
   if (moved && ['sets', 'binder', 'index'].includes(route().v)) render();
 }).catch(() => {});
+// Sets whose cards already live inside another set's page (e.g. 30th Classic Collection inside 30th Celebration).
+let FOLDED = {};
+getJSON(new URL('data/folded.json', location.href).href, 8000).then(j => { if (j) { FOLDED = j; if (route().v === 'sets') render(); } }).catch(() => {});
 getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
 const numK = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
 // The key the daily check uses for a card: its number, plus the version for second versions.
@@ -243,6 +246,12 @@ async function fillGaps(id, s, have) {
     const nm = x.v && x.v !== x.name ? `${x.name} (${x.v})` : x.name;
     EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
     out.push({ id: cid, localId: num, name: nm, image: x.image, sub: SUBSET.test(x.v || '') });
+    if (x.v) for (const old of cards.values()) {
+      const f = FOLDED[old.setId]; if (!f || f.into !== id || !norm(x.v).startsWith(norm(f.v)) || numK(old.num) !== numK(x.num) || norm(old.name).split(" ")[0] !== norm(x.name).split(" ")[0] || cards.has(cid) && cards.get(cid) === old) continue;
+      const into = cards.get(cid) || Object.assign(clone(old), { id: cid, num, setId: id, setName: SETMETA[id]?.name || old.setName, name: nm, copies: [] });
+      into.copies.push(...old.copies); into.heart = into.heart || old.heart; if (old.want && !into.want) into.want = old.want;
+      drop(old.id); putCard(into); break;
+    }
   }
   return out;
 }
@@ -707,7 +716,7 @@ function setsView() {
 function drawSets(q) {
   const out = $('#setlist'); if (!out) return;
   const mine = new Map(setStats().map(s => [s.id, s]));
-  const all = (SETS || []).filter(s => !POCKET.test(s.id)).slice().reverse();
+  const all = (SETS || []).filter(s => !POCKET.test(s.id) && !FOLDED[s.id]).slice().reverse();
   const hit = s => !q || norm(s.name + ' ' + s.id).includes(norm(q));
   let h = '';
   if (!q) {
@@ -752,7 +761,7 @@ async function setView(id, inBinder) {
   if ($('#setname')) $('#setname').textContent = s.name;
   // Sets that belong together (a main set and its gallery, classic or promo add-on) count as one master set.
   const base = n => String(n || '').split(/:| - | Trainer Gallery| Galarian Gallery| Shiny Vault| Classic Collection/)[0].trim().toLowerCase();
-  const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id));
+  const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id) && !FOLDED[x.id]);
   const extra = [];
   const sd = await setData(id);
   const promos = await relatedOf(id).catch(() => []);
@@ -793,8 +802,8 @@ async function setView(id, inBinder) {
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
     if (!list.length && setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setNoMatch(esc(setQ.q.trim()))}</p></div>`;
   };
-  main(binderTools(`<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<label class="search setq"><span aria-hidden="true">⌕</span><input id="setq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
-  $('#setq').oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); };
+  main(binderTools(`<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="setbody"></div>`);
+  $("#insetq").oninput = e => { setQ.q = e.target.value; st.page['set:' + id] = 0; lists(); draw(); };
   setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);

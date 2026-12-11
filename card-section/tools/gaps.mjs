@@ -59,7 +59,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, promoCards = {}, unmatched = [], kinds = {};
+  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
@@ -88,6 +88,7 @@ export async function findGaps(io = { get, log: console.log }) {
     matched.push(g.name + ' -> ' + d.id + ' ' + d.name);
     const viaExtra = !byName.get(base) && !byName.get(ALIAS[base]) && !(promo && byId.get(promo[1])) && EXTRA_PARTS.test(base);
     const label = viaExtra ? (base.match(EXTRA_PARTS) || [])[0].replace(/\b\w/g, x => x.toUpperCase()) : '';
+    if (viaExtra) folds.push([d, label]);
     const products = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
     await (io.pause || wait)(250);
     // Which prints each card comes in (regular, holo, reverse holo, 1st edition), from TCGplayer's price list.
@@ -185,6 +186,9 @@ export async function findGaps(io = { get, log: console.log }) {
     io.log(`${page}: ${found} promos linked to their sets`);
   }
 
+  // A card-list set that only repeats a subset already folded into its main set (e.g. "30th Classic Collection"): hide it there.
+  const folded = {};
+  for (const [d, label] of folds) for (const x of detail) if (x.id !== d.id && !prints[x.id] && norm(x.name).includes(norm(label)) && (x.id.startsWith(d.id) || norm(x.name).split(' ')[0] === norm(d.name).split(' ')[0])) folded[x.id] = { into: d.id, v: label };
   globalThis.__noMatch = detail.filter(d => !prints[d.id]).map(d => `${d.id}\t${d.name}\t${(d.cards || []).length}\t${d.releaseDate || ''}`);
   // One total per set: every card and every version of it (the "master set").
   const counts = {}, report = [];
@@ -198,14 +202,15 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, prints, imgs, values, counts, report, unmatched, matched };
+  return { gaps, related, prints, imgs, values, folded, counts, report, unmatched, matched };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, prints, imgs, values, counts, report, unmatched, matched } = await findGaps();
+  const { gaps, related, prints, imgs, values, folded, counts, report, unmatched, matched } = await findGaps();
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
+  await writeFile(new URL('../data/folded.json', import.meta.url), JSON.stringify(folded) + '\n');
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
   await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');
   for (const id of new Set([...Object.keys(imgs), ...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
