@@ -450,7 +450,7 @@ async function dexView(arg) {
     if (!SETS) { try { await allSets(); } catch (e) {} }
     await setInfoP;
     miss.sort((a, b) => bySetDate(setIdOf(a.id), setIdOf(b.id)) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
-    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
+    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)).replace(/ era$/, ''); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
     $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}${[...eraBands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}<b>${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const sid = setIdOf(c.id); const w = cards.get(c.id)?.want, yr = setDateOf(sid).slice(0, 4);
       return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${w ? ' · want' : ''}</div></button>`;
