@@ -212,7 +212,7 @@ dialog.sheet .dh{padding-top:16px}
 .found .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 
 /* toast */
-.peek{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:55;background:var(--card);border-top:1.5px solid var(--ink);padding:12px 16px 12px;max-width:640px;margin:0 auto;box-shadow:0 -6px 18px rgba(20,23,26,.08)}
+.peek{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-top:1.5px solid var(--ink);padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;box-shadow:0 -6px 18px rgba(20,23,26,.08)}
 .peek[hidden]{display:none}
 body.peeking main{padding-bottom:300px}
 .pk-top{display:flex;gap:12px;align-items:flex-start}
@@ -237,6 +237,7 @@ body.peeking main{padding-bottom:300px}
 .pk-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
 .tile.peeked .cd,.lr.peeked{outline:2.5px solid var(--acc);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
+body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
