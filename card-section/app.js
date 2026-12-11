@@ -357,12 +357,13 @@ function grouped(list, g) {
 const heartSVG = (cls = 'heart') => `<svg class="${cls}" aria-hidden="true"><use href="#hrt"/></svg>`;
 const qtyOf = c => c.copies.length;
 /* A card's picture: your own first, then the card list's, then TCGplayer's (from the daily check). */
-const tcgPic = (sid, num) => { const p = SDC[sid]?.img?.[numK(num)]; return p ? `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg` : ''; };
+const setParent = sid => String(sid).replace(/(sv|tg|gg)$/, ''); // Shiny Vault, Trainer Gallery, Galarian Gallery live with their main set at TCGplayer
+const tcgPic = (sid, num) => { const p = SDC[sid]?.img?.[numK(num)] || SDC[setParent(sid)]?.img?.[numK(num)]; return p ? `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg` : ''; };
 const picOf = c => (c.id && PICS.get(c.id)) || c.img || c.image || (c.id ? tcgPic(c.setId || c.sid || setIdOf(c.id), c.num ?? c.localId) : '');
 /* Fill in pictures the card list doesn't have, from TCGplayer's, before a list is drawn. */
 async function withPictures(list) {
   if (!Array.isArray(list)) return list;
-  const need = [...new Set(list.filter(c => c && !c.image && !PICS.has(c.id)).map(c => setIdOf(c.id)).filter(id => id && !POCKET.test(id) && !(id in SDC)))].slice(0, 40);
+  const need = [...new Set(list.filter(c => c && !c.image && !PICS.has(c.id)).flatMap(c => [setIdOf(c.id), setParent(setIdOf(c.id))]).filter(id => id && !POCKET.test(id) && !(id in SDC)))].slice(0, 40);
   if (need.length) await Promise.all(need.map(id => setData(id)));
   for (const c of list) if (c && !c.image) c.image = PICS.get(c.id) || tcgPic(setIdOf(c.id), c.localId);
   return list;
@@ -370,7 +371,7 @@ async function withPictures(list) {
 window.picFail = async im => {
   if (im.dataset.tried || !im.dataset.s) { im.remove(); return; }
   im.dataset.tried = 1;
-  if (!(im.dataset.s in SDC)) await setData(im.dataset.s);
+  const ps = [im.dataset.s, setParent(im.dataset.s)].filter(x => !(x in SDC)); if (ps.length) await Promise.all(ps.map(setData));
   const u = tcgPic(im.dataset.s, im.dataset.n);
   if (u && !im.src.includes(u)) im.src = im.dataset.q === 'high' ? hiRes(u) : u; else im.remove();
 };
@@ -849,12 +850,13 @@ async function setView(id, inBinder) {
   const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id) && !FOLDED[x.id]);
   const extra = [];
   const sd = await setData(id);
+  if (setParent(id) !== id && !(setParent(id) in SDC)) await setData(setParent(id));
   const promos = await relatedOf(id).catch(() => []);
   if (st.master && promos.length) extra.push({ name: W.promosFor, cards: promos });
   if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))) }); }
   if (!here()) return;
   // Every card shows, even ones the card list has no picture for (TCGplayer's picture is used when there is one).
-  const tcgImg = (c, sid) => c.image || (sd?.img?.[numK(c.localId)] && sid === id ? `https://tcgplayer-cdn.tcgplayer.com/product/${+sd.img[numK(c.localId)]}_200w.jpg` : '');
+  const tcgImg = (c, sid) => c.image || tcgPic(sid, c.localId);
   const mainCards = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgImg(c, id) }));
   const mine0 = new Set(mainCards.map(c => c.id));
   for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img });
