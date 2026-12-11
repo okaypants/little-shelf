@@ -59,6 +59,8 @@ const W = {
   nCards: n => n === 1 ? '1 card' : n + ' cards',
   inBinders: 'In your binders',
   findSet: 'Find a set: name, code or year',
+  noPic: 'No picture of this card yet.', picAdd: 'Add a picture', picPaste: 'Paste', picChange: 'Change picture', picRemove: 'Remove my picture',
+  picSaved: 'Picture saved.', picNone: 'No picture to paste. Copy one first.',
   yourSets: 'Sets you collect',
   allSets: 'Every set',
   tapToAdd: 'Tap to add',

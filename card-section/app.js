@@ -17,7 +17,7 @@ const money = n => n == null ? W.noPrice : '$' + (n >= 100 ? Math.round(n).toLoc
 const TEST = /[?&]test\b/.test(location.search);
 
 /* ---------- storage: everything on the phone ---------- */
-const cards = new Map(), sealed = new Map(), binders = new Map();
+const cards = new Map(), sealed = new Map(), binders = new Map(), PICS = new Map(); // PICS: your own pictures for cards that have none
 const LK = 'cardsection.v1';
 const st = { owner: '', tapAdd: true, setMine: false, master: true, binder: 'all', look: 'grid', lookV: 3, group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
@@ -32,6 +32,7 @@ function store(o, kind) { const c = clone(o); c.kind_ = kind; tx(s => s.put(c)).
 function putCard(c) { c.updated = Date.now(); cards.set(c.id, c); store(c, 'card'); }
 function putSealed(x) { x.updated = Date.now(); sealed.set(x.id, x); store(x, 'sealed'); }
 function putBinder(b) { b.updated = Date.now(); binders.set(b.id, b); store(b, 'binder'); }
+function putPic(id, u) { if (u) { PICS.set(id, u); store({ id: 'pic:' + id, u }, 'pic'); } else { PICS.delete(id); tx(s => s.delete('pic:' + id)).catch(() => {}); } }
 function drop(id) { cards.delete(id); sealed.delete(id); binders.delete(id); tx(s => s.delete(id)).catch(() => {}); }
 async function loadAll() { const d = await idb(); return new Promise((ok, no) => { const r = d.transaction('items').objectStore('items').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
 /* A card stays while you own it, want it or love it. */
@@ -47,7 +48,7 @@ let zoomList = [], zoomAt = 0;
 const hiRes = src => String(src || '').replace(/\/low\.webp$/, '/high.webp').replace(/_200w\.jpg$/, '_in_1000x1000.jpg').replace(/(images\.pokemontcg\.io\/.+)(?<!_hires)\.png$/, '$1_hires.png');
 function tileInfo(id) {
   const t = $(`[data-peek="${CSS.escape(id)}"]`), c = cards.get(id) || EXTRA.get(id);
-  const im = t?.querySelector('img')?.getAttribute('src') || (t?.querySelector('.cd')?.getAttribute('style') || '').match(/url\(([^)]+)\)/)?.[1] || imgOf(c?.img || c?.image, 'low');
+  const im = t?.querySelector('img')?.getAttribute('src') || (t?.querySelector('.cd')?.getAttribute('style') || '').match(/url\(([^)]+)\)/)?.[1] || (c ? imgOf(picOf(c), 'low') : '');
   return { id, name: c?.name || t?.querySelector('.t, h3')?.textContent || '', lo: im || '', heart: !!cards.get(id)?.heart };
 }
 function zoomCard(c) {
@@ -289,6 +290,7 @@ async function fullCard(id) {
   if (cards.has(id)) return cards.get(id);
   if (EXTRA.has(id)) return Object.assign({}, EXTRA.get(id), { copies: [], want: false, heart: false });
   const d = await api('cards/' + encodeURIComponent(id));
+  if (d && !d.image) await setData(d.set?.id || setIdOf(d.id));
   return d ? Object.assign(await fromApi(d), { copies: [], want: false, heart: false }) : null;
 }
 async function ensureCard(id) {
@@ -354,8 +356,19 @@ function grouped(list, g) {
 /* ---------- bits of markup ---------- */
 const heartSVG = (cls = 'heart') => `<svg class="${cls}" aria-hidden="true"><use href="#hrt"/></svg>`;
 const qtyOf = c => c.copies.length;
+/* A card's picture: your own first, then the card list's, then TCGplayer's (from the daily check). */
+const tcgPic = (sid, num) => { const p = SDC[sid]?.img?.[numK(num)]; return p ? `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg` : ''; };
+const picOf = c => (c.id && PICS.get(c.id)) || c.img || c.image || (c.id ? tcgPic(c.setId || c.sid || setIdOf(c.id), c.num ?? c.localId) : '');
+/* Fill in pictures the card list doesn't have, from TCGplayer's, before a list is drawn. */
+async function withPictures(list) {
+  if (!Array.isArray(list)) return list;
+  const need = [...new Set(list.filter(c => c && !c.image && !PICS.has(c.id)).map(c => setIdOf(c.id)).filter(id => id && !POCKET.test(id) && !(id in SDC)))].slice(0, 40);
+  if (need.length) await Promise.all(need.map(id => setData(id)));
+  for (const c of list) if (c && !c.image) c.image = PICS.get(c.id) || tcgPic(setIdOf(c.id), c.localId);
+  return list;
+}
 function cardFace(c, o = {}) {
-  const src = imgOf(c.img || c.image, o.q || 'low');
+  const src = imgOf(picOf(c), o.q || 'low');
   const cls = ['cd', o.miss ? 'miss' : '', o.wanted ? 'wanted' : ''].join(' ');
   const inner = src && !o.miss ? `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : '';
   const ph = `<span class="ph">${esc(o.label || (o.miss ? (c.num ? pad3(c.num) : '') : c.name || ''))}</span>`;
@@ -450,15 +463,19 @@ async function dexView(arg) {
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
     $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
-      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
   };
   h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
   main(h);
   dexView.redraw = null;
   try {
-    let list = await api('cards?dexId=eq:' + n);
-    if (!Array.isArray(list) || !list.length) list = await api('cards?name=' + encodeURIComponent(name));
+    // By Pokédex number, plus by name: some newer cards in the card list carry no number yet ("Mew ex", but not "Mewtwo").
+    const [byNum, byName] = await Promise.all([api('cards?dexId=eq:' + n).catch(() => []), api('cards?name=' + encodeURIComponent(name)).catch(() => [])]);
+    const own = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])', 'i');
+    let list = (Array.isArray(byNum) ? byNum : []).concat((Array.isArray(byName) ? byName : []).filter(c => own.test(c.name || '')));
+    list = [...new Map(list.map(c => [c.id, c])).values()];
+    await withPictures(list);
     if (route().v !== 'dex' || +route().arg !== n) return;
     if (!SETS) { try { await allSets(); } catch (e) {} }
     await setInfoP;
@@ -613,7 +630,7 @@ function artistView(arg) {
   const list = owned().filter(c => c.illus === arg);
   head(`<div class="hrow">${backBtn()}</div><h1 style="margin-top:10px">${esc(arg)}</h1><p class="mute" style="margin-top:6px">${list.length} of your cards</p>`);
   main(`<div class="grid" style="padding-top:16px">${sortCards(list, 'set').map(c => tile(c)).join('')}</div><div id="artmore" class="sec"></div>`);
-  api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(all => {
+  api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(withPictures).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
     const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
     if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
@@ -642,7 +659,8 @@ async function cardView(id) {
   main(`<div class="hero"><button class="tile" data-act="heart" data-id="${esc(c.id)}" aria-label="${c.heart ? W.heartOn : W.heartOff}">${cardFace(c, { q: 'high', heart: false })}${c.heart ? heartSVG('heart big') : ''}</button>
     <div style="flex:1"><h2>${esc(c.name)}</h2><p class="mute">${esc(c.setName)}<br>${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}${c.rarity ? ' · ' + esc(c.rarity) : ''}</p>
     ${c.illus ? `<p style="margin-top:10px;font-size:14px">${W.art} <button class="lnk" data-go="artist/${esc(encodeURIComponent(c.illus))}">${esc(c.illus)}</button></p>` : ''}
-    <p style="margin-top:12px"><button class="chip" data-act="heart" data-id="${esc(c.id)}" aria-pressed="${!!c.heart}">♥ ${c.heart ? W.heartOn : 'Favorite?'}</button></p></div></div>
+    <p style="margin-top:12px"><button class="chip" data-act="heart" data-id="${esc(c.id)}" aria-pressed="${!!c.heart}">♥ ${c.heart ? W.heartOn : 'Favorite?'}</button></p>
+    ${PICS.has(c.id) ? `<p class="picrow"><button class="lnk" data-act="picadd" data-id="${esc(c.id)}">${W.picChange}</button> · <button class="lnk" data-act="picrm" data-id="${esc(c.id)}">${W.picRemove}</button></p>` : !imgOf(picOf(c)) ? `<div class="picadd"><p class="hint">${W.noPic}</p><div class="row" style="gap:8px;margin-top:6px"><button data-act="picadd" data-id="${esc(c.id)}">${W.picAdd}</button>${navigator.clipboard?.read ? `<button data-act="picpaste" data-id="${esc(c.id)}">${W.picPaste}</button>` : ''}</div></div>` : ''}</div></div>
     <div class="sec">${c.copies?.length ? `<div class="row"><span class="own" style="font-size:12px;padding:6px 10px">${W.inCollection}</span><span class="sp"></span><div class="step"><button data-act="minus" data-id="${esc(c.id)}" aria-label="${W.oneLess}">−</button><b>${c.copies.length}</b><button data-act="plus" data-id="${esc(c.id)}" aria-label="${W.oneMore}">+</button></div></div>
       <p class="hint" style="margin-top:12px">${W.detailsHint}</p>${c.copies.map(k => copyCard(c, k)).join('')}`
       : `<button class="pri bigadd" data-act="plus" data-id="${esc(c.id)}">${W.addToCollection}</button>`}</div>
@@ -1000,7 +1018,8 @@ function findEntry(setId, num) {
   if (e == null) { const k = numK(num); for (const x in S.c) if (numK(x) === k) { e = S.c[x]; num = x; break; } }
   if (e == null) return null;
   const [name, hp, mv, id, img] = e.split('|');
-  return { localId: num, name, hp: +hp || 0, moves: mv ? mv.split('~') : [], id: id || setId + '-' + num, image: img === '-' ? '' : img || (S.b ? S.b + num : '') };
+  const tp = /^p\d+$/.test(img || '') ? `https://tcgplayer-cdn.tcgplayer.com/product/${img.slice(1)}_200w.jpg` : '';
+  return { localId: num, name, hp: +hp || 0, moves: mv ? mv.split('~') : [], id: id || setId + '-' + num, image: img === '-' ? '' : tp || img || (S.b ? S.b + num : '') };
 }
 /* Does one card fit the search? Every word has to land somewhere: name, attack or ability, set, illustrator, rarity, color… */
 function cardMatches(o, c) {
@@ -1065,7 +1084,7 @@ async function runSearch(q) {
       if (!Array.isArray(list)) list = [];
       if (o.set) list = list.filter(c => setIdOf(c.id) === o.set.id);
     }
-    list = list.filter(holdable);
+    list = (await withPictures(list)).filter(holdable);
     if (o.of && !FIND) list = list.filter(c => { const sx = (SETS || []).find(x => x.id === setIdOf(c.id)); const of = parseInt(o.of.replace(/\D/g, '')); return !sx || /[A-Z]/.test(o.of) || sx.official === of || sx.total === of; });
     if ($('#sq')?.value.trim() !== q) return;
     const tags = [o.name && W.qName(o.name), o.hp && W.qHP(o.hp), o.set && W.qSet(o.set.name), moveHit && W.qMove(moveHit), o.num && (o.hpOrNum ? W.qNumOrHP(o.num) : W.qNum(o.num + (o.of ? '/' + o.of : '')))].filter(Boolean);
@@ -1231,7 +1250,7 @@ async function identify(nameText, numText, box) {
   for (const p of tries) {
     let list = await api(p).catch(() => null);
     if (!Array.isArray(list)) continue;
-    list = list.filter(holdable).reverse();
+    list = (await withPictures(list)).filter(holdable).reverse();
     if (!list.length) continue;
     const pic = await byPicture(list, box);
     if (list.length === 1 || pic.clear) { const d = await api('cards/' + encodeURIComponent(pic.list[0].id)).catch(() => null); if (d) return { best: d, others: pic.list.slice(1, 6) }; }
@@ -1391,11 +1410,38 @@ function menuSheet() {
   $('#rf').onchange = e => restore(e.target.files[0]);
 }
 function backup() {
-  const data = { app: 'card-section', v: 1, at: new Date().toISOString(), cards: [...cards.values()], sealed: [...sealed.values()], binders: [...binders.values()], fav: st.fav };
+  const data = { app: 'card-section', v: 1, at: new Date().toISOString(), cards: [...cards.values()], sealed: [...sealed.values()], binders: [...binders.values()], pics: Object.fromEntries(PICS), fav: st.fav };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
   a.download = 'pokemon-drawer-backup-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
   st.lastBackup = Date.now(); prefs(); toast('Copy saved.');
 }
+/* Your own picture of a card: from Photos, the camera, a file or the clipboard. Kept small, on this phone and in backups. */
+function pickPic(id) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = () => i.files[0] && savePic(id, i.files[0]);
+  i.click();
+}
+async function pastePic(id) {
+  try {
+    for (const it of await navigator.clipboard.read()) { const t = it.types.find(x => x.startsWith('image/')); if (t) { await savePic(id, await it.getType(t)); return; } }
+    toast(W.picNone);
+  } catch (e) { toast(W.picNone); }
+}
+async function savePic(id, blob) {
+  try {
+    const url = URL.createObjectURL(blob);
+    const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
+    const k = Math.min(1, 700 / im.naturalHeight, 500 / im.naturalWidth);
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    putPic(id, cv.toDataURL('image/jpeg', 0.85)); toast(W.picSaved); render();
+  } catch (e) { toast(W.picNone); }
+}
+document.addEventListener('paste', e => {
+  const r = route(); if (r.v !== 'card') return;
+  const f = [...(e.clipboardData?.items || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); savePic(r.arg, f.getAsFile()); }
+});
 async function restore(file) {
   if (!file) return;
   try {
@@ -1404,6 +1450,7 @@ async function restore(file) {
     for (const c of d.cards) if (c && typeof c.id === 'string' && Array.isArray(c.copies)) putCard(c);
     for (const x of d.sealed || []) if (x && typeof x.id === 'string') putSealed(x);
     for (const x of d.binders || []) if (x && typeof x.id === 'string' && x.rule) putBinder(x);
+    for (const [id, u] of Object.entries(d.pics || {})) if (typeof u === 'string' && imgOf(u)) putPic(id, u);
     if (d.fav && typeof d.fav === 'object') { st.fav = Object.assign({}, st.fav, d.fav); prefs(); }
     $('#sheet').close(); render(); toast(W.restored(d.cards.length));
   } catch (e) { toast(W.badFile); }
@@ -1502,6 +1549,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'scanundo') { undoScan(); $('#scanfoot').innerHTML = ''; flash(''); scanMsg(W.undone); return; }
   if (d.swap) { undoScan(); const x = await api('cards/' + encodeURIComponent(d.swap)).catch(() => null); if (x) await foundIt(x, []); return; }
   if (d.scanpick) { const x = await api('cards/' + encodeURIComponent(d.scanpick)).catch(() => null); if (!x) return toast(W.offline); scanPaused = false; await foundIt(x, []); return; }
+  if (d.act === 'picadd') { pickPic(d.id); return; }
+  if (d.act === 'picpaste') { pastePic(d.id); return; }
+  if (d.act === 'picrm') { putPic(d.id, ''); render(); return; }
   if (d.act === 'heart') { const c = await ensureCard(d.id); if (!c) return; toggleHeart(c); if (c.heart && c.wantByHeart) toast(W.addedToWishList); shown = cards.has(c.id) ? null : c; render(); return; }
   if (d.act === 'addcopy') return copySheet(d.id);
   if (d.act === 'plus') { const c = await quickAdd(d.id).catch(() => null); if (!c) return toast(W.offline); shown = null; buzz(true); render(); toastUndo(W.fillAdded(c.name, c.copies.length), () => { c.copies.pop(); tidy(c); render(); }); return; }
@@ -1535,7 +1585,7 @@ window.addEventListener('hashchange', render);
 
 /* ---------- start ---------- */
 (async () => {
-  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era') o.rule.v = ({ 'Original era': 'WOTC era', 'Neo era': 'WOTC era', 'e-Card era': 'WOTC era', 'Original Series': 'WOTC era', 'Neo Series': 'WOTC era', 'e-Card Series': 'WOTC era', 'EX Series': 'EX era' })[o.rule.v] || String(o.rule.v || '').replace(/ era$/, o.rule.v === 'EX era' || o.rule.v === 'WOTC era' ? ' era' : ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
+  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era') o.rule.v = ({ 'Original era': 'WOTC era', 'Neo era': 'WOTC era', 'e-Card era': 'WOTC era', 'Original Series': 'WOTC era', 'Neo Series': 'WOTC era', 'e-Card Series': 'WOTC era', 'EX Series': 'EX era' })[o.rule.v] || String(o.rule.v || '').replace(/ era$/, o.rule.v === 'EX era' || o.rule.v === 'WOTC era' ? ' era' : ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); else if (k === 'pic' && o.u) PICS.set(o.id.slice(4), o.u); } } catch (e) {}
   movePromos();
   render();
   allSets().catch(() => {});

@@ -218,7 +218,7 @@ export async function findGaps(io = { get, log: console.log }) {
       const k = numKey(x.localId);
       const id = x.id === d.id + '-' + x.localId ? '' : x.id;
       if (!base && x.image) base = x.image.slice(0, x.image.length - String(x.localId).length);
-      const img = !x.image ? '-' : x.image === base + x.localId ? '' : x.image;
+      const img = !x.image ? (imgs[d.id]?.[k] ? 'p' + imgs[d.id][k] : '-') : x.image === base + x.localId ? '' : x.image;
       c[x.localId] = [x.name, H[k] || '', (M[k] || []).join('~'), id, img].join('|').replace(/\|+$/, '');
     }
     find[d.id] = { b: base, c };
