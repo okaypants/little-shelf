@@ -440,24 +440,30 @@ async function dexView(arg) {
   let h = '';
   if (fav) h += `<div class="sec" style="border:0"><span class="mono">${W.favorite}</span><div class="row" style="gap:16px;align-items:flex-start"><button class="tile" data-card="${esc(fav.id)}" style="width:42%;max-width:220px">${cardFace(fav, { q: 'high' })}</button>
     <div class="hint">${esc(fav.setName)}<br>${pad3(fav.num)}${fav.official ? '/' + pad3(fav.official) : ''}${fav.illus ? '<br>' + W.art + ' ' + esc(fav.illus) : ''}<br><br>${mine.length > 1 ? `<span style="color:var(--acct)">Tap ♥ on any card page, or pick below.</span>` : ''}</div></div></div>`;
-  if (mine.length > 1) h += `<div class="sec"><span class="mono">${W.allYour(esc(name))}</span><div class="grid" style="padding:0">${mine.slice().sort((a, b) => (b.setDate || setDateOf(b.setId) || '0').localeCompare(a.setDate || setDateOf(a.setId) || '0')).map(c => tile(c, { sub: (c.setName || '') + ' · ' + pad3(c.num) })).join('')}</div></div>`;
-  h += `<div class="sec" id="dexmiss"><span class="mono">${W.notFoundYet}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
+  // Every card of this Pokémon ever made, newest series first: yours in full color, the rest faded.
+  const drawAll = (list, note) => {
+    const byId = new Map(); for (const c of mine) byId.set(c.id, { id: c.id, localId: c.num, name: c.name, image: c.img, sid: c.setId });
+    for (const c of list || []) if (holdable(c) && !byId.has(c.id)) byId.set(c.id, { id: c.id, localId: c.localId, name: c.name, image: c.image, sid: cards.get(c.id)?.setId || setIdOf(c.id) });
+    const all = [...byId.values()].sort((a, b) => bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
+    const bands = new Map(); for (const c of all) { const e = setEraOf(c.sid); if (!bands.has(e)) bands.set(e, []); bands.get(e).push(c); }
+    const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
+    $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
+      const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ img: c.image, num: c.localId }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+    }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
+  };
+  h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
   main(h);
+  dexView.redraw = null;
   try {
     let list = await api('cards?dexId=eq:' + n);
     if (!Array.isArray(list) || !list.length) list = await api('cards?name=' + encodeURIComponent(name));
     if (route().v !== 'dex' || +route().arg !== n) return;
-    const have = new Set(mine.map(c => c.id));
-    const miss = (list || []).filter(c => holdable(c) && !have.has(c.id));
     if (!SETS) { try { await allSets(); } catch (e) {} }
     await setInfoP;
-    miss.sort((a, b) => bySetDate(setIdOf(a.id), setIdOf(b.id)) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
-    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
-    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}${[...eraBands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
-      const sid = setIdOf(c.id); const w = cards.get(c.id)?.want, yr = setDateOf(sid).slice(0, 4);
-      return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${w ? ' · want' : ''}</div></button>`;
-    }).join('')}</div>`).join('')}` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
-  } catch (e) { const m = $('#dexmiss'); if (m) m.innerHTML = `<span class="mono">${W.notFoundYet}</span><p class="hint">${W.offline}</p>`; }
+    drawAll(list);
+    dexView.redraw = () => { if (route().v === 'dex' && +route().arg === n) drawAll(list); };
+  } catch (e) { if (mine.length) drawAll([], W.offline); else { const m = $('#dexall'); if (m) m.innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span><p class="hint">${W.offline}</p>`; } }
 }
 
 const tapRow = () => `<p class="hint" style="margin:2px 0 12px">${W.peekHint}</p>`;
