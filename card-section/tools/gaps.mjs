@@ -41,7 +41,7 @@ const PROMO = [[/scarlet and violet promo/, 'svp'], [/sword and shield promo/, '
   [/wotc promo/, 'basep'], [/mega evolution promo/, 'mep']];
 const EXTRA_PARTS = /\b(trainer gallery|galarian gallery|shiny vault|radiant collection|classic collection)\b/;
 const numKey = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
-const ext = (p, k) => (p.extendedData || []).find(x => x.name === k)?.value || '';
+const ext = (p, k) => (p.extendedData || []).find(x => x.name === k || x.displayName === k || x.name === k.replace(/ /g, ''))?.value || '';
 
 export async function findGaps(io = { get, log: console.log }) {
   const sets = await io.get(TCGDEX + 'sets');
@@ -59,7 +59,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
   const matched = [];
 
-  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], promoCards = {}, unmatched = [], kinds = {};
+  const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], rars = {}, kinds2 = {}, promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
   const ordered = groups.slice().sort((a, b) => String(b.publishedOn || '').localeCompare(String(a.publishedOn || '')));
   for (const g of ordered) {
@@ -102,8 +102,8 @@ export async function findGaps(io = { get, log: console.log }) {
     await (io.pause || wait)(250);
     const P = prints[d.id] = prints[d.id] || {};
     const I = imgs[d.id] = imgs[d.id] || {};
-    const V = values[d.id] = values[d.id] || {};
-    const pr = (key, x) => { if (!I[key]) I[key] = x.p; if (!V[key] && mk.get(x.p)) V[key] = mk.get(x.p); const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
+    const V = values[d.id] = values[d.id] || {}, RR = rars[d.id] = rars[d.id] || {}, TT = kinds2[d.id] = kinds2[d.id] || {};
+    const pr = (key, x) => { if (!I[key]) I[key] = x.p; if (!V[key] && mk.get(x.p)) V[key] = mk.get(x.p); if (!RR[key] && x.r && !/^none$/i.test(x.r)) RR[key] = x.r; if (!TT[key] && x.ct) TT[key] = x.ct; const v = [...(subs.get(x.p) || ['normal'])]; P[key] = [...new Set((P[key] || []).concat(v))]; };
     const have = new Set((d.cards || []).map(c => numKey(c.localId)));
     const rows = [];
     for (const p of products) {
@@ -121,7 +121,7 @@ export async function findGaps(io = { get, log: console.log }) {
       for (let m; (m = full.match(/\s*\(([^)]*)\)\s*$/)); full = full.slice(0, m.index)) tags.unshift(m[1].trim());
       const name = full.replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z0-9-]+)?\s*$/i, '').trim();
       for (const t of tags) seen(d.id, 'tag: ' + t);
-      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), p: p.productId, m: mk.get(p.productId) });
+      rows.push({ n, k, name, tags: tags.filter(t => !/^\d+$/.test(t)), r: ext(p, 'Rarity'), ct: ext(p, 'Card Type'), p: p.productId, m: mk.get(p.productId) });
     }
     const perNum = new Map(); for (const x of rows) perNum.set(x.k, (perNum.get(x.k) || 0) + 1);
     if (promo) { const pp = promoCards[d.id] = promoCards[d.id] || new Map(); for (const x of rows) if (!pp.has(x.k) || !x.tags.length) pp.set(x.k, x); }
@@ -202,11 +202,11 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
-  return { gaps, related, prints, imgs, values, folded, counts, report, unmatched, matched };
+  return { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { gaps, related, prints, imgs, values, folded, counts, report, unmatched, matched } = await findGaps();
+  const { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched } = await findGaps();
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
@@ -214,7 +214,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
   await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');
   for (const id of new Set([...Object.keys(imgs), ...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
-    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, value: values[id] || {}, count: counts[id] || null }) + '\n');
+    await writeFile(new URL('../data/sets/' + encodeURIComponent(id) + '.json', import.meta.url), JSON.stringify({ gaps: gaps[id] || [], related: related[id] || [], prints: prints[id] || {}, img: imgs[id] || {}, value: values[id] || {}, rarity: rars[id] || {}, type: kinds2[id] || {}, count: counts[id] || null }) + '\n');
   await writeFile(new URL('../data/unmatched.txt', import.meta.url), unmatched.join('\n') + '\n');
   await writeFile(new URL('../data/matched.txt', import.meta.url), matched.join('\n') + '\n');
   await writeFile(new URL('../data/tcgdex-unmatched.txt', import.meta.url), (globalThis.__noMatch || []).join('\n') + '\n');

@@ -92,6 +92,7 @@ const W = {
   rawNote: 'Raw (ungraded) market price from TCGplayer, checked daily.',
   findInSet: 'Find a card: name or number', setNoMatch: q => `Nothing in this set matches “${q}”.`,
   setBinderEmpty: 'No cards from this set yet.', openSetPage: 'See the whole set',
+  prev: 'Previous card', next: 'Next card',
   seeBig: 'See it big', onWishList: 'On your wish list because of the ♥.', addedToWishList: 'Added to your wish list',
   // copy form
   copyTitle: 'This card', newCopy: 'Add one',

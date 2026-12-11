@@ -42,12 +42,34 @@ function toggleHeart(c) {
   else if (c.wantByHeart) { if (!c.copies.length) c.want = false; delete c.wantByHeart; }
   tidy(c);
 }
+/* Big card view: swipe (or ‹ ›) through every card on the page, ♥ the ones you love. */
+let zoomList = [], zoomAt = 0;
+const hiRes = src => String(src || '').replace(/\/low\.webp$/, '/high.webp').replace(/_200w\.jpg$/, '_in_1000x1000.jpg').replace(/(images\.pokemontcg\.io\/.+)(?<!_hires)\.png$/, '$1_hires.png');
+function tileInfo(id) {
+  const t = $(`[data-peek="${CSS.escape(id)}"]`), c = cards.get(id) || EXTRA.get(id);
+  const im = t?.querySelector('img')?.getAttribute('src') || (t?.querySelector('.cd')?.getAttribute('style') || '').match(/url\(([^)]+)\)/)?.[1] || imgOf(c?.img || c?.image, 'low');
+  return { id, name: c?.name || t?.querySelector('.t, h3')?.textContent || '', lo: im || '', heart: !!cards.get(id)?.heart };
+}
 function zoomCard(c) {
+  zoomList = [...new Set($$('[data-peek]').map(t => t.dataset.peek))];
+  zoomAt = Math.max(0, zoomList.indexOf(c.id)); if (!zoomList.includes(c.id)) { zoomList = [c.id]; zoomAt = 0; }
+  drawZoom();
+}
+function drawZoom() {
   let z = $('#zoom'); if (!z) { z = document.createElement('div'); z.id = 'zoom'; z.className = 'zoom'; document.body.appendChild(z); }
-  const lo = imgOf(c.img || c.image, 'low'), hi = imgOf(c.img || c.image, 'high');
-  z.innerHTML = `<button class="zoom-in" data-act="zoomclose" aria-label="${W.close}">${hi ? `<img src="${lo}" alt=""><img class="hi" src="${hi}" alt="" onload="this.previousElementSibling.remove()" onerror="this.remove()">` : `<span class="ph">${esc(c.name)}</span>`}</button>
-    <div class="zoom-foot"><span>${esc(c.name)}</span><button class="lnk" data-act="zoomclose">${W.close}</button></div>`;
+  const x = tileInfo(zoomList[zoomAt]), hi = hiRes(x.lo), n = zoomList.length;
+  z.innerHTML = `<button class="zoom-x" data-act="zoomclose" aria-label="${W.close}">✕</button>
+    <div class="zoom-in">${x.lo ? `<img src="${esc(x.lo)}" alt="">${hi !== x.lo ? `<img class="hi" src="${esc(hi)}" alt="" onerror="this.hidden=true">` : ''}` : `<span class="ph">${esc(x.name)}</span>`}</div>
+    <div class="zoom-name">${esc(x.name)}${n > 1 ? `<span class="mono">${zoomAt + 1} of ${n}</span>` : ''}</div>
+    <div class="zoom-foot"><button data-act="zoomprev" aria-label="${W.prev}" ${zoomAt ? '' : 'disabled'}>‹</button><button class="zoom-h" data-act="zoomheart" aria-pressed="${x.heart}" aria-label="${x.heart ? W.heartOn : W.heartOff}">${heartSVG('pkh')}</button><button data-act="zoomnext" aria-label="${W.next}" ${zoomAt < n - 1 ? '' : 'disabled'}>›</button></div>`;
   z.hidden = false;
+  // Warm up the next picture so swiping feels instant.
+  const nx = zoomList[zoomAt + 1]; if (nx) { const im = new Image(); im.src = hiRes(tileInfo(nx).lo); }
+}
+function zoomStep(d) { const k = zoomAt + d; if (k < 0 || k >= zoomList.length) return; zoomAt = k; drawZoom(); }
+function zoomClose() {
+  const z = $('#zoom'); if (!z || z.hidden) return; z.hidden = true;
+  const id = zoomList[zoomAt]; if (id && id !== peekId) { $(`[data-peek="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }); openPeek(id); }
 }
 function tidy(c) { if (!c.copies.length && !c.want && !c.heart) drop(c.id); else putCard(c); }
 
@@ -1264,6 +1286,10 @@ async function restore(file) {
 
 /* Swipe a binder page left or right to turn it. */
 let swX = 0, swY = 0, swOn = null;
+// Swipe left/right in the big card view; swipe down closes it.
+let zX = null, zY = 0;
+document.addEventListener('touchstart', e => { zX = e.target.closest('#zoom') ? e.touches[0].clientX : null; zY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', e => { if (zX == null) return; const dx = e.changedTouches[0].clientX - zX, dy = e.changedTouches[0].clientY - zY; zX = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) zoomStep(dx < 0 ? 1 : -1); else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) zoomClose(); }, { passive: true });
 document.addEventListener('touchstart', e => { swOn = e.target.closest('.page'); if (swOn) { swX = e.touches[0].clientX; swY = e.touches[0].clientY; } }, { passive: true });
 document.addEventListener('touchend', e => {
   if (!swOn) return; const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; const pg = swOn; swOn = null;
@@ -1303,7 +1329,10 @@ document.addEventListener('click', async e => {
   if (d.setmine) { st.setMine = d.setmine === 'true'; prefs(); const y = window.scrollY; render(); setTimeout(() => window.scrollTo(0, y), 60); return; }
   if (d.peek) { if (peekId === d.peek && !$('#peek').hidden) return closePeek(); return openPeek(d.peek); }
   if (d.act === 'peekclose') return closePeek();
-  if (d.act === 'zoomclose') { const z = $('#zoom'); if (z) z.hidden = true; return; }
+  if (d.act === 'zoomclose') return zoomClose();
+  if (d.act === 'zoomprev') return zoomStep(-1);
+  if (d.act === 'zoomnext') return zoomStep(1);
+  if (d.act === 'zoomheart') { const id = zoomList[zoomAt], c = await ensureCard(id); if (!c) return toast(W.offline); toggleHeart(c); buzz(true); drawZoom(); if (peekId === id) { shown = c; drawPeek(c); } if (c.heart && c.wantByHeart) toast(W.addedToWishList); return; }
   if (d.act === 'pkzoom') { const c = shown?.id === peekId ? shown : cards.get(peekId); if (c) zoomCard(c); return; }
   if (d.act === 'pkheart') { const c = await ensureCard(peekId); if (!c) return toast(W.offline); toggleHeart(c); shown = c; buzz(true); peekRedraw(c); if (c.heart && c.wantByHeart) toast(W.addedToWishList); return; }
   if (d.act === 'pkplus' || d.act === 'pkminus' || d.pkprint || d.pkcond) {
