@@ -326,7 +326,7 @@ function favOf(n, list) {
 const firstGot = list => { let best = ''; for (const c of list) for (const k of c.copies) { const g = k.got || ''; if (g && (!best || g < best)) best = g; } return best; };
 
 /* ---------- grouping and order ---------- */
-const ERA_ORDER = ['Original Series', 'Neo Series', 'e-Card Series', 'EX Series', 'Diamond & Pearl Series', 'Platinum Series', 'HeartGold & SoulSilver Series', 'Black & White Series', 'XY Series', 'Sun & Moon Series', 'Sword & Shield Series', 'Scarlet & Violet Series', 'Mega Evolution Series', 'Trainer kits', 'Pocket', 'Other'];
+const ERA_ORDER = ['WOTC era', 'EX era', 'Diamond & Pearl Series', 'Platinum Series', 'HeartGold & SoulSilver Series', 'Black & White Series', 'XY Series', 'Sun & Moon Series', 'Sword & Shield Series', 'Scarlet & Violet Series', 'Mega Evolution Series', 'Trainer kits', 'Pocket', 'Other'];
 const eraOf = c => ERAS[c.serie] || c.serieName || 'Other';
 const colorOf = c => c.cat === 'Trainer' ? 'Trainer' : c.cat === 'Energy' ? 'Energy' : (c.types || [])[0] || 'Colorless';
 const numKey = c => (parseInt(c.num) || 0) * 1000 + (String(c.num).replace(/\d+/g, '').charCodeAt(0) || 0);
@@ -1451,7 +1451,7 @@ window.addEventListener('hashchange', render);
 
 /* ---------- start ---------- */
 (async () => {
-  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era' && / era$/.test(o.rule.v || '')) o.rule.v = o.rule.v.replace(/ era$/, ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
+  try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era') o.rule.v = ({ 'Original era': 'WOTC era', 'Neo era': 'WOTC era', 'e-Card era': 'WOTC era', 'Original Series': 'WOTC era', 'Neo Series': 'WOTC era', 'e-Card Series': 'WOTC era', 'EX Series': 'EX era' })[o.rule.v] || String(o.rule.v || '').replace(/ era$/, o.rule.v === 'EX era' || o.rule.v === 'WOTC era' ? ' era' : ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); } } catch (e) {}
   movePromos();
   render();
   allSets().catch(() => {});

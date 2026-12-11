@@ -209,9 +209,9 @@ const W = {
   didntSave: "That change didn't save. Your phone may be out of space.",
 };
 
-/* Eras: each card series, with the years it ran. */
+/* Each card series. Collectors say "era" for the Wizards of the Coast years and the EX years, so those keep that word. */
 const ERAS = {
-  base: 'Original Series', gym: 'Original Series', neo: 'Neo Series', lc: 'Original Series', ecard: 'e-Card Series', ex: 'EX Series', pop: 'EX Series', tk: 'Trainer kits',
+  base: 'WOTC era', gym: 'WOTC era', neo: 'WOTC era', lc: 'WOTC era', ecard: 'WOTC era', ex: 'EX era', pop: 'EX era', tk: 'Trainer kits',
   dp: 'Diamond & Pearl Series', pl: 'Platinum Series', hgss: 'HeartGold & SoulSilver Series', col: 'HeartGold & SoulSilver Series', bw: 'Black & White Series', xy: 'XY Series',
   sm: 'Sun & Moon Series', swsh: 'Sword & Shield Series', sv: 'Scarlet & Violet Series', me: 'Mega Evolution Series', misc: 'Other', mc: 'Other', tcgp: 'Pocket',
 };
