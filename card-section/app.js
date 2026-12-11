@@ -207,6 +207,13 @@ const movePromos = () => getJSON(new URL('data/promo-parents.json', location.hre
 }).catch(() => {});
 // Sets whose cards already live inside another set's page (e.g. 30th Classic Collection inside 30th Celebration).
 let FOLDED = {};
+// Era + release date per set (from the daily check), for putting cards from many sets in order.
+let SETINFO = {};
+const setInfoP = getJSON(new URL('data/setinfo.json', location.href).href, 8000).then(j => { if (j) SETINFO = j; }).catch(() => {});
+const setDateOf = id => SETINFO[id]?.d || SETMETA[id]?.date || '';
+const setEraOf = id => ERAS[SETINFO[id]?.s || SETMETA[id]?.serie] || SETINFO[id]?.sn || SETMETA[id]?.serieName || W.otherCards;
+// Newest first; cards without a known date fall back to the order of the set list.
+const bySetDate = (a, b) => (setDateOf(b) || '0').localeCompare(setDateOf(a) || '0') || (SETS || []).findIndex(x => x.id === b) - (SETS || []).findIndex(x => x.id === a);
 getJSON(new URL('data/folded.json', location.href).href, 8000).then(j => { if (j) { FOLDED = j; if (route().v === 'sets') render(); } }).catch(() => {});
 getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
 const numK = v => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^([A-Z]*)0+(?=\d)/, '$1');
@@ -431,7 +438,7 @@ async function dexView(arg) {
   let h = '';
   if (fav) h += `<div class="sec" style="border:0"><span class="mono">${W.favorite}</span><div class="row" style="gap:16px;align-items:flex-start"><button class="tile" data-card="${esc(fav.id)}" style="width:42%;max-width:220px">${cardFace(fav, { q: 'high' })}</button>
     <div class="hint">${esc(fav.setName)}<br>${pad3(fav.num)}${fav.official ? '/' + pad3(fav.official) : ''}${fav.illus ? '<br>' + W.art + ' ' + esc(fav.illus) : ''}<br><br>${mine.length > 1 ? `<span style="color:var(--acct)">Tap ♥ on any card page, or pick below.</span>` : ''}</div></div></div>`;
-  if (mine.length > 1) h += `<div class="sec"><span class="mono">${W.allYour(esc(name))}</span><div class="grid" style="padding:0">${mine.map(c => tile(c, { sub: (c.setName || '') + ' · ' + pad3(c.num) })).join('')}</div></div>`;
+  if (mine.length > 1) h += `<div class="sec"><span class="mono">${W.allYour(esc(name))}</span><div class="grid" style="padding:0">${mine.slice().sort((a, b) => (b.setDate || setDateOf(b.setId) || '0').localeCompare(a.setDate || setDateOf(a.setId) || '0')).map(c => tile(c, { sub: (c.setName || '') + ' · ' + pad3(c.num) })).join('')}</div></div>`;
   h += `<div class="sec" id="dexmiss"><span class="mono">${W.notFoundYet}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
   main(h);
   try {
@@ -441,10 +448,13 @@ async function dexView(arg) {
     const have = new Set(mine.map(c => c.id));
     const miss = (list || []).filter(c => holdable(c) && !have.has(c.id));
     if (!SETS) { try { await allSets(); } catch (e) {} }
-    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}<div class="grid g4" style="padding:0">${miss.map(c => {
-      const sid = setIdOf(c.id); const w = cards.get(c.id)?.want;
-      return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${w ? ' · want' : ''}</div></button>`;
-    }).join('')}</div>` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
+    await setInfoP;
+    miss.sort((a, b) => bySetDate(setIdOf(a.id), setIdOf(b.id)) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
+    const eraBands = new Map(); for (const c of miss) { const e = setEraOf(setIdOf(c.id)); if (!eraBands.has(e)) eraBands.set(e, []); eraBands.get(e).push(c); }
+    $('#dexmiss').innerHTML = `<span class="mono">${W.notFoundYet}</span>${miss.length ? `${tapRow()}${[...eraBands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}<b>${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
+      const sid = setIdOf(c.id); const w = cards.get(c.id)?.want, yr = setDateOf(sid).slice(0, 4);
+      return `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { wanted: !!w, heart: false })}<div class="t" style="font-weight:500">${esc(setName(sid) || sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${w ? ' · want' : ''}</div></button>`;
+    }).join('')}</div>`).join('')}` : `<p class="hint">${(list || []).length ? 'You have every card of this one. Wow.' : ''}</p>`}`;
   } catch (e) { const m = $('#dexmiss'); if (m) m.innerHTML = `<span class="mono">${W.notFoundYet}</span><p class="hint">${W.offline}</p>`; }
 }
 

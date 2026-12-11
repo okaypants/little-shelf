@@ -189,6 +189,9 @@ export async function findGaps(io = { get, log: console.log }) {
   // A card-list set that only repeats a subset already folded into its main set (e.g. "30th Classic Collection"): hide it there.
   const folded = {};
   for (const [d, label] of folds) for (const x of detail) if (x.id !== d.id && !prints[x.id] && norm(x.name).includes(norm(label)) && (x.id.startsWith(d.id) || norm(x.name).split(' ')[0] === norm(d.name).split(' ')[0])) folded[x.id] = { into: d.id, v: label };
+  // Era and release date of every set, so cards from many sets can be put in order.
+  const setinfo = {}; for (const d of detail) setinfo[d.id] = { s: d.serie?.id || '', sn: d.serie?.name || '', d: d.releaseDate || '' };
+  globalThis.__setinfo = setinfo;
   globalThis.__noMatch = detail.filter(d => !prints[d.id]).map(d => `${d.id}\t${d.name}\t${(d.cards || []).length}\t${d.releaseDate || ''}`);
   // One total per set: every card and every version of it (the "master set").
   const counts = {}, report = [];
@@ -211,6 +214,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
   await writeFile(new URL('../data/folded.json', import.meta.url), JSON.stringify(folded) + '\n');
+  await writeFile(new URL('../data/setinfo.json', import.meta.url), JSON.stringify(globalThis.__setinfo || {}) + '\n');
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
   await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');
   for (const id of new Set([...Object.keys(imgs), ...Object.keys(prints), ...Object.keys(gaps), ...Object.keys(related)]))
