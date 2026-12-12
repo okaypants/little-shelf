@@ -50,7 +50,7 @@ const W = {
   addToDeck: 'Put in a deck', putIn: 'Put it in…', putDone: (name, deck) => `${name} is in ${deck}.`,
   // sets
   yourSets: 'Sets you have cards from', allSets: 'Every set', findSet: 'Find a set…',
-  other: 'Other', jumpTo: 'Jump to', findInSet: 'Find a card in this set…', wholeSet: 'Whole set', onlyMine: 'Only mine',
+  mainSet: 'Main set', other: 'Other', jumpTo: 'Jump to', findInSet: 'Find a card in this set…', wholeSet: 'Whole set', onlyMine: 'Only mine',
   noneMine: 'You have no cards from this set yet.', noneHere: 'None of those in this set.',
   setHave: (n, of) => `${n} of ${of}`,
   loadingSet: 'Getting the cards…',

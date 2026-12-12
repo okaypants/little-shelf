@@ -188,21 +188,52 @@ let SETS = null;
 const SET_KINDS = ['core', 'expansion', 'masters', 'draft_innovation', 'commander', 'starter', 'funny', 'masterpiece', 'eternal'];
 async function allSets() {
   if (SETS) return SETS;
-  try { const k = JSON.parse(localStorage.getItem(LK + '.sets') || 'null'); if (k && Date.now() - k.at < 7 * 864e5) SETS = k.list; } catch (e) {}
+  try { const k = JSON.parse(localStorage.getItem(LK + '.sets2') || 'null'); if (k && Date.now() - k.at < 7 * 864e5) SETS = k.list; } catch (e) {}
   if (SETS) return SETS;
   const r = await api('/sets');
   if (!r || !r.data) throw new Error('no sets');
-  SETS = r.data.filter(s => !s.digital && s.card_count > 0 && SET_KINDS.includes(s.set_type)).map(s => ({ code: s.code, name: s.name, at: s.released_at || '', n: s.card_count, icon: /^https:\/\/svgs\.scryfall\.io\/[\w/.?=-]+$/.test(s.icon_svg_uri || '') ? s.icon_svg_uri : '' }));
-  try { localStorage.setItem(LK + '.sets', JSON.stringify({ at: Date.now(), list: SETS })); } catch (e) {}
+  SETS = foldSets(r.data.filter(s => !s.digital && s.card_count > 0));
+  try { localStorage.setItem(LK + '.sets2', JSON.stringify({ at: Date.now(), list: SETS })); } catch (e) {}
   return SETS;
 }
+/* Side products belong with their main set: Commander decks, promos, tokens and art cards are folded into it
+   (a set marked "into" is not listed by itself; its cards show as a section of the main set's page). */
+function foldSets(raw) {
+  const by = new Map(raw.map(s => [s.code, s])), days = (a, b) => Math.abs(new Date(a.released_at || 0) - new Date(b.released_at || 0)) / 864e5;
+  const isMain = s => SET_KINDS.includes(s.set_type) && s.set_type !== 'commander' && s.set_type !== 'masterpiece';
+  const mains = raw.filter(isMain).sort((a, b) => b.name.length - a.name.length);
+  const parentOf = s => {
+    let p = s.parent_set_code && by.get(s.parent_set_code);
+    for (let i = 0; p && p.parent_set_code && by.get(p.parent_set_code) && i < 4; i++) p = by.get(p.parent_set_code);
+    if (p && p !== s) return p;
+    if (isMain(s)) return null;
+    const n = norm(s.name);
+    return mains.find(m => m !== s && days(m, s) <= 75 && (n.startsWith(norm(m.name) + ' ') || (m.code.length === 3 && [m.code + 'c', 'p' + m.code, 't' + m.code, 'a' + m.code, 'm' + m.code].includes(s.code)))) || null;
+  };
+  const out = [], kids = new Map();
+  for (const s of raw) {
+    const p = parentOf(s), keep = SET_KINDS.includes(s.set_type);
+    if (p && !SET_KINDS.includes(p.set_type)) { if (!keep) continue; }
+    else if (p) { if (!kids.has(p.code)) kids.set(p.code, []); kids.get(p.code).push(s); }
+    else if (!keep) continue;
+    const o = { code: s.code, name: s.name, at: s.released_at || '', n: s.card_count, icon: /^https:\/\/svgs\.scryfall\.io\/[\w/.?=-]+$/.test(s.icon_svg_uri || '') ? s.icon_svg_uri : '' };
+    if (p && SET_KINDS.includes(p.set_type)) { o.into = p.code; o.k = s.set_type; }
+    out.push(o);
+  }
+  const rank = { commander: 0, masterpiece: 1, promo: 3, token: 4, memorabilia: 5 };
+  for (const o of out) { const k = kids.get(o.code); if (k && !o.into) { k.sort((a, b) => (rank[a.set_type] ?? 2) - (rank[b.set_type] ?? 2) || a.name.localeCompare(b.name)); o.kids = k.map(x => x.code); o.all = o.n + k.reduce((t, x) => t + x.card_count, 0); o.kn = k.map(x => x.name).join(' '); } }
+  return out;
+}
 const setOf = code => (SETS || []).find(s => s.code === code);
+const rootOf = code => setOf(code)?.into || code;
+const familyOf = code => { const s = setOf(code); return s && s.kids ? [code].concat(s.kids) : [code]; };
+const setQ = code => { const f = familyOf(code); return f.length > 1 ? '(' + f.map(c => 'e:' + c).join(' or ') + ')' : 'e:' + code; };
 const setCache = new Map();
 async function setCards(code) {
   if (setCache.has(code)) return setCache.get(code);
-  const list = await searchCards('e:' + code + ' game:paper', 900);
+  const fam = familyOf(code), list = await searchCards(setQ(code) + ' game:paper', 2500);
   const n = s => { const m = String(s.num).match(/\d+/); return m ? +m[0] : 9999; };
-  list.sort((a, b) => n(a) - n(b) || String(a.num).localeCompare(String(b.num)));
+  list.sort((a, b) => fam.indexOf(a.set) - fam.indexOf(b.set) || n(a) - n(b) || String(a.num).localeCompare(String(b.num)));
   setCache.set(code, list); return list;
 }
 /* Search the whole card list: as a name first, then in rules text and type as well. Returns the cards and how the words were read. */
@@ -210,7 +241,7 @@ async function findCards(text) {
   await allSets().catch(() => {});
   const run = async (o, wide) => {
     const parts = o.words.map(w => wide ? `(name:${w} or o:${w} or t:${w})` : w);
-    if (o.set) parts.push('e:' + o.set); if (o.num) parts.push('cn:' + o.num);
+    if (o.set) parts.push(setQ(o.set)); if (o.num) parts.push('cn:' + o.num);
     return parts.length ? searchCards(parts.join(' ') + ' game:paper') : [];
   };
   let o = parseQuery(text), list = await run(o, false), chips = o.chips.slice();
@@ -322,7 +353,7 @@ function parseQuery(text, loose) {
 }
 const hay = c => c.hay_ || (Object.defineProperty(c, 'hay_', { value: ' ' + norm([c.name, c.type, c.text, c.rarity, colorNames(c.colors || []).join(' '), c.setName, c.set, (c.keywords || []).join(' ')].join(' ')) + ' ', enumerable: false, writable: true }), c.hay_);
 function cardMatches(o, c) {
-  if (o.set && c.set !== o.set) return false;
+  if (o.set && c.set !== o.set && rootOf(c.set) !== o.set) return false;
   if (o.num && String(c.num).replace(/^0+(?=\d)/, '') !== o.num) return false;
   const h = hay(c); return o.words.every(w => h.includes(w));
 }
@@ -418,13 +449,13 @@ async function setsView() {
   try { await allSets(); } catch (e) { if (route().v === 'sets' && !SETS) main(`<p class="hint pad">${W.offline}</p>`); return; }
   if (route().v === 'sets') drawSets($('#sf')?.value || '');
 }
-function setRow(s, n) { return `<button class="lr setrow" data-go="set/${esc(s.code)}">${s.icon ? `<img class="seticon" src="${s.icon}" alt="" loading="lazy">` : '<span></span>'}<div><h3>${esc(s.name)}</h3><span class="mono mute">${esc((s.at || '').slice(0, 4))} · ${esc(s.code)}</span></div><span class="r">${n ? `<span class="own">${W.setHave(n, s.n)}</span>` : s.n}</span></button>`; }
+function setRow(s, n) { return `<button class="lr setrow" data-go="set/${esc(s.code)}">${s.icon ? `<img class="seticon" src="${s.icon}" alt="" loading="lazy">` : '<span></span>'}<div><h3>${esc(s.name)}</h3><span class="mono mute">${esc((s.at || '').slice(0, 4))} · ${esc(s.code)}</span></div><span class="r">${n ? `<span class="own">${W.setHave(n, s.all || s.n)}</span>` : (s.all || s.n)}</span></button>`; }
 /* Every set, grouped by year (newest first), with a quiet line to jump to a year. */
 function drawSets(q) {
   const out = $('#setlist'); if (!out) return;
   if (!SETS) { out.innerHTML = `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`; return; }
-  const mine = {}; for (const c of owned()) mine[c.set] = (mine[c.set] || 0) + 1;
-  const list = SETS.filter(s => !q || norm(q).split(' ').every(w => (' ' + norm(s.name + ' ' + s.code + ' ' + s.at.slice(0, 4))).includes(' ' + w))).sort((a, b) => b.at.localeCompare(a.at));
+  const mine = {}; for (const c of owned()) { const k = rootOf(c.set); mine[k] = (mine[k] || 0) + 1; }
+  const list = SETS.filter(s => !s.into && (!q || norm(q).split(' ').every(w => (' ' + norm(s.name + ' ' + s.code + ' ' + s.at.slice(0, 4) + ' ' + (s.kn || '') + ' ' + (s.kids || []).join(' '))).includes(' ' + w)))).sort((a, b) => b.at.localeCompare(a.at));
   const yours = list.filter(s => mine[s.code]);
   const years = new Map(); for (const s of list) { const y = s.at.slice(0, 4) || W.other; if (!years.has(y)) years.set(y, []); years.get(y).push(s); }
   let h = yours.length && !q ? `<div class="band"><span class="mono">${W.yourSets}<b>${yours.length}</b></span></div>${yours.map(s => setRow(s, mine[s.code])).join('')}` : '';
@@ -438,21 +469,26 @@ function drawSets(q) {
 }
 /* One set: every card in number order, the ones you're missing faded. Tap any card for its drawer. */
 const setTile = c => { const n = total(cards.get(c.id)); return `<button class="tile" data-peek="${esc(c.id)}" data-col="${isLand(c) ? 'L' : (c.colors || []).length > 1 ? 'M' : (c.colors || [])[0] || 'C'}" data-rar="${esc(c.rarity)}">${face(c, { qty: true, one: true, miss: !n, label: c.num })}</button>`; };
-async function setView(code) {
+async function setView(arg) {
   await allSets().catch(() => {});
+  const code = rootOf(arg), fam = familyOf(code);
   const s = setOf(code) || { code, name: code.toUpperCase(), n: 0 };
   head(`<div class="hrow">${backBtn('‹ ' + W.sets)}<span style="flex:1"></span></div><div class="hrow" style="margin-top:6px"><h1 style="font-size:26px">${esc(s.name)}</h1><span class="mono mute" id="sethave"></span></div>
    <label class="search"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" autocomplete="off"></label>`);
   main(`<p class="hint pad"><span class="spin"></span> ${W.loadingSet}</p>`);
   let list; try { list = await setCards(code); } catch (e) { main(`<p class="hint pad">${W.offline}</p>`); return; }
-  if (route().arg !== code) return;
+  if (route().arg !== arg) return;
+  const secName = c => c === code ? W.mainSet : (setOf(c)?.name || c.toUpperCase()).replace(new RegExp('^' + s.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[:\\s]+', 'i'), '') || W.mainSet;
+  const JS = fam.length > 1 ? fam.slice(1).filter(c => list.some(x => x.set === c)) : [];
   const JC = [['W', COLORS[0][2], 'White'], ['U', COLORS[1][2], 'Blue'], ['B', COLORS[2][2], 'Black'], ['R', COLORS[3][2], 'Red'], ['G', COLORS[4][2], 'Green'], ['M', 'linear-gradient(135deg,#e7cf6a 50%,#b79ad3 50%)', 'More than one color'], ['C', '#c8cdd1', 'Colorless']].filter(j => list.some(c => !isLand(c) && (j[0] === 'M' ? (c.colors || []).length > 1 : j[0] === 'C' ? !(c.colors || []).length : (c.colors || []).length === 1 && c.colors[0] === j[0])));
   const JR = [['mythic', 'Mythic'], ['rare', 'Rare']].filter(j => list.some(c => c.rarity === j[0]));
   main(`<div class="tools"><div class="seg" role="group">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div></div>
-   <div class="jump"><span class="mono mute jlabel">${W.jumpTo}</span><div class="jstrip">${JC.map(j => `<button class="jdot" data-jump="col|${j[0]}" aria-label="${j[2]}" style="background:${j[1]}"></button>`).join('')}${list.some(isLand) ? `<button class="jword" data-jump="col|L">${W.landsT}</button>` : ''}${JR.map(j => `<button class="jword" data-jump="rar|${j[0]}">${j[1]}</button>`).join('')}</div></div><div id="setbody"></div>`);
+   <div class="jump"><span class="mono mute jlabel">${W.jumpTo}</span><div class="jstrip">${JC.map(j => `<button class="jdot" data-jump="col|${j[0]}" aria-label="${j[2]}" style="background:${j[1]}"></button>`).join('')}${list.some(isLand) ? `<button class="jword" data-jump="col|L">${W.landsT}</button>` : ''}${JR.map(j => `<button class="jword" data-jump="rar|${j[0]}">${j[1]}</button>`).join('')}${JS.map(c => `<button class="jword" data-jump="sec|${esc(c)}">${esc(secName(c))}</button>`).join('')}</div></div><div id="setbody"></div>`);
   const draw = () => {
     const q = $('#insetq')?.value || '', shown = list.filter(c => (!st.setMine || total(cards.get(c.id))) && matchQ(c, q));
-    $('#setbody').innerHTML = shown.length ? `<div class="grid g4" style="padding-top:6px">${shown.map(setTile).join('')}</div>` : `<p class="hint pad">${st.setMine && !q ? W.noneMine : W.nothingMatches}</p>`;
+    const grid = xs => `<div class="grid g4" style="padding-top:6px">${xs.map(setTile).join('')}</div>`;
+    const secs = JS.length ? fam.map(c => [c, shown.filter(x => x.set === c)]).filter(x => x[1].length) : [];
+    $('#setbody').innerHTML = shown.length ? (secs.length ? secs.map(([c, xs]) => `<div class="band" data-sec="${esc(c)}"><span class="mono">${esc(secName(c))}<b>${xs.length}</b></span></div>${grid(xs)}`).join('') : grid(shown)) : `<p class="hint pad">${st.setMine && !q ? W.noneMine : W.nothingMatches}</p>`;
     const e = $('#sethave'); if (e) e.textContent = W.setHave(list.filter(c => total(cards.get(c.id))).length, list.length);
     if (peekId) markPeeked(peekId);
   };
@@ -460,7 +496,9 @@ async function setView(code) {
 }
 /* Jump: scroll to the first card of that color or rarity and flash it. Never re-sorts the page. */
 function jumpTo(v) {
-  const [k, val] = v.split('|'), t = $$('#setbody .tile').find(e => (k === 'col' ? e.dataset.col : e.dataset.rar) === val);
+  const [k, val] = v.split('|');
+  if (k === 'sec') { const h = $$('#setbody .band').find(e => e.dataset.sec === val); if (!h) return toast(W.noneHere); return window.scrollTo({ top: h.getBoundingClientRect().top + window.scrollY - ($('#hdr')?.offsetHeight || 0) - 6, behavior: 'smooth' }); }
+  const t = $$('#setbody .tile').find(e => (k === 'col' ? e.dataset.col : e.dataset.rar) === val);
   if (!t) return toast(W.noneHere);
   window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' });
   $$('#setbody .tile').filter(e => (k === 'col' ? e.dataset.col : e.dataset.rar) === val).slice(0, 12).forEach(e => { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); });
@@ -1036,4 +1074,4 @@ window.addEventListener('hashchange', () => { if (route().v !== 'play') pl = nul
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && !TEST && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-if (TEST) window.__test = { feed: src => new Promise(r => { const i = $('#feed'); feedImg = i; i.onload = () => r(); i.src = src; }), cards, decks, known, parseQuery, findCards, matchQ, bump, slim, putDeck, deckAdd };
+if (TEST) window.__test = { feed: src => new Promise(r => { const i = $('#feed'); feedImg = i; i.onload = () => r(); i.src = src; }), cards, decks, known, parseQuery, findCards, matchQ, foldSets, bump, slim, putDeck, deckAdd };
