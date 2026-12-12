@@ -235,6 +235,61 @@ button.pri.opt span{color:#e9e5fb}
 .tog{gap:10px}.tog i{width:38px;height:22px;border:1.5px solid var(--ink);background:var(--card);display:inline-block;position:relative}
 .tog i:after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;background:var(--ink)}
 .tog[aria-pressed=true] i{background:var(--acc)}.tog[aria-pressed=true] i:after{left:18px;background:#fff}
+/* drawer, big view, jump line, price tags (same as the sister app) */
+button.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9aa1a7}
+button.lnk.acc{color:var(--acct);text-decoration-color:currentColor}
+.bigadd{width:100%;min-height:56px;font-size:17px}
+.understood{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}
+.understood span{font:500 10.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);padding:3px 7px;background:var(--card)}
+.jump{display:flex;align-items:flex-start;gap:12px;padding:2px 18px 10px;min-width:0}.jump:empty{display:none}
+.jlabel{flex:none;font-size:10.5px;letter-spacing:.08em;padding-top:7px}
+.jstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:4px 2px;min-width:0}.jstrip::-webkit-scrollbar{display:none}
+.jdot{all:unset;flex:none;cursor:pointer;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink);box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.jdot:active{transform:scale(.85)}
+.jword{all:unset;flex:none;cursor:pointer;white-space:nowrap;font:500 12px 'IBM Plex Mono',ui-monospace,monospace;color:var(--ink);border-bottom:1px solid var(--rule);padding:2px 0;-webkit-tap-highlight-color:transparent}
+.jword:active{color:var(--acct);border-color:var(--acc)}
+.tile.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,35%{outline:3px solid var(--acc);outline-offset:3px}100%{outline:3px solid transparent;outline-offset:3px}}
+.scannote{background:rgba(20,23,26,.72);color:#e9ecef;font-size:12px;line-height:1.4;padding:7px 10px;border-left:3px solid var(--coral)}
+.scannote b{color:#fff;font-weight:600}.scannote .lnk{color:#fff;font-size:12.5px;margin-left:2px}
+.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 18px 8px}.recent::-webkit-scrollbar{display:none}
+.recent .rc{all:unset;flex:none;width:46px;cursor:pointer}.recent .rc .cd{box-shadow:1.5px 1.5px 0 var(--ink)}
+.peek{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-top:1.5px solid var(--ink);padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;box-shadow:0 -6px 18px rgba(20,23,26,.08)}
+.peek[hidden]{display:none}
+body.peeking main{padding-bottom:300px}
+.pk-top{display:flex;gap:12px;align-items:flex-start}
+.worth{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.02em;color:var(--coralt);background:#fff4f2;border:1px solid #f2b3ab;padding:4px 7px 4px 6px;transform:rotate(-2deg);vertical-align:middle;white-space:nowrap}
+.worth::before{content:'';width:4px;height:4px;border-radius:50%;border:1px solid currentColor;opacity:.7}
+.pk-face{width:64px;flex:none;padding:0;border:0;background:none;cursor:zoom-in;position:relative}
+.pk-face .mag{position:absolute;right:-8px;bottom:-8px;z-index:3;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink);box-shadow:1.5px 1.5px 0 var(--ink);display:grid;place-items:center}
+.pk-face .mag svg{width:15px;height:15px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}
+.pk-heart svg{width:26px;height:26px;filter:grayscale(1) drop-shadow(1px 1px 0 var(--ink));opacity:.45}
+.pk-heart[aria-pressed=true] svg{filter:drop-shadow(1.5px 1.5px 0 var(--ink));opacity:1;transform:rotate(12deg)}
+.zoom{position:fixed;inset:0;z-index:200;background:rgba(10,12,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zoom[hidden]{display:none}
+.zoom-in{width:min(86vw,480px,calc((100vh - 230px) * 63 / 88));aspect-ratio:63/88;position:relative;display:flex;align-items:center;justify-content:center}
+.zoom-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4.5%;-webkit-user-drag:none;pointer-events:none}
+.zoom-in .ph{color:#fff}
+.zoom-name{color:#fff;margin-top:14px;font-size:16px;font-weight:600;display:flex;gap:12px;align-items:baseline}.zoom-name .mono{color:#a9b0b6;font-size:12px;font-weight:400}
+.zoom-foot{display:flex;gap:28px;align-items:center;margin-top:12px}
+.zoom-x{all:unset;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:22px;border:1.5px solid rgba(255,255,255,.35)}
+.zoom-foot button{all:unset;cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:30px;border:1.5px solid rgba(255,255,255,.35)}
+.zoom-foot button:disabled{opacity:.25;cursor:default}
+.zoom-foot .zoom-h{border-color:transparent}.zoom-h svg{width:34px;height:34px;filter:grayscale(1) brightness(1.6);opacity:.55}.zoom-h[aria-pressed=true] svg{filter:none;opacity:1;transform:rotate(12deg)}
+.pk-name{flex:1;min-width:0}.pk-name h3{font:600 17px/1.2 'Inter Tight',system-ui,sans-serif;margin:2px 0 3px}
+.peek .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:16px;margin:-6px -6px 0 0}
+.pk-add{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-add .bigadd{width:100%;margin:0}
+.pk-row{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-row>.mono{width:74px;flex:none;font-size:10px}.pk-row .chips{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pk-row .chips::-webkit-scrollbar{display:none}.pk-row .chip{flex:none}
+.pk-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.tile.peeked .cd,.lr.peeked{outline:2.5px solid var(--acc);outline-offset:2px}
+body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
+.curve{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:74px;align-items:end;margin-top:8px;border-bottom:1.5px solid var(--ink)}
+.curve div{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.curve i{display:block;width:100%;background:var(--acc);min-height:0}
+.curve b{position:absolute;bottom:3px;font:500 11px 'IBM Plex Mono',ui-monospace,monospace;color:#fff;mix-blend-mode:normal}
+.curve-x{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center;font-size:10.5px;padding-top:4px}
+.hrow .worth{margin-left:8px}
 </style></head><body>
 <svg class="svgh" aria-hidden="true"><defs><symbol id="hrt" viewBox="0 0 100 100"><path d="M50 92C19 70 3 51 5 30 7 11 30 3 50 23 70 3 93 11 95 30 97 51 81 70 50 92Z" fill="#fff"/><path d="M50 81C25 63 13 49 14 32 16 19 33 13 50 32 67 13 84 19 86 32 87 49 75 63 50 81Z" fill="#f4877c"/></symbol></defs></svg>
 <header id="hdr"><div class="wrap" id="head"></div></header>
@@ -249,6 +304,7 @@ button.pri.opt span{color:#e9e5fb}
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>
 <dialog id="scan" aria-label="Scan a card"></dialog>
+<div id="peek" class="peek" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="words.js"></script>
 <script src="vendor/tesseract/tesseract.min.js" defer></script>
