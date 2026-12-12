@@ -1,0 +1,30 @@
+name: Fill in missing Pokémon cards
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['card-section/tools/gaps.mjs', '.github/workflows/card-gaps.yml']
+permissions:
+  contents: write
+concurrency: card-gaps
+jobs:
+  gaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node card-section/tools/gaps.mjs
+      - name: Save the list if it changed
+        run: |
+          git add card-section/data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name okaypants
+          git config user.email okaypants@users.noreply.github.com
+          git commit -m "Pokémon Drawer: update the list of missing cards"
+          git pull --rebase origin main
+          git push origin HEAD:main

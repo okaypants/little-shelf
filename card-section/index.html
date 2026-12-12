@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Card Section</title>
+<title>Pokémon Drawer</title>
 <meta name="description" content="A personal trading card collection">
 <meta name="theme-color" content="#eceff1">
 <link rel="manifest" href="manifest.webmanifest">
@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Card Section">
+<meta name="apple-mobile-web-app-title" content="Pokémon Drawer">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,39 @@
 /* ARCHIVAL: fog-grey paper, near-black ink, violet for actions, pink coral for sticker moments */
 :root{color-scheme:light;--bg:#eceff1;--card:#f7f8f9;--ink:#14171a;--mute:#666d73;--soft:#e4e7ea;--rule:#c9ced3;--acc:#7c6ad6;--acct:#5b49c4;--coral:#f4877c;--coralt:#c2453a;--nav:76px}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+body{overscroll-behavior-y:none}
+button.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9aa1a7}
+button.lnk.acc{color:var(--acct);text-decoration-color:currentColor}
+.switch{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;margin-top:12px;padding:10px 12px;border:1.5px solid var(--ink);background:var(--card);box-shadow:2px 2px 0 var(--ink)}
+.switch .mono{grid-column:1}.switch b{grid-column:1;font-size:19px;letter-spacing:-.02em}.switch .chev{grid-column:2;grid-row:1/3;font-size:18px}
+.switch:active{transform:translate(2px,2px);box-shadow:none}
+.tog{gap:8px;min-height:40px;padding:6px 12px}
+.tog i{width:30px;height:18px;border:1.5px solid var(--ink);background:var(--soft);position:relative;display:inline-block}
+.tog i:after{content:"";position:absolute;top:1px;left:1px;width:12px;height:12px;background:var(--ink);transition:left .15s}
+.tog[aria-pressed=true]{background:var(--acc);color:#fff}
+.tog[aria-pressed=true] i{background:#fff}
+.tog[aria-pressed=true] i:after{left:13px;background:var(--acc)}
+.tile.off .cd{opacity:.45}
+.tile .tick{position:absolute;top:6px;left:6px;z-index:3;background:var(--acc);color:#fff;border:1.5px solid var(--ink);font:600 13px 'Inter Tight',system-ui,sans-serif;width:24px;height:24px;display:grid;place-items:center}
+label.rule{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px 12px;border:1.5px solid var(--ink);background:var(--card);cursor:pointer;font-weight:600}
+label.rule input{width:20px;min-height:20px;margin:0}
+label.rule select{grid-column:1/-1;min-height:40px;font-size:15px}
+label.rule:has(input:not(:checked)) select{display:none}
+.bigadd{width:100%;min-height:56px;font-size:17px}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--card)}
+.step button{border:0;box-shadow:none;min-width:48px;min-height:44px;font-size:22px;background:transparent}
+.step b{min-width:34px;text-align:center;font-size:18px}
+.fillbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:10px 18px;background:var(--acc);color:#fff;font-weight:600;font-size:14px}
+.fillbar button{background:#fff;min-height:36px}
+.addgo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.addgo button{min-height:54px;font-size:15px}
+.understood{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 8px}
+.understood span{font:500 10.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);padding:3px 7px;background:var(--card)}
+.scantop .light[aria-pressed=true]{background:#ffe680}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Inter Tight',Inter,system-ui,sans-serif;letter-spacing:-.005em;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom));overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.03em;line-height:1.05}
 h1{font-size:32px}h2{font-size:26px}h3{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
@@ -40,6 +72,7 @@ textarea{border:1.5px solid var(--ink);padding:8px 10px;min-height:70px;resize:v
 input::placeholder,textarea::placeholder{color:#8a9097}
 label.f{display:grid;gap:2px;font:600 14px 'Inter Tight',system-ui,sans-serif}
 .hint{font:400 13px/1.5 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute)}
+[hidden]{display:none!important}
 .svgh{position:absolute;width:0;height:0}
 
 /* header */
@@ -60,6 +93,7 @@ main{padding:0 0 30px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 button.chip{font:500 11px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;min-height:32px;padding:4px 8px;box-shadow:none}
+label.chip{font:500 11px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;min-height:32px;padding:4px 8px;border:1.5px solid var(--ink);background:var(--card);display:inline-flex;align-items:center;cursor:pointer}label.chip[aria-pressed=true]{background:var(--acc);color:#fff}
 button.chip[aria-pressed=true]{background:var(--acc);color:#fff}
 button.chip.want{border-style:dashed}
 button.chip small{font-size:10px;opacity:.65;margin-left:2px}
@@ -71,6 +105,18 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .sec{border-top:1px solid var(--rule);margin:0 18px;padding:16px 0}
 .sec>.mono{display:block;color:var(--mute);margin-bottom:10px}
 .band{margin:18px 18px 8px;display:flex;align-items:center;gap:10px}
+.band .dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid var(--ink);margin-right:7px;vertical-align:0}
+.jump{display:flex;align-items:flex-start;gap:12px;padding:2px 18px 10px;min-width:0}.jump:empty{display:none}
+.jlabel{flex:none;font-size:10.5px;letter-spacing:.08em;padding-top:7px}
+.jstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:4px 2px;min-width:0}.jstrip::-webkit-scrollbar{display:none}
+.jdot{all:unset;flex:none;cursor:pointer;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink);box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.jdot:active{transform:scale(.85)}
+.jword{all:unset;flex:none;cursor:pointer;white-space:nowrap;font:500 12px 'IBM Plex Mono',ui-monospace,monospace;color:var(--ink);border-bottom:1px solid var(--rule);padding:2px 0;-webkit-tap-highlight-color:transparent}
+.jword:active{color:var(--acct);border-color:var(--acc)}
+.jsep{flex-basis:100%;height:0}
+.tile.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,35%{outline:3px solid var(--acc);outline-offset:3px}100%{outline:3px solid transparent;outline-offset:3px}}
+.band .jtop{order:3;font:500 11px 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);text-decoration:none}
 .band:after{content:"";flex:1;height:1px;background:var(--rule)}
 .band .mono b{font-weight:500;color:var(--mute);margin-left:6px}
 
@@ -79,9 +125,10 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .cd img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;border-radius:3px;background:var(--soft)}
 .cd .ph{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center;text-align:center;padding:6px;font:600 12px 'Inter Tight',system-ui,sans-serif;color:var(--mute)}
 .cd.miss{background:transparent;border:1.5px dashed #9aa1a7}
-.cd.miss .ph{font:500 12px 'IBM Plex Mono',ui-monospace,monospace}
+.cd.miss .ph{font:500 12px 'IBM Plex Mono',ui-monospace,monospace;z-index:2}.cd.miss img{background:transparent}
 .cd.wanted{border-color:var(--acc)}
 .cd.wanted .ph{color:var(--acct)}
+.tile .less{position:absolute;right:-6px;top:-6px;z-index:4;width:30px;height:30px;display:grid;place-items:center;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:50%;font:500 18px/1 'Inter Tight',system-ui,sans-serif;box-shadow:1px 1px 0 var(--ink)}
 .cd .qty{position:absolute;left:-5px;bottom:8px;background:var(--ink);color:#fff;font:500 10px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;padding:2px 6px;z-index:2}
 .cd .stk{position:absolute;right:-6px;bottom:10px;background:var(--coral);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);font:500 9.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.08em;padding:2px 6px;transform:rotate(-3deg);text-transform:uppercase;z-index:2}
 .heart{position:absolute;top:-10px;right:-9px;width:30px;height:30px;transform:rotate(12deg);z-index:3;filter:drop-shadow(1.5px 1.5px 0 var(--ink))}
@@ -92,13 +139,14 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;display:block;position:relative;font-family:'Inter Tight',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .tile .t{font:600 12px/1.2 'Inter Tight',system-ui,sans-serif;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .n{font:500 9.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dex .cd{aspect-ratio:1;overflow:hidden}
-.dex .cd img{object-fit:cover;object-position:50% 22%;transform:scale(1.9);transform-origin:50% 28%;border-radius:0}
+.dex .cd{aspect-ratio:5/6;overflow:hidden}
+.dex .cd img{object-fit:cover;object-position:50% 22%;transform:scale(2);transform-origin:50% 17%;border-radius:0}
 .page{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;margin:6px 18px;background:#dfe3e6;border:1.5px solid var(--ink)}
 .page .t{font-size:11px}
 .pnav{display:flex;align-items:center;gap:10px;padding:10px 18px}
 .pnav .mono{flex:1;text-align:center}
 .lr{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:9px 18px;border-top:1px solid var(--rule)}
+.bthumbs{display:flex;gap:4px;margin-top:8px;align-items:center}.bthumbs .cd{width:34px;flex:none}.bthumbs .more{font-size:10px;color:var(--mute);margin-left:4px}
 .lr:first-child{border-top:0}
 .lr .cd{width:42px}
 .lr h3{font-size:15px}
@@ -126,7 +174,7 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1.5px solid var(--ink);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
 nav.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
 nav.bar a,nav.bar button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;font:600 11px 'Inter Tight',system-ui,sans-serif;color:var(--mute);padding:4px 0;-webkit-tap-highlight-color:transparent}
-nav.bar a[aria-current]{color:var(--acct)}
+nav.bar [aria-current]{color:var(--acct)}
 nav.bar svg{width:24px;height:24px}
 nav.bar .scan span.k{width:50px;height:50px;margin-top:-22px;background:var(--acc);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;color:#fff}
 nav.bar a:focus-visible,nav.bar button:focus-visible{outline:2px solid var(--acc)}
@@ -155,22 +203,66 @@ dialog.sheet .dh{padding-top:16px}
 #scan{background:#0d0f11;color:#fff}
 #scan .cam{position:fixed;inset:0;overflow:hidden}
 #scan video,#scan .feed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.guide{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(68vw,330px);aspect-ratio:63/88;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .2s}
+.guide{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(64vw,310px);aspect-ratio:63/88;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .2s}
 .guide.hit{border-color:#9be39b}.guide.unsure{border-color:var(--coral)}
 .guide:before,.guide:after{content:"";position:absolute;left:4%;right:30%;height:9%;top:2.5%;border:1px dashed rgba(255,255,255,.55)}
 .guide:after{top:auto;bottom:1.5%;height:7%;left:2%;right:2%}
 .scantop{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));z-index:3}
 .scantop .mono{flex:1;color:#fff}
 .scantop button{background:#fff}
-.scanmsg{position:fixed;left:0;right:0;top:calc(44% + min(68vw,330px)*.7 + 12px);text-align:center;font:500 13px 'IBM Plex Mono',ui-monospace,monospace;color:#fff;padding:0 20px;z-index:3}
+.scannote{background:rgba(20,23,26,.72);color:#e9ecef;font-size:12px;line-height:1.4;padding:7px 10px;border-left:3px solid var(--coral)}
+.scannote b{color:#fff;font-weight:600}.scannote .lnk{color:#fff;font-size:12.5px;margin-left:2px}
+.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 18px 8px}.recent::-webkit-scrollbar{display:none}
+.recent .rc{all:unset;flex:none;width:46px;cursor:pointer}.recent .rc .cd{box-shadow:1.5px 1.5px 0 var(--ink)}
+.scanmsg{position:fixed;left:0;right:0;top:calc(40% + min(64vw,310px)*.7 + 10px);text-align:center;font:500 13px 'IBM Plex Mono',ui-monospace,monospace;color:#fff;padding:0 20px;z-index:3}
 .scanfoot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));z-index:3;display:grid;gap:10px}
+.shutrow{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff}
+.shutter{width:74px;height:74px;border-radius:50%;padding:0;background:#fff;border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.35);display:grid;place-items:center}
+.shutter span{width:58px;height:58px;border-radius:50%;background:var(--acc);border:2px solid var(--ink)}
+.shutter:active{transform:scale(.94);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.shutter[disabled]{opacity:.5}
+#freeze{z-index:1}
 .found{background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);box-shadow:3px 3px 0 #000;padding:12px;display:grid;grid-template-columns:70px 1fr;gap:12px}
 .found .cd{width:70px}
 .found h3{font-size:18px}
 .found .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
+.peek{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--card);border-top:1.5px solid var(--ink);padding:12px 16px calc(16px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;box-shadow:0 -6px 18px rgba(20,23,26,.08)}
+.peek[hidden]{display:none}
+body.peeking main{padding-bottom:300px}
+.pk-top{display:flex;gap:12px;align-items:flex-start}
+.worth{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.02em;color:var(--coralt);background:#fff4f2;border:1px solid #f2b3ab;padding:4px 7px 4px 6px;transform:rotate(-2deg);vertical-align:middle;white-space:nowrap}
+.worth::before{content:'';width:4px;height:4px;border-radius:50%;border:1px solid currentColor;opacity:.7}
+.worth.soft{color:var(--mute);background:none;border:1px dashed var(--rule);transform:none}
+.worths{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#dexcount .worth,.hrow .worth{margin-left:8px}
+.chip .cv{font-weight:400;opacity:.7;margin-left:2px}
+.pk-face{width:64px;flex:none;padding:0;border:0;background:none;cursor:zoom-in;position:relative}
+.pk-face .mag{position:absolute;right:-8px;bottom:-8px;z-index:3;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink);box-shadow:1.5px 1.5px 0 var(--ink);display:grid;place-items:center}
+.pk-face .mag svg{width:15px;height:15px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}
+.pk-heart svg{width:26px;height:26px;filter:grayscale(1) drop-shadow(1px 1px 0 var(--ink));opacity:.45}
+.pk-heart[aria-pressed=true] svg{filter:drop-shadow(1.5px 1.5px 0 var(--ink));opacity:1;transform:rotate(12deg)}
+.zoom{position:fixed;inset:0;z-index:200;background:rgba(10,12,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zoom[hidden]{display:none}
+.zoom-in{width:min(86vw,480px,calc((100vh - 230px) * 63 / 88));aspect-ratio:63/88;position:relative;display:flex;align-items:center;justify-content:center}
+.zoom-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4.5%;-webkit-user-drag:none;pointer-events:none}
+.zoom-in .ph{color:#fff}
+.zoom-name{color:#fff;margin-top:14px;font-size:16px;font-weight:600;display:flex;gap:12px;align-items:baseline}.zoom-name .mono{color:#a9b0b6;font-size:12px;font-weight:400}
+.zoom-foot{display:flex;gap:28px;align-items:center;margin-top:12px}
+.zoom-x{all:unset;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:22px;border:1.5px solid rgba(255,255,255,.35)}
+.zoom-foot button{all:unset;cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:30px;border:1.5px solid rgba(255,255,255,.35)}
+.zoom-foot button:disabled{opacity:.25;cursor:default}
+.zoom-foot .zoom-h{border-color:transparent}.zoom-h svg{width:34px;height:34px;filter:grayscale(1) brightness(1.6);opacity:.55}.zoom-h[aria-pressed=true] svg{filter:none;opacity:1;transform:rotate(12deg)}
+.pk-name{flex:1;min-width:0}.pk-name h3{font:600 17px/1.2 'Inter Tight',system-ui,sans-serif;margin:2px 0 3px}
+.peek .x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:16px;margin:-6px -6px 0 0}
+.pk-add{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-add .bigadd{width:100%;margin:0}
+.pk-row{display:flex;align-items:center;gap:10px;margin-top:10px}.pk-row>.mono{width:74px;flex:none;font-size:10px}.pk-row .chips{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pk-row .chips::-webkit-scrollbar{display:none}.pk-row .chip{flex:none}
+.pk-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.tile.peeked .cd,.lr.peeked{outline:2.5px solid var(--acc);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:var(--ink);color:#fff;padding:10px 16px;font-weight:500;max-width:calc(100% - 24px);width:max-content;display:flex;gap:14px;align-items:center}
+body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
@@ -180,12 +272,13 @@ dialog.sheet .dh{padding-top:16px}
 <header id="hdr"><div class="wrap" id="head"></div></header>
 <main><div class="wrap" id="main"></div></main>
 <nav class="bar" aria-label="Views"><div class="in">
- <a href="#index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Index</a>
- <a href="#binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</a>
- <button class="scan" data-act="scan" aria-label="Scan or add a card"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
- <a href="#sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</a>
- <a href="#trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</a>
+ <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Pokédex</button>
+ <button data-go="binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</button>
+ <button class="scan" data-act="add" aria-label="Add cards"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
+ <button data-go="sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</button>
+ <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
+<div id="peek" class="peek" hidden></div>
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>
 <dialog id="scan" aria-label="Scan a card"></dialog>
