@@ -244,15 +244,14 @@ body.peeking main{padding-bottom:300px}
 .pk-heart{flex:none;width:44px;height:44px;border:0 !important;background:none !important;box-shadow:none !important;padding:8px;margin-top:-6px}
 .pk-heart svg{width:26px;height:26px;filter:grayscale(1) drop-shadow(1px 1px 0 var(--ink));opacity:.45}
 .pk-heart[aria-pressed=true] svg{filter:drop-shadow(1.5px 1.5px 0 var(--ink));opacity:1;transform:rotate(12deg)}
-.zoom{position:fixed;inset:0;z-index:200;background:rgba(10,12,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zoom{position:fixed;inset:0;z-index:200;background:rgba(10,12,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .zoom[hidden]{display:none}
-.zoom-x{font-size:22px}
 .zoom-in{width:min(86vw,480px,calc((100vh - 230px) * 63 / 88));aspect-ratio:63/88;position:relative;display:flex;align-items:center;justify-content:center}
 .zoom-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4.5%;-webkit-user-drag:none;pointer-events:none}
 .zoom-in .ph{color:#fff}
 .zoom-name{color:#fff;margin-top:14px;font-size:16px;font-weight:600;display:flex;gap:12px;align-items:baseline}.zoom-name .mono{color:#a9b0b6;font-size:12px;font-weight:400}
-.zoom-foot{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:52px 1fr 52px;align-items:center}
-.zoom-mid{display:flex;gap:22px;justify-content:center;align-items:center}
+.zoom-foot{display:flex;gap:28px;align-items:center;margin-top:12px}
+.zoom-x{all:unset;position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:22px;border:1.5px solid rgba(255,255,255,.35)}
 .zoom-foot button{all:unset;cursor:pointer;width:52px;height:52px;display:grid;place-items:center;color:#fff;font-size:30px;border:1.5px solid rgba(255,255,255,.35)}
 .zoom-foot button:disabled{opacity:.25;cursor:default}
 .zoom-foot .zoom-h{border-color:transparent}.zoom-h svg{width:34px;height:34px;filter:grayscale(1) brightness(1.6);opacity:.55}.zoom-h[aria-pressed=true] svg{filter:none;opacity:1;transform:rotate(12deg)}
