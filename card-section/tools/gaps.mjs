@@ -102,10 +102,16 @@ export async function findGaps(io = { get, log: console.log }) {
       unmatched.push(g.name);
       // A TCGplayer group the card list doesn't have at all (a brand-new set, trainer kits, McDonald's…): keep it as a set of its own.
       const date = String(g.publishedOn || '').slice(0, 10);
-      const near = detail.find(x => !/^(tk|misc|pop|mc|tcgp|tp)$/i.test(x.serie?.id || '') && String(x.releaseDate || '') <= date && !String(x.id).startsWith('tp-'));
-      d = { id: 'tp-' + g.groupId, name: String(g.name).replace(/^[A-Z]{1,5}\d{0,3}[a-z]?\s*:\s*/, ''), releaseDate: date, serie: near?.serie || { id: '', name: '' }, cards: [], tp: true };
+      // Series: from the name when it says ("XY Trainer Kit", "Battle Academy 2022"), else by date. TCGplayer re-dates old groups, so mixed bags go under Other.
+      const pre = { EX: 'ex', XY: 'xy', SM: 'sm', BW: 'bw', HGSS: 'hgss', DP: 'dp', SWSH: 'swsh', SV: 'sv', ME: 'me' }[(String(g.name).match(/^(EX|XY|SM|BW|HGSS|DP|SWSH|SV|ME)\b/) || [])[1]];
+      const yr = (String(g.name).match(/\b(19|20)\d\d\b/) || [])[0];
+      const mixed = /miscellaneous|blister|professor|league|alternate art|deck exclusives|player placement|countdown|burger king|kids wb|e-reader|world collection|prize pack|exclusives|battle stadium/i.test(g.name);
+      const main = x => !/^(tk|misc|pop|mc|tcgp|tp)$/i.test(x.serie?.id || '') && !String(x.id).startsWith('tp-');
+      const near = pre ? detail.find(x => x.serie?.id === pre) : yr ? detail.find(x => main(x) && String(x.releaseDate || '') <= yr + '-12-31') : mixed ? null : detail.find(x => main(x) && String(x.releaseDate || '') <= date);
+      const when = (pre || yr) && near ? near.releaseDate : date;
+      d = { id: 'tp-' + g.groupId, name: String(g.name).replace(/^[A-Z]{1,5}\d{0,3}[a-z]?\s*:\s*/, ''), releaseDate: when, serie: near?.serie || { id: '', name: '' }, cards: [], tp: true };
       detail.push(d); byId.set(d.id, d);
-      tpSets.push({ id: d.id, name: d.name, date, s: d.serie.id || '', sn: d.serie.name || '' });
+      tpSets.push({ id: d.id, name: d.name, date: when, s: d.serie.id || '', sn: d.serie.name || '' });
     }
     matched.push(g.name + ' -> ' + d.id + ' ' + d.name);
     if (g.abbreviation && !promo) { const A = (globalThis.__abbr = globalThis.__abbr || {}); (A[d.id] = A[d.id] || new Set()).add(String(g.abbreviation).toUpperCase()); }
