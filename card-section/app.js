@@ -1164,6 +1164,7 @@ async function reader() {
   return worker;
 }
 function guideBox() {
+  if (trk.sure && trk.vbox) return Object.assign({}, trk.vbox);
   if (feedImg) return { src: feedImg, x: 0, y: 0, w: feedImg.naturalWidth || feedImg.width, h: feedImg.naturalHeight || feedImg.height };
   const g = $('.guide').getBoundingClientRect(), v = $('#video'), r = v.getBoundingClientRect();
   const scale = Math.max(r.width / v.videoWidth, r.height / v.videoHeight);
@@ -1399,7 +1400,61 @@ async function shutter() {
   finally { if (fr) fr.hidden = true; if (btn) btn.disabled = false; busy = false; present = lastKey; }
 }
 const scanMsg = t => { const e = $('#scanmsg'); if (e) e.textContent = t; };
-const flash = k => { const g = $('.guide'); if (g) g.className = 'guide' + (k ? ' ' + k : ''); };
+const flash = k => { const g = $('.guide'); if (g) g.className = 'guide' + (k ? ' ' + k : ''); const t = $('.track'); if (t) t.classList.toggle('hit', k === 'hit'); };
+/* Find the card in the picture, like a card-shaped outline that follows it: strong straight edges left, right, top and bottom,
+   around the box, in a card's shape. Runs on a small copy of the picture several times a second. */
+const trk = { x: 0, y: 0, w: 0, h: 0, hits: 0, miss: 0, sure: false, vbox: null };
+function findCardEdges(g, W0, H0, R) {
+  const col = new Float32Array(W0), row = new Float32Array(H0);
+  for (let y = Math.max(1, R.y0); y < Math.min(H0 - 1, R.y1); y++) for (let x = Math.max(1, R.x0); x < Math.min(W0 - 1, R.x1); x++) {
+    const i = y * W0 + x;
+    col[x] += Math.abs(g[i + 1] - g[i - 1]);
+    row[y] += Math.abs(g[i + W0] - g[i - W0]);
+  }
+  const peak = (a, from, to) => { let b = -1, v = 0; for (let i = Math.max(1, Math.ceil(from)); i < Math.min(a.length - 1, to); i++) if (a[i] > v) { v = a[i]; b = i; } return [b, v]; };
+  const mid = (a, from, to) => { const xs = Array.from(a.slice(Math.max(0, Math.round(from)), Math.min(a.length, Math.round(to)))).sort((p, q) => p - q); return xs[xs.length >> 1] || 1; };
+  const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, gw = R.gw, gh = R.gh;
+  const [l, lv] = peak(col, R.x0, cx - gw * 0.3), [r, rv] = peak(col, cx + gw * 0.3, R.x1);
+  const [t, tv] = peak(row, R.y0, cy - gh * 0.3), [b, bv] = peak(row, cy + gh * 0.3, R.y1);
+  const mc = mid(col, R.x0, R.x1), mr = mid(row, R.y0, R.y1);
+  if (l < 0 || r < 0 || t < 0 || b < 0) return null;
+  const w = r - l, h = b - t, sharp = Math.min(lv / mc, rv / mc, tv / mr, bv / mr);
+  const shape = w / h;
+  return { x: l, y: t, w, h, ok: sharp > 1.7 && shape > 0.6 && shape < 0.86 && w > gw * 0.45 };
+}
+async function trackLoop(sess) {
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  while (running && sess === scanSession) {
+    await new Promise(r => setTimeout(r, 140));
+    const el = $('.track'), gd = $('.guide'), v = $('#video') || $('#feed');
+    if (!el || !gd || !v || busy || scanPaused) continue;
+    try {
+      const [VW, VH] = srcSize(v); if (!VW || !VH) continue;
+      const rr = v.getBoundingClientRect(), scale = Math.max(rr.width / VW, rr.height / VH);
+      const ox = (VW * scale - rr.width) / 2, oy = (VH * scale - rr.height) / 2;
+      const k = 200 / rr.width, W0 = 200, H0 = Math.round(rr.height * k);
+      cv.width = W0; cv.height = H0;
+      cx.drawImage(v, ox / scale, oy / scale, rr.width / scale, rr.height / scale, 0, 0, W0, H0);
+      const px = cx.getImageData(0, 0, W0, H0).data, g = new Uint8ClampedArray(W0 * H0);
+      for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10;
+      const gr = gd.getBoundingClientRect(), gx = (gr.left - rr.left) * k, gy = (gr.top - rr.top) * k, gw = gr.width * k, gh = gr.height * k;
+      const R = { x0: Math.round(gx - gw * 0.3), x1: Math.round(gx + gw * 1.3), y0: Math.round(gy - gh * 0.22), y1: Math.round(gy + gh * 1.22), gw, gh };
+      const f = findCardEdges(g, W0, H0, R);
+      if (f?.ok) {
+        trk.miss = 0; trk.hits++;
+        const a = trk.hits < 2 ? 1 : 0.5;
+        for (const q of ['x', 'y', 'w', 'h']) trk[q] += (f[q] / k - trk[q]) * a;
+      } else { trk.miss++; if (trk.miss > 3) trk.hits = 0; }
+      trk.sure = trk.hits >= 3;
+      if (trk.hits >= 2) {
+        el.hidden = false; gd.classList.add('soft');
+        el.style.cssText = `left:${trk.x + rr.left}px;top:${trk.y + rr.top}px;width:${trk.w}px;height:${trk.h}px`;
+        trk.vbox = { src: v, x: (trk.x + ox) / scale, y: (trk.y + oy) / scale, w: trk.w / scale, h: trk.h / scale };
+      } else if (trk.miss > 3) { el.hidden = true; gd.classList.remove('soft'); trk.vbox = null; }
+    } catch (e) {}
+  }
+  trk.hits = 0; trk.sure = false; trk.vbox = null;
+}
 let actx, scanCount = 0;
 function buzz(ok) {
   if (navigator.vibrate) navigator.vibrate(ok ? 40 : [30, 60, 30]);
@@ -1407,9 +1462,10 @@ function buzz(ok) {
 }
 async function openScan() {
   scanSession++; scanCount = 0; present = ''; lastKey = ''; stable = 0; misses = 0; pickTries = 0; scanPaused = false; busy = false;
-  $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div></div>
+  $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div><div class="track" hidden></div></div>
    <div class="scantop"><span class="mono">${W.scanTitle}</span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div><div class="shutrow"><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
+   <div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div>
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
@@ -1421,7 +1477,7 @@ async function openScan() {
       if ((caps.focusMode || []).includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     }
     await reader(); allSets().catch(() => {}); dexList().catch(() => {});
-    running = true; scanMsg(W.pointCard); loop(scanSession);
+    running = true; scanMsg(W.pointCard); loop(scanSession); trackLoop(scanSession);
   } catch (e) { scanMsg(W.noCamera); }
 }
 function closeScan() { running = false; busy = false; scanSession++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if ($('#scan').open) $('#scan').close(); render(); }
