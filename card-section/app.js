@@ -144,20 +144,29 @@ const setIdOf = id => String(id).slice(0, String(id).lastIndexOf('-'));
 
 /* Every set, kept on the phone for a week. */
 let SETS = null;
+/* Sets only TCGplayer has (a brand-new set before the card list catches up, trainer kits, McDonald's…), from the daily check. */
+let TPSETS = [];
+const tpSetsP = getJSON(new URL('data/tpsets.json', location.href).href, 8000).then(j => { if (Array.isArray(j)) TPSETS = j; }).catch(() => {});
+const withTp = list => list.concat(TPSETS.filter(t => !list.some(s => s.id === t.id) && !list.some(s => norm(s.name) === norm(t.name))).map(t => ({ id: t.id, name: t.name, logo: '', symbol: '', official: 0, total: t.n || 0, tp: true })));
 async function allSets(force) {
   if (SETS && !force) return SETS;
-  try { const c = JSON.parse(localStorage.getItem(LK + '.sets') || 'null'); if (c && !force && Date.now() - c.at < 7 * 864e5) return SETS = c.list; } catch (e) {}
+  await tpSetsP;
+  try { const c = JSON.parse(localStorage.getItem(LK + '.sets') || 'null'); if (c && !force && Date.now() - c.at < 7 * 864e5) return SETS = withTp(c.list.filter(s => !s.tp)); } catch (e) {}
   const list = await api('sets');
   if (!Array.isArray(list)) throw new Error('no sets');
-  SETS = list.map(s => ({ id: s.id, name: s.name, logo: s.logo || '', symbol: s.symbol || '', official: s.cardCount?.official || 0, total: s.cardCount?.total || 0 }));
-  try { localStorage.setItem(LK + '.sets', JSON.stringify({ at: Date.now(), list: SETS })); } catch (e) {}
-  return SETS;
+  const base = list.map(s => ({ id: s.id, name: s.name, logo: s.logo || '', symbol: s.symbol || '', official: s.cardCount?.official || 0, total: s.cardCount?.total || 0 }));
+  try { localStorage.setItem(LK + '.sets', JSON.stringify({ at: Date.now(), list: base })); } catch (e) {}
+  return SETS = withTp(base);
 }
 const setName = id => (SETS || []).find(s => s.id === id)?.name || '';
 /* Set details (era, date, card list), cached in memory; the service worker keeps them offline. */
 const SETMETA = (() => { try { return JSON.parse(localStorage.getItem(LK + '.setmeta') || '{}'); } catch (e) { return {}; } })();
 async function setDetail(id) {
-  const s = await api('sets/' + encodeURIComponent(id));
+  let s;
+  if (String(id).startsWith('tp-')) {
+    await tpSetsP; const t = TPSETS.find(x => x.id === id);
+    s = t ? { id, name: t.name, releaseDate: t.date || '', serie: { id: t.s || '', name: t.sn || '' }, cardCount: { official: 0, total: t.n || 0 }, cards: [] } : null;
+  } else s = await api('sets/' + encodeURIComponent(id));
   if (s) {
     SETMETA[id] = { name: s.name, serie: s.serie?.id || '', serieName: s.serie?.name || '', date: s.releaseDate || '', official: s.cardCount?.official || 0, total: s.cardCount?.total || 0, logo: s.logo || '', all: SETMETA[id]?.all || 0 };
     try { localStorage.setItem(LK + '.setmeta', JSON.stringify(SETMETA)); } catch (e) {}
@@ -1080,7 +1089,6 @@ function searchIndex(o) {
     if (POCKET.test(sid) || FOLDED[sid] || (o.set && sid !== o.set.id)) continue;
     for (const num in FIND[sid].c) {
       const e = findEntry(sid, num);
-      if (!e.image) continue;
       if (!cardMatches(o, { setId: sid, num, name: e.name })) continue;
       const nm = ' ' + norm(e.name) + ' ';
       out.push({ id: e.id, localId: num, name: e.name, image: e.image, _n: o.words.every(w => nm.includes(' ' + w)) ? 1 : 0, _d: setDateOf(sid) || '', _m: e.moves });
@@ -1128,7 +1136,7 @@ async function runSearch(q) {
       if (!Array.isArray(list)) list = [];
       if (o.set) list = list.filter(c => setIdOf(c.id) === o.set.id);
     }
-    list = (await withPictures(list)).filter(holdable);
+    list = FIND ? list : (await withPictures(list)).filter(holdable); // the search list keeps cards with no picture too: you can add your own
     if (o.of && !FIND) list = list.filter(c => { const sx = (SETS || []).find(x => x.id === setIdOf(c.id)); const of = parseInt(o.of.replace(/\D/g, '')); return !sx || /[A-Z]/.test(o.of) || sx.official === of || sx.total === of; });
     if ($('#sq')?.value.trim() !== q) return;
     const tags = [o.name && W.qName(o.name), o.hp && W.qHP(o.hp), o.set && W.qSet(o.set.name), moveHit && W.qMove(moveHit), o.num && (o.hpOrNum ? W.qNumOrHP(o.num) : W.qNum(o.num + (o.of ? '/' + o.of : '')))].filter(Boolean);

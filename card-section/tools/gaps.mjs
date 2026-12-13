@@ -71,7 +71,7 @@ export async function findGaps(io = { get, log: console.log }) {
   detail.sort((a, b) => String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')));
   const byName = new Map(), byId = new Map(detail.map(d => [d.id, d]));
   for (const d of detail) { const k = norm(d.name); if (!byName.has(k)) byName.set(k, d); const k2 = k.replace(/ base set$/, ''); if (!byName.has(k2)) byName.set(k2, d); }
-  const matched = [];
+  const matched = [], tpSets = [];
 
   const gaps = {}, related = {}, prints = {}, imgs = {}, values = {}, folds = [], rars = {}, kinds2 = {}, hps = {}, mvs = {}, promoCards = {}, unmatched = [], kinds = {};
   const seen = (id, k) => { const m = kinds[id] = kinds[id] || {}; m[k] = (m[k] || 0) + 1; };
@@ -81,7 +81,7 @@ export async function findGaps(io = { get, log: console.log }) {
     if (/\b(code card|jumbo|deck exclusive|prerelease|world championship)\b/.test(base)) continue;
     const mainName = base.replace(EXTRA_PARTS, '').trim();
     const promo = PROMO.find(([re]) => re.test(base));
-    const d = (promo && byId.get(promo[1])) || byName.get(base) || byName.get(ALIAS[base]) || byName.get(mainName) || byName.get(ALIAS[mainName]) || byName.get(base.replace(/ base set$/, '')) || byName.get(base.replace(/^mcdonald s promos (\d{4})$/, 'mcdonald s collection $1')) || byName.get('pokemon ' + base) || byName.get(ALIAS[base.replace(/^ex /, '')]);
+    let d = (promo && byId.get(promo[1])) || byName.get(base) || byName.get(ALIAS[base]) || byName.get(mainName) || byName.get(ALIAS[mainName]) || byName.get(base.replace(/ base set$/, '')) || byName.get(base.replace(/^mcdonald s promos (\d{4})$/, 'mcdonald s collection $1')) || byName.get('pokemon ' + base) || byName.get(ALIAS[base.replace(/^ex /, '')]);
     if (!d && /\benergies\b/.test(base)) {
       // Energy groups (e.g. "MEE: Mega Evolution Energies"): an energy marked with a set's name belongs to that set.
       const ps = (await io.get(TCGCSV + g.groupId + '/products'))?.results || [];
@@ -98,7 +98,15 @@ export async function findGaps(io = { get, log: console.log }) {
       matched.push(g.name + ' -> energies by set name');
       continue;
     }
-    if (!d) { unmatched.push(g.name); continue; }
+    if (!d) {
+      unmatched.push(g.name);
+      // A TCGplayer group the card list doesn't have at all (a brand-new set, trainer kits, McDonald's…): keep it as a set of its own.
+      const date = String(g.publishedOn || '').slice(0, 10);
+      const near = detail.find(x => !/^(tk|misc|pop|mc|tcgp|tp)$/i.test(x.serie?.id || '') && String(x.releaseDate || '') <= date && !String(x.id).startsWith('tp-'));
+      d = { id: 'tp-' + g.groupId, name: String(g.name).replace(/^[A-Z]{1,5}\d{0,3}[a-z]?\s*:\s*/, ''), releaseDate: date, serie: near?.serie || { id: '', name: '' }, cards: [], tp: true };
+      detail.push(d); byId.set(d.id, d);
+      tpSets.push({ id: d.id, name: d.name, date, s: d.serie.id || '', sn: d.serie.name || '' });
+    }
     matched.push(g.name + ' -> ' + d.id + ' ' + d.name);
     if (g.abbreviation && !promo) { const A = (globalThis.__abbr = globalThis.__abbr || {}); (A[d.id] = A[d.id] || new Set()).add(String(g.abbreviation).toUpperCase()); }
     const viaExtra = !byName.get(base) && !byName.get(ALIAS[base]) && !(promo && byId.get(promo[1])) && EXTRA_PARTS.test(base);
@@ -238,6 +246,7 @@ export async function findGaps(io = { get, log: console.log }) {
   for (const d of detail.slice(0, 8)) report.push(`${d.releaseDate} ${d.id} ${d.name}: promos ${(related[d.id] || []).length}, card list ${(d.cards || []).length}, filled in ${(gaps[d.id] || []).filter(x => !x.v).length}, second versions/subsets ${(gaps[d.id] || []).filter(x => x.v).length}, cards ${counts[d.id]?.cards}, every version ${counts[d.id]?.versions}\n    seen: ${Object.entries(kinds[d.id] || {}).map(([k, v]) => k + ' ×' + v).join(', ')}`);
   for (const id in gaps) gaps[id].sort((a, b) => numKey(a.n).localeCompare(numKey(b.n), 'en', { numeric: true }));
   io.log(`${Object.keys(gaps).length} sets with missing cards, ${Object.values(gaps).reduce((a, x) => a + x.length, 0)} cards; ${unmatched.length} TCGplayer groups not matched`);
+  globalThis.__tp = tpSets;
   report.push('', 'Card text samples:', ...extSample);
   return { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched, find };
 }
@@ -245,6 +254,7 @@ export async function findGaps(io = { get, log: console.log }) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { gaps, related, prints, imgs, values, rars, kinds2, folded, counts, report, unmatched, matched, find } = await findGaps();
   await writeFile(new URL('../data/find.json', import.meta.url), JSON.stringify(find) + '\n');
+  await writeFile(new URL('../data/tpsets.json', import.meta.url), JSON.stringify((globalThis.__tp || []).map(x => Object.assign(x, { n: counts[x.id]?.cards || 0 })).filter(x => x.n)) + '\n');
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
