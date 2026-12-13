@@ -1,3 +1,6 @@
+ME07: Flowing Fists -> tp-24955 Flowing Fists
+EX Trainer Kit 1: Latias & Latios -> tp-1543 EX Trainer Kit 1: Latias & Latios
+EX Trainer Kit 2: Plusle & Minun -> tp-1542 EX Trainer Kit 2: Plusle & Minun
 POP Series 1 -> pop1 POP Series 1
 POP Series 2 -> pop2 POP Series 2
 POP Series 3 -> pop3 POP Series 3
@@ -7,13 +10,19 @@ POP Series 6 -> pop6 POP Series 6
 POP Series 7 -> pop7 POP Series 7
 POP Series 8 -> pop8 POP Series 8
 POP Series 9 -> pop9 POP Series 9
+Blister Exclusives -> tp-2289 Blister Exclusives
+First Partner Pack -> tp-2776 First Partner Pack
+Miscellaneous Cards & Products -> tp-2374 Miscellaneous Cards & Products
 ME06: Delta Reign -> me06 Delta Reign
+McDonald's Promos 2026 -> tp-24938 McDonald's Promos 2026
 ME: 30th Celebration -> 30th 30th Celebration
 ME: 30th Celebration Classic Collection -> 30th 30th Celebration
 ME05: Pitch Black -> me05 Pitch Black
 ME04: Chaos Rising -> me04 Chaos Rising
+First Partner Collection 2026 -> tp-24584 First Partner Collection 2026
 ME03: Perfect Order -> me03 Perfect Order
 ME: Ascended Heroes -> me02.5 Ascended Heroes
+Player Placement Trainer Promos -> tp-24529 Player Placement Trainer Promos
 ME02: Phantasmal Flames -> me02 Phantasmal Flames
 ME: Mega Evolution Promo -> mep MEP Black Star Promos
 ME01: Mega Evolution -> me01 Mega Evolution
@@ -26,29 +35,37 @@ McDonald's Promos 2024 -> 2024sv McDonald's Collection 2024
 SV: Prismatic Evolutions -> sv08.5 Prismatic Evolutions
 SV08: Surging Sparks -> sv08 Surging Sparks
 SV07: Stellar Crown -> sv07 Stellar Crown
+Trick or Trade BOOster Bundle 2024 -> tp-23561 Trick or Trade BOOster Bundle 2024
 SV: Shrouded Fable -> sv06.5 Shrouded Fable
+Battle Academy 2024 -> tp-23520 Battle Academy 2024
 SV06: Twilight Masquerade -> sv06 Twilight Masquerade
 SV05: Temporal Forces -> sv05 Temporal Forces
 SV: Paldean Fates -> sv04.5 Paldean Fates
+Trading Card Game Classic -> tp-23323 Trading Card Game Classic
 SV04: Paradox Rift -> sv04 Paradox Rift
 My First Battle -> mfb My First Battle
 SV: Scarlet & Violet 151 -> sv03.5 151
 McDonald's Promos 2023 -> 2023sv McDonald's Collection 2023
+Trick or Trade BOOster Bundle 2023 -> tp-23266 Trick or Trade BOOster Bundle 2023
 SV03: Obsidian Flames -> sv03 Obsidian Flames
+Southeast Asia Exclusives -> tp-24864 Southeast Asia Exclusives
 SV02: Paldea Evolved -> sv02 Paldea Evolved
 SV: Scarlet & Violet Promo Cards -> svp SVP Black Star Promos
 SV01: Scarlet & Violet Base Set -> sv01 Scarlet & Violet
 SVE: Scarlet & Violet Energies -> energies by set name
 SWSH: Crown Zenith -> swsh12.5 Crown Zenith
 SWSH: Crown Zenith: Galarian Gallery -> swsh12.5gg Crown Zenith Galarian Gallery
+Prize Pack Series Cards -> tp-22880 Prize Pack Series Cards
 SWSH12: Silver Tempest -> swsh12 Silver Tempest
 SWSH12: Silver Tempest Trainer Gallery -> swsh12tg Silver Tempest Trainer Gallery
 SWSH11: Lost Origin -> swsh11 Lost Origin
 SWSH11: Lost Origin Trainer Gallery -> swsh11tg Lost Origin Trainer Gallery
+Trick or Trade BOOster Bundle -> tp-3179 Trick or Trade BOOster Bundle
 McDonald's Promos 2022 -> 2022swsh McDonald's Collection 2022
 Pokemon GO -> swsh10.5 Pokémon GO
 SWSH10: Astral Radiance -> swsh10 Astral Radiance
 SWSH10: Astral Radiance Trainer Gallery -> swsh10tg Astral Radiance Trainer Gallery
+Battle Academy 2022 -> tp-3051 Battle Academy 2022
 SWSH09: Brilliant Stars -> swsh9 Brilliant Stars
 SWSH09: Brilliant Stars Trainer Gallery -> swsh9tg Brilliant Stars Trainer Gallery
 SWSH08: Fusion Strike -> swsh8 Fusion Strike
@@ -59,9 +76,11 @@ SWSH06: Chilling Reign -> swsh6 Chilling Reign
 SWSH05: Battle Styles -> swsh5 Battle Styles
 Shining Fates -> swsh4.5 Shining Fates
 Shining Fates: Shiny Vault -> swsh4.5sv Shining Fates Shiny Vault
+McDonald's 25th Anniversary Promos -> tp-2782 McDonald's 25th Anniversary Promos
 SWSH04: Vivid Voltage -> swsh4 Vivid Voltage
 Champion's Path -> swsh3.5 Champion's Path
 SWSH03: Darkness Ablaze -> swsh3 Darkness Ablaze
+Battle Academy -> tp-2686 Battle Academy
 SWSH02: Rebel Clash -> swsh2 Rebel Clash
 SWSH01: Sword & Shield Base Set -> swsh1 Sword & Shield
 SWSH: Sword & Shield Promo Cards -> swshp SWSH Black Star Promos
@@ -78,18 +97,25 @@ McDonald's Promos 2018 -> 2018sm McDonald's Collection 2018
 Dragon Majesty -> sm7.5 Dragon Majesty
 SM - Celestial Storm -> sm7 Celestial Storm
 SM - Forbidden Light -> sm6 Forbidden Light
+SM Trainer Kit: Alolan Sandslash & Alolan Ninetales -> tp-2208 SM Trainer Kit: Alolan Sandslash & Alolan Ninetales
 SM - Ultra Prism -> sm5 Ultra Prism
 McDonald's Promos 2017 -> 2017sm McDonald's Collection 2017
 SM - Crimson Invasion -> sm4 Crimson Invasion
 Shining Legends -> sm3.5 Shining Legends
 SM - Burning Shadows -> sm3 Burning Shadows
 SM - Guardians Rising -> sm2 Guardians Rising
+Ash vs Team Rocket Deck Kit (JP Exclusive) -> tp-23095 Ash vs Team Rocket Deck Kit (JP Exclusive)
+SM Trainer Kit: Lycanroc & Alolan Raichu -> tp-2069 SM Trainer Kit: Lycanroc & Alolan Raichu
+Alternate Art Promos -> tp-1938 Alternate Art Promos
 SM Base Set -> sm1 Sun & Moon
 SM Promos -> smp SM Black Star Promos
 XY - Evolutions -> xy12 Evolutions
+Deck Exclusives -> tp-1840 Deck Exclusives
 McDonald's Promos 2016 -> 2016xy McDonald's Collection 2016
 XY - Steam Siege -> xy11 Steam Siege
+League & Championship Cards -> tp-1539 League & Championship Cards
 XY - Fates Collide -> xy10 Fates Collide
+XY Trainer Kit: Pikachu Libre & Suicune -> tp-1796 XY Trainer Kit: Pikachu Libre & Suicune
 Generations -> g1 Generations
 Generations: Radiant Collection -> g1 Generations
 XY - BREAKpoint -> xy9 BREAKpoint
@@ -97,12 +123,15 @@ McDonald's Promos 2015 -> 2015xy McDonald's Collection 2015
 XY - BREAKthrough -> xy8 BREAKthrough
 XY - Ancient Origins -> xy7 Ancient Origins
 XY - Roaring Skies -> xy6 Roaring Skies
+XY Trainer Kit: Latias & Latios -> tp-1536 XY Trainer Kit: Latias & Latios
 Double Crisis -> dc1 Double Crisis
 XY - Primal Clash -> xy5 Primal Clash
+XY Trainer Kit: Bisharp & Wigglytuff -> tp-1533 XY Trainer Kit: Bisharp & Wigglytuff
 XY - Phantom Forces -> xy4 Phantom Forces
 XY - Furious Fists -> xy3 Furious Fists
 McDonald's Promos 2014 -> 2014xy McDonald's Collection 2014
 XY - Flashfire -> xy2 Flashfire
+XY Trainer Kit: Sylveon & Noivern -> tp-1532 XY Trainer Kit: Sylveon & Noivern
 XY Base Set -> xy1 XY
 XY Promos -> xyp XY Black Star Promos
 Kalos Starter Set -> xy0 Kalos Starter Set
@@ -118,6 +147,7 @@ McDonald's Promos 2012 -> 2012bw McDonald's Collection 2012
 Dark Explorers -> bw5 Dark Explorers
 Next Destinies -> bw4 Next Destinies
 Noble Victories -> bw3 Noble Victories
+BW Trainer Kit: Excadrill & Zoroark -> tp-1538 BW Trainer Kit: Excadrill & Zoroark
 Emerging Powers -> bw2 Emerging Powers
 McDonald's Promos 2011 -> 2011bw McDonald's Collection 2011
 Black and White -> bw1 Black & White
@@ -125,6 +155,7 @@ Black and White Promos -> bwp BW Black Star Promos
 Call of Legends -> col1 Call of Legends
 Triumphant -> hgss4 Triumphant
 Undaunted -> hgss3 Undaunted
+HGSS Trainer Kit: Gyarados & Raichu -> tp-1540 HGSS Trainer Kit: Gyarados & Raichu
 Unleashed -> hgss2 Unleashed
 HeartGold SoulSilver -> hgss1 HeartGold SoulSilver
 HGSS Promos -> hgssp HGSS Black Star Promos
@@ -134,10 +165,15 @@ Supreme Victors -> pl3 Supreme Victors
 Rising Rivals -> pl2 Rising Rivals
 Platinum -> pl1 Platinum
 Stormfront -> dp7 Stormfront
+Countdown Calendar Promos -> tp-2155 Countdown Calendar Promos
 Legends Awakened -> dp6 Legends Awakened
+Burger King Promos -> tp-2175 Burger King Promos
 Majestic Dawn -> dp5 Majestic Dawn
 Great Encounters -> dp4 Great Encounters
 Secret Wonders -> dp3 Secret Wonders
+DP Training Kit 1 Blue -> tp-609 DP Training Kit 1 Blue
+DP Training Kit 1 Gold -> tp-610 DP Training Kit 1 Gold
+DP Trainer Kit: Manaphy & Lucario -> tp-1541 DP Trainer Kit: Manaphy & Lucario
 Mysterious Treasures -> dp2 Mysterious Treasures
 Diamond and Pearl -> dp1 Diamond & Pearl
 Diamond and Pearl Promos -> dpp DP Black Star Promos
@@ -151,7 +187,10 @@ EX Unseen Forces -> ex10 Unseen Forces
 EX Emerald -> ex9 Emerald
 EX Deoxys -> ex8 Deoxys
 EX Team Rocket Returns -> ex7 Team Rocket Returns
+EX Battle Stadium -> tp-1853 EX Battle Stadium
 EX FireRed & LeafGreen -> ex6 FireRed & LeafGreen
+Professor Program Promos -> tp-2332 Professor Program Promos
+Kids WB Promos -> tp-2214 Kids WB Promos
 EX Hidden Legends -> ex5 Hidden Legends
 EX Team Magma vs Team Aqua -> ex4 Team Magma vs Team Aqua
 EX Dragon -> ex3 Dragon
@@ -162,6 +201,7 @@ Skyridge -> ecard3 Skyridge
 Aquapolis -> ecard2 Aquapolis
 Best of Promos -> bog Best of game
 Expedition -> ecard1 Expedition Base Set
+e-Reader Sample Cards -> tp-24493 e-Reader Sample Cards
 Legendary Collection -> lc Legendary Collection
 Neo Destiny -> neo4 Neo Destiny
 Neo Revelation -> neo3 Neo Revelation
@@ -170,6 +210,7 @@ Neo Discovery -> neo2 Neo Discovery
 Neo Genesis -> neo1 Neo Genesis
 Gym Challenge -> gym2 Gym Challenge
 Gym Heroes -> gym1 Gym Heroes
+Pikachu World Collection Promos -> tp-2205 Pikachu World Collection Promos
 Team Rocket -> base5 Team Rocket
 Base Set 2 -> base4 Base Set 2
 Fossil -> base3 Fossil
