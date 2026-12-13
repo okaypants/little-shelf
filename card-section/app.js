@@ -810,9 +810,9 @@ function drawSets(q) {
   const hit = s => !q || norm(q).split(' ').every(w => (' ' + norm([s.name, s.id, SETINFO[s.id]?.a, setEraOf(s.id), setDateOf(s.id).slice(0, 4)].join(' ')) + ' ').includes(' ' + w));
   let h = '';
   if (!q) {
-    const close = [...mine.values()].filter(x => x.of && x.n < x.of && x.n / x.of >= 0.4).sort((a, b) => (a.of - a.n) - (b.of - b.n)).slice(0, 3);
-    if (close.length) h += `<div class="band"><span class="mono">${W.closest}</span></div><div>${close.map(x => setRow(x).replace('</h3>', `</h3><span class="hint">${x.of - x.n} to go</span>`)).join('')}</div>`;
-    if (mine.size) h += `<div class="band"><span class="mono">${W.yourSets}<b>${mine.size}</b></span></div><div>${[...mine.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(setRow).join('')}</div>`;
+    // Your sets, most complete first.
+    const pct = x => x.of ? x.n / x.of : 0;
+    if (mine.size) h += `<div class="band"><span class="mono">${W.yourSets}<b>${mine.size}</b></span></div><div>${[...mine.values()].sort((a, b) => pct(b) - pct(a) || b.n - a.n).map(setRow).join('')}</div>`;
   }
   const list = all.filter(hit);
   // Every set, grouped by series (newest first), each heading with the years it ran, plus a jump line to each series.
