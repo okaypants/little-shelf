@@ -120,7 +120,7 @@ const W = {
   addTitle: 'Add cards',
   searchHint: 'Name, HP, set, number or attack',
   searchNum: 'Mix anything: name, HP, set, number, attack or ability. Like "pikachu 60 hp", "obf 125", "base set 4/102" or "charizard fire spin".',
-  qName: n => 'Name: ' + n, qMove: n => 'Attack or ability: ' + n, qNumOrHP: n => 'No. or HP ' + n, qHP: n => 'HP ' + n, qSet: n => 'Set: ' + n, qNum: n => 'No. ' + n,
+  nearResults: n => `Nothing spelled exactly like that. ${n === 1 ? '1 close match' : n + ' close matches'}:`, qName: n => 'Name: ' + n, qMove: n => 'Attack or ability: ' + n, qNumOrHP: n => 'No. or HP ' + n, qHP: n => 'HP ' + n, qSet: n => 'Set: ' + n, qNum: n => 'No. ' + n,
   results: n => n > 150 ? `Newest 150 of ${n}. Add more to narrow it down.` : n === 1 ? '1 card' : `${n} cards, newest first`,
   fillSet: 'Fill in from a set',
   recentSets: 'Fill in a set you collect',

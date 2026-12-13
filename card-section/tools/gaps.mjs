@@ -222,7 +222,9 @@ export async function findGaps(io = { get, log: console.log }) {
       const img = !x.image ? (tp ? 'p' + tp : '-') : x.image === base + x.localId ? '' : x.image;
       c[x.localId] = [x.name, H[k] || '', (M[k] || []).join('~'), id, img].join('|').replace(/\|+$/, '');
     }
-    find[d.id] = { b: base, c };
+    // Cards only TCGplayer lists (secret rares, Classic Collection…): number|version|name|TCGplayer product
+    const g = (gaps[d.id] || []).filter(x => x.p).map(x => [x.n, x.v || '', x.name, x.p].join('|'));
+    find[d.id] = g.length ? { b: base, c, g } : { b: base, c };
   }
   // One total per set: every card and every version of it (the "master set").
   const counts = {}, report = [];

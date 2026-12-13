@@ -230,6 +230,11 @@ function ownedVersions(c, prints) {
   return Math.max(1, n);
 }
 const SUBSET = /classic collection|trainer gallery|galarian gallery|shiny vault|radiant collection/i;
+/* The id of a card the card list doesn't have (filled in from TCGplayer), the same everywhere it shows. */
+function gapCid(sid, n, v, name, width) {
+  const num = width && /^\d+$/.test(n) ? String(n).padStart(width, '0') : String(n);
+  return [sid + '-' + num + (v ? '_' + norm(v + (SUBSET.test(v) ? ' ' + name : '')).replace(/ /g, '') : ''), num];
+}
 /* Promos printed for a set's release but numbered in a promo set (e.g. "(30th Celebration)"). */
 async function relatedOf(id) {
   const list = (await setData(id))?.related || (await gapsData())?.related?.[id] || [];
@@ -272,8 +277,7 @@ async function fillGaps(id, s, have) {
   for (const x of got) {
     if (!x.dex?.length && dex.length) { let bn = 0, bs = 0; for (let i = 0; i < dex.length; i++) { if (!dex[i]) continue; const sc = nameScore(dex[i], x.name.replace(/\b(ex|EX|GX|V|VMAX|VSTAR)\b/g, '')); if (sc > bs) { bs = sc; bn = i + 1; } } if (bs >= 0.9) { x.dex = [bn]; x.cat = 'Pokemon'; } }
     if (!x.num || !x.image || (!x.v && known.has(strip0(x.num)))) continue;
-    const num = width && /^\d+$/.test(x.num) ? x.num.padStart(width, '0') : x.num;
-    const cid = id + '-' + num + (x.v ? '_' + norm(x.v + (SUBSET.test(x.v) ? ' ' + x.name : '')).replace(/ /g, '') : '');
+    const [cid, num] = gapCid(id, x.num, x.v, x.name, width);
     if (x.v && have.some(c => c.id === cid)) continue;
     const nm = x.v && x.v !== x.name ? `${x.name} (${x.v})` : x.name;
     EXTRA.set(cid, { id: cid, name: nm, num, setId: id, setName: s.name || '', official: s.cardCount?.official || 0, serie: s.serie?.id || '', serieName: s.serie?.name || '', setDate: s.releaseDate || '', img: x.image, dex: x.dex, types: x.types, cat: /pok/i.test(x.cat) ? 'Pokemon' : x.cat, rarity: x.rarity, illus: x.illus, hp: x.hp, variants: { normal: true }, price: null, priceAt: today() });
@@ -1034,8 +1038,29 @@ function findEntry(setId, num) {
   return { localId: num, name, hp: +hp || 0, moves: mv ? mv.split('~') : [], id: id || setId + '-' + num, image: img === '-' ? '' : tp || img || (S.b ? S.b + num : '') };
 }
 /* Does one card fit the search? Every word has to land somewhere: name, attack or ability, set, illustrator, rarity, color… */
+/* Cards of one set that only TCGplayer lists, from the search list, ready to open and add. */
+function gapEntries(sid) {
+  const S = FIND?.[sid]; if (!S?.g) return [];
+  const keys = Object.keys(S.c), width = keys.find(k => /^0\d/.test(k))?.length || 0, known = new Set(keys.map(numK));
+  const m = SETMETA[sid] || {};
+  return S.g.map(row => {
+    const [n, v, name, p] = row.split('|');
+    if (!v && known.has(numK(n))) return null;
+    const [id, num] = gapCid(sid, n, v, name, width);
+    const nm = v && v !== name ? `${name} (${v})` : name, img = `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg`;
+    if (!cards.has(id) && !EXTRA.has(id)) EXTRA.set(id, { id, name: nm, num, setId: sid, setName: m.name || setName(sid) || '', official: m.official || 0, serie: m.serie || SETINFO[sid]?.s || '', serieName: m.serieName || SETINFO[sid]?.sn || '', setDate: m.date || setDateOf(sid), img, dex: [], types: [], cat: '', rarity: '', illus: '', variants: { normal: true }, price: null, priceAt: today() });
+    return { id, localId: num, name: nm, image: img, setId: sid, gap: true };
+  }).filter(Boolean);
+}
+/* Close enough for a misspelling: one letter off in short words, two in long ones ("palia" finds Palkia). */
+function nearWord(w, hay) {
+  if (w.length < 4) return false;
+  const max = w.length >= 7 ? 2 : 1;
+  const dist = (a, b) => { let prev = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[b.length]; };
+  return hay.split(' ').some(h => h && Math.abs(h.length - w.length) <= max + 3 && (dist(w, h) <= max || (h.length > w.length + max && dist(w, h.slice(0, w.length)) <= max)));
+}
 function cardMatches(o, c) {
-  const e = findEntry(c.setId, c.num);
+  const e = c.gap ? null : findEntry(c.setId, c.num);
   const hp = e?.hp || c.hp || 0, num = numK(c.num);
   if (o.set && c.setId !== o.set.id) return false;
   if (o.hp && hp !== o.hp) return false;
@@ -1046,7 +1071,7 @@ function cardMatches(o, c) {
   if (!o.words.length) return true;
   const sm = SETMETA[c.setId], si = SETINFO[c.setId];
   const hay = ' ' + norm([c.name, e?.name, ...(e?.moves || []), ...(c.moves || []), sm?.name || setName(c.setId), c.setId, si?.a, ...(c.extra || [])].filter(Boolean).join(' ')) + ' ';
-  return o.words.every(w => hay.includes(' ' + w));
+  return o.words.every(w => hay.includes(' ' + w) || (o.fuzzy && !/\d/.test(w) && nearWord(w, hay)));
 }
 /* Every card that fits, from the search list. Best fits first: the name says it all, then newest sets. */
 function searchIndex(o) {
@@ -1059,6 +1084,11 @@ function searchIndex(o) {
       if (!cardMatches(o, { setId: sid, num, name: e.name })) continue;
       const nm = ' ' + norm(e.name) + ' ';
       out.push({ id: e.id, localId: num, name: e.name, image: e.image, _n: o.words.every(w => nm.includes(' ' + w)) ? 1 : 0, _d: setDateOf(sid) || '', _m: e.moves });
+    }
+    for (const g of gapEntries(sid)) {
+      if (!cardMatches(o, { setId: sid, num: g.localId, name: g.name, gap: true })) continue;
+      const nm = ' ' + norm(g.name) + ' ';
+      out.push(Object.assign(g, { _n: o.words.every(w => nm.includes(' ' + w)) ? 1 : 0, _d: setDateOf(sid) || '', _m: [] }));
     }
   }
   return out.sort((a, b) => b._n - a._n || a._d.localeCompare(b._d) * -1 || (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
@@ -1076,8 +1106,10 @@ async function runSearch(q) {
     const o = parseQuery(q);
     const nums = o.num ? numVariants(o.num) : [];
     let list, moveHit = '';
+    let near = false;
     if (FIND) {
       list = searchIndex(o);
+      if (!list.length && o.words.length) { o.fuzzy = true; list = searchIndex(o); near = list.length > 0; }
       // Words that aren't in the card's name were found in an attack or ability: say which.
       const top = list[0];
       if (top && !top._n) { const nm = ' ' + norm(top.name) + ' '; const rest = o.words.filter(w => !nm.includes(' ' + w)); moveHit = (top._m || []).find(m => rest.every(w => (' ' + norm(m) + ' ').includes(' ' + w))) || ''; if (moveHit) o.name = o.words.filter(w => nm.includes(' ' + w)).join(' '); }
@@ -1101,7 +1133,7 @@ async function runSearch(q) {
     if ($('#sq')?.value.trim() !== q) return;
     const tags = [o.name && W.qName(o.name), o.hp && W.qHP(o.hp), o.set && W.qSet(o.set.name), moveHit && W.qMove(moveHit), o.num && (o.hpOrNum ? W.qNumOrHP(o.num) : W.qNum(o.num + (o.of ? '/' + o.of : '')))].filter(Boolean);
     out.innerHTML = (tags.length > 1 || moveHit ? `<div class="understood">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : '') +
-      (list.length ? `<p class="hint" style="padding:0 18px 6px">${W.results(list.length)}</p>` + (FIND ? list : list.slice().reverse()).slice(0, 150).map(c => resultRow(c)).join('') : `<p class="hint pad">${W.noResults}</p>`);
+      (list.length ? `<p class="hint" style="padding:0 18px 6px">${near ? W.nearResults(list.length) : W.results(list.length)}</p>` + (FIND ? list : list.slice().reverse()).slice(0, 150).map(c => resultRow(c)).join('') : `<p class="hint pad">${W.noResults}</p>`);
   } catch (e) { out.innerHTML = `<p class="hint pad">${W.offline}</p>`; }
 }
 function recentSets() {
@@ -1253,6 +1285,9 @@ async function identify(nameText, numText, box) {
   if (bs < 0.78) return null;
   const q = 'cards?name=' + encodeURIComponent(bestName);
   const nums = n?.num ? numVariants(n.num) : [];
+  // Cards only TCGplayer lists (like the Classic Collection) are in the search list, not the card list: add them as choices.
+  await Promise.race([findIndex(), new Promise(r => setTimeout(r, 3000))]);
+  const gapC = FIND ? searchIndex({ words: norm(bestName).split(' '), hp: 0, num: '', set: null }).filter(c => c.gap) : [];
   const tries = [];
   if (hp && nums.length) tries.push(`${q}&hp=eq:${hp}&localId=${nums.map(encodeURIComponent).join('|')}`);
   if (hp && illus) tries.push(`${q}&hp=eq:${hp}&illustrator=${encodeURIComponent(illus)}`);
@@ -1262,12 +1297,14 @@ async function identify(nameText, numText, box) {
   for (const p of tries) {
     let list = await api(p).catch(() => null);
     if (!Array.isArray(list)) continue;
-    list = (await withPictures(list)).filter(holdable).reverse();
+    list = (await withPictures(list)).filter(holdable).reverse().concat(gapC);
     if (!list.length) continue;
     const pic = await byPicture(list, box);
+    if (pic.list[0]?.gap) return { pick: pic.list.slice(0, 24), name: bestName, hp, total: list.length };
     if (list.length === 1 || pic.clear) { const d = await api('cards/' + encodeURIComponent(pic.list[0].id)).catch(() => null); if (d) return { best: d, others: pic.list.slice(1, 6) }; }
     return { pick: pic.list.slice(0, 24), name: bestName, hp, total: list.length };
   }
+  if (gapC.length) { const pic = await byPicture(gapC, box); return { pick: pic.list.slice(0, 24), name: bestName, hp, total: gapC.length }; }
   return null;
 }
 /* The top of the card (name + HP) does most of the work; the small print at the bottom only breaks ties. */
