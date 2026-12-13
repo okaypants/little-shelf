@@ -1,4 +1,10 @@
 ME07: Flowing Fists -> tp-24955 Flowing Fists
+POP Series 7 -> pop7 POP Series 7
+POP Series 8 -> pop8 POP Series 8
+POP Series 9 -> pop9 POP Series 9
+Blister Exclusives -> tp-2289 Blister Exclusives
+First Partner Pack -> tp-2776 First Partner Pack
+Miscellaneous Cards & Products -> tp-2374 Miscellaneous Cards & Products
 EX Trainer Kit 1: Latias & Latios -> tp-1543 EX Trainer Kit 1: Latias & Latios
 EX Trainer Kit 2: Plusle & Minun -> tp-1542 EX Trainer Kit 2: Plusle & Minun
 POP Series 1 -> pop1 POP Series 1
@@ -7,12 +13,6 @@ POP Series 3 -> pop3 POP Series 3
 POP Series 4 -> pop4 POP Series 4
 POP Series 5 -> pop5 POP Series 5
 POP Series 6 -> pop6 POP Series 6
-POP Series 7 -> pop7 POP Series 7
-POP Series 8 -> pop8 POP Series 8
-POP Series 9 -> pop9 POP Series 9
-Blister Exclusives -> tp-2289 Blister Exclusives
-First Partner Pack -> tp-2776 First Partner Pack
-Miscellaneous Cards & Products -> tp-2374 Miscellaneous Cards & Products
 ME06: Delta Reign -> me06 Delta Reign
 McDonald's Promos 2026 -> tp-24938 McDonald's Promos 2026
 ME: 30th Celebration -> 30th 30th Celebration
@@ -76,7 +76,7 @@ SWSH06: Chilling Reign -> swsh6 Chilling Reign
 SWSH05: Battle Styles -> swsh5 Battle Styles
 Shining Fates -> swsh4.5 Shining Fates
 Shining Fates: Shiny Vault -> swsh4.5sv Shining Fates Shiny Vault
-McDonald's 25th Anniversary Promos -> tp-2782 McDonald's 25th Anniversary Promos
+McDonald's 25th Anniversary Promos -> 2021swsh McDonald's Collection 2021
 SWSH04: Vivid Voltage -> swsh4 Vivid Voltage
 Champion's Path -> swsh3.5 Champion's Path
 SWSH03: Darkness Ablaze -> swsh3 Darkness Ablaze
