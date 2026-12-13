@@ -32,7 +32,7 @@ const groupBase = n => norm(String(n).replace(/^(?:[A-Z]{1,5}\d{0,3}[a-z]?\s*[:-
 const ALIAS = {
   'scarlet and violet 151': '151', 'scarlet and violet base set': 'scarlet and violet', 'sword and shield base set': 'sword and shield',
   'sm base set': 'sun and moon', 'sun and moon base set': 'sun and moon', 'xy base set': 'xy', 'expedition': 'expedition base set',
-  'base set shadowless': 'base set', 'black and white': 'black and white', 'diamond and pearl': 'diamond and pearl',
+  'base set shadowless': 'base set', 'mcdonald s 25th anniversary promos': 'mcdonald s collection 2021', 'black and white': 'black and white', 'diamond and pearl': 'diamond and pearl',
   'ruby and sapphire': 'ruby and sapphire', 'best of promos': 'best of game', 'unseen forces unown collection': 'unseen forces unown collection', 'firered and leafgreen': 'firered and leafgreen', 'team magma vs team aqua': 'team magma vs team aqua',
 };
 // Promo groups, by the card list's set id
@@ -179,6 +179,44 @@ export async function findGaps(io = { get, log: console.log }) {
         if (have.has(key)) continue; have.add(key); pr(key, x); add(d.id, { n: x.n, v: tag, name: x.name, r: x.r, p: x.p });
       }
     }
+  }
+  // Cards in the card list that TCGplayer numbers differently (Radiant Collection "RC1", Classic Collection "CC001",
+  // trainer kits sold as one two-deck group): match them by name, so they get TCGplayer's price and picture and aren't listed twice.
+  {
+    const gkey = x => x.n === 'E' && x.v ? 'E_' + norm(x.v).replace(/ /g, '') : numKey(x.n) + (x.v ? '_' + norm(x.v + (EXTRA_PARTS.test(norm(x.v)) ? ' ' + x.name : '')).replace(/ /g, '') : '');
+    const bare = n => norm(String(n).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*-\s*[A-Z]*\d+[a-z]?(\/[A-Z0-9-]+)?\s*$/i, ''));
+    const digits = v => String(v).replace(/\D/g, '').replace(/^0+/, '');
+    const take = (x, src) => {
+      const pool = gaps[src] || []; let n = 0;
+      for (const c of x.cards || []) {
+        const k = numKey(c.localId); if (values[x.id]?.[k] || (src === x.id && prints[x.id]?.[k] && imgs[x.id]?.[k])) continue;
+        let cs = pool.filter(g => bare(g.name) === norm(c.name) && (src !== x.id || numKey(g.n) !== k)); // same number in the same set = a second version, leave it
+        const same = cs.filter(g => digits(g.n) === digits(c.localId));
+        // Same number wins; a different number only for cards numbered their own way (RC1, CC001), and only when the name is unique.
+        cs = same.length ? same : /[a-z]/i.test(c.localId) ? cs : [];
+        if (cs.length !== 1) continue;
+        const g = cs[0], gk = gkey(g);
+        const cp = (M, id) => { if (M[src]?.[gk] != null) (M[id] = M[id] || {})[k] = M[src][gk]; };
+        for (const M of [values, imgs, prints, rars, kinds2, hps, mvs]) cp(M, x.id);
+        pool.splice(pool.indexOf(g), 1); n++;
+      }
+      return n;
+    };
+    let fixed = 0;
+    for (const x of detail) if (!x.tp && (x.cards || []).length) fixed += take(x, x.id);
+    // Trainer kits: the card list has each half ("XY trainer Kit (Latias)"), TCGplayer one group for both.
+    const kitWords = n => norm(n).replace(/^hs /, 'hgss ').split(' ');
+    for (const x of detail.filter(x => /^tk-/.test(x.id))) {
+      const want = kitWords(x.name);
+      const t = detail.find(y => y.tp && want.every(w => kitWords(y.name).includes(w)));
+      if (t) fixed += take(x, t.id);
+    }
+    // A TCGplayer-only set whose cards all found their place in the card list isn't needed on its own.
+    for (const t of detail.filter(y => y.tp)) if (prints[t.id] && !(gaps[t.id] || []).length) {
+      detail.splice(detail.indexOf(t), 1); tpSets.splice(tpSets.findIndex(z => z.id === t.id), 1);
+      for (const M of [gaps, prints, imgs, values, rars, kinds2, hps, mvs]) delete M[t.id];
+    }
+    io.log(`${fixed} cards matched to TCGplayer by name`);
   }
   // Promos given out with a set (prerelease, blisters, Elite Trainer Boxes, collections), from Bulbapedia's promo lists.
   const PAGES = { mep: 'MEP Black Star Promos (TCG)', svp: 'SVP Black Star Promos (TCG)', swshp: 'SWSH Black Star Promos (TCG)', smp: 'SM Black Star Promos (TCG)' };
