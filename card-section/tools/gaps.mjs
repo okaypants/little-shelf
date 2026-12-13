@@ -237,7 +237,7 @@ export async function findGaps(io = { get, log: console.log }) {
       c[x.localId] = [x.name, H[k] || '', (M[k] || []).join('~'), id, img].join('|').replace(/\|+$/, '');
     }
     // Cards only TCGplayer lists (secret rares, Classic Collection…): number|version|name|TCGplayer product
-    const g = (gaps[d.id] || []).filter(x => x.p).map(x => [x.n, x.v || '', x.name, x.p].join('|'));
+    const g = (gaps[d.id] || []).filter(x => x.p).map(x => [x.n, x.v || '', x.name, x.p, x.r && !/^none$/i.test(x.r) ? x.r : ''].join('|').replace(/\|+$/, ''));
     find[d.id] = g.length ? { b: base, c, g } : { b: base, c };
   }
   // One total per set: every card and every version of it (the "master set").
