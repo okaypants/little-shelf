@@ -190,7 +190,7 @@ export async function findGaps(io = { get, log: console.log }) {
       const pool = gaps[src] || []; let n = 0;
       for (const c of x.cards || []) {
         const k = numKey(c.localId); if (values[x.id]?.[k] || (src === x.id && prints[x.id]?.[k] && imgs[x.id]?.[k])) continue;
-        let cs = pool.filter(g => bare(g.name) === norm(c.name) && (src !== x.id || numKey(g.n) !== k)); // same number in the same set = a second version, leave it
+        let cs = pool.filter(g => bare(g.name) === norm(c.name) && (src !== x.id || numKey(g.n) !== k || EXTRA_PARTS.test(norm(g.v || '')))); // same number in the same set = a second version, leave it (a subset like Radiant Collection is the card itself)
         const same = cs.filter(g => digits(g.n) === digits(c.localId));
         // Same number wins; a different number only for cards numbered their own way (RC1, CC001), and only when the name is unique.
         cs = same.length ? same : /[a-z]/i.test(c.localId) ? cs : [];
