@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-look="dos">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon Drawer · Terminal</title>
+<meta name="theme-color" content="#0c0c0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0c0c0c;--cyan:#7fe7ff;--dcyan:#3fb8d0;--white:#f2f2f2;--grey:#c8c8c8;--dgrey:#7a7a7a;--yellow:#ffd54a;--black:#000;--red:#ff6b5a;--green:#7dff8a;--mag:#ff55ff;--hi:#1e1e1e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-radius:0}
+html,body{margin:0;background:var(--blue);color:var(--grey);font:400 22px/1.2 'VT323',ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:none}
+
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
+input{font:inherit}
+#app{max-width:560px;margin:0 auto;padding:0 0 64px}
+.menubar{position:sticky;top:0;z-index:20;background:var(--grey);color:var(--black);display:flex;gap:0;padding:0 4px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.menubar button{padding:4px 7px}
+.menubar button b{color:#a01e12;font-weight:400}
+.menubar button.on{background:var(--black);color:var(--white)}
+.menubar button.on b{color:var(--yellow)}
+.menubar .hp{margin-left:auto;background:var(--yellow);color:var(--black)}
+.path{color:var(--white);padding:6px 10px 0}
+.path i{font-style:normal;color:var(--yellow)}
+.win{margin:0 4px;padding:10px 12px 14px;position:relative;background:var(--blue)}
+.win.grey,#sheet .win{border:1px solid var(--dgrey)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #2a2a2a;position:sticky;top:0;background:var(--blue);z-index:20}
+.topbar .hp{color:#000;background:var(--yellow);padding:2px 10px}
+.win>.tt{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--blue);color:var(--white);padding:0 6px;white-space:nowrap}
+.win.grey{background:#e9e9e9;color:var(--black);border-color:var(--black)}
+.win.grey>.tt{background:#e9e9e9;color:var(--black)}
+.win.cyan{background:var(--hi);color:var(--white);border-color:var(--dgrey)}
+.win.cyan>.tt{background:var(--hi);color:var(--white)}
+h1{font:inherit;font-size:34px;color:var(--white);margin:2px 0 6px}
+.w{color:var(--white)}.y{color:var(--yellow)}.c{color:var(--cyan)}.g{color:var(--grey)}.d{color:var(--dgrey)}.gr{color:var(--green)}
+.kv{display:flex;gap:6px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #222;padding:3px 0}
+.kv .dots{flex:1;overflow:hidden;color:var(--dgrey)}
+
+.prog{white-space:nowrap;overflow:hidden;color:var(--green);letter-spacing:-1px}
+.opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
+.opt{color:var(--grey);padding:0 4px}
+.opt.on{background:var(--white);color:#000}
+.dexgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:6px}
+.dx{display:flex;gap:6px;padding:1px 4px;white-space:nowrap;overflow:hidden}
+.dx .no{color:var(--dcyan)}
+.dx .nm{flex:1;overflow:hidden;text-overflow:clip}
+.dx.got .nm{color:var(--white)}
+.dx.got .mk{color:var(--green)}
+.dx .mk{color:var(--dgrey)}
+.dx:active,.dx:focus-visible{background:var(--yellow);color:var(--black)}
+.dx:active *{color:var(--black)!important}
+.pixgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;margin-top:8px}
+.px{display:flex;flex-direction:column;gap:2px;font-size:17px;color:var(--grey)}
+.px .pic{aspect-ratio:63/88;border:2px solid var(--grey)}
+.px.got .pic{border-color:var(--white)}
+.px.miss .pic{opacity:.3;filter:grayscale(1)}
+.px.miss{color:var(--dgrey)}
+.px .lb{display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden}
+.px .lb b{font-weight:400;color:var(--yellow)}
+.px.flash .pic{border-color:var(--yellow);outline:2px solid var(--yellow)}
+.pic{display:block;position:relative;overflow:hidden;background:var(--black)}
+.pic>img,.pic>canvas{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.pic .stand{display:none}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:6%;background:var(--black);color:var(--white)}
+.pic.noimg .stand canvas,.stand img{width:84%;image-rendering:pixelated}
+.stand .sn{font-size:12px;align-self:flex-start;line-height:1;color:var(--yellow)}
+.stand .sx{font-size:11px;align-self:flex-end;color:var(--dcyan)}
+.tbl{width:100%;border-collapse:collapse;margin-top:6px}
+.tr{display:grid;grid-template-columns:3ch 1fr 4ch 8ch;gap:8px;padding:1px 4px;width:100%;white-space:nowrap}
+.tr>span{overflow:hidden}
+.tr.hd{color:var(--yellow);border-bottom:1px solid var(--grey)}
+.tr .r{text-align:right}
+button.tr:active{background:var(--yellow);color:var(--black)}
+button.tr .w{color:var(--white)}
+.field{display:flex;gap:6px;color:var(--white);margin:8px 0;align-items:center}
+.field input{flex:1;background:var(--black);color:var(--yellow);border:0;outline:0;padding:2px 6px;caret-color:var(--yellow);min-width:0}
+.field input::placeholder{color:var(--dgrey)}
+.btns{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}
+.btn{background:var(--grey);color:var(--black);padding:3px 10px;box-shadow:4px 4px 0 #333}
+.btn b{color:var(--red);font-weight:400}
+.btn.hot{background:var(--yellow)}
+.btn.on{background:var(--yellow)}
+.win.grey .btn{background:#111;color:var(--white);box-shadow:4px 4px 0 #9a9a9a}
+.win.grey .btn b{color:var(--yellow)}
+.win.grey .btn.on{background:var(--black);color:var(--yellow)}
+.bigmenu{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.bigmenu button{padding:6px 8px;color:var(--white);display:flex;gap:10px}
+.bigmenu button b{color:var(--yellow);font-weight:400}
+.bigmenu button:first-child{background:var(--yellow);color:var(--black)}
+.bigmenu button:first-child b{color:var(--red)}
+.cam{position:relative;aspect-ratio:3/4;background:var(--black);margin-top:6px;border:2px solid var(--white)}
+.cam video{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.6) brightness(.9);display:block}
+.cam.nocam video{display:none}
+.cam .frame{position:absolute;left:14%;right:14%;top:10%;bottom:18%;border:2px solid var(--white)}
+.cam .frame:before{content:'Hold the card flat in the frame';position:absolute;top:-26px;left:0;right:0;text-align:center;color:var(--white)}
+.cam .nocamtxt{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;color:var(--grey)}
+.cam.nocam .nocamtxt{display:grid}
+.cam .shutter{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:var(--yellow);color:var(--black);padding:4px 12px;box-shadow:6px 6px 0 #000}
+.fkeys{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--black);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.fkeys div{display:flex;max-width:560px;width:100%}
+.fkeys{border-top:1px solid #2a2a2a}
+.fkeys button{flex:1;display:flex;align-items:center;padding:10px 0 11px;font-size:20px;white-space:nowrap;justify-content:center}
+.fkeys button b{color:var(--white);font-weight:400}
+.fkeys button span{color:var(--grey);padding:0 4px}
+.fkeys button.on span{background:var(--white);color:#000}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.strip .px{flex:none;width:70px}
+.blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+#peek{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:10px;background:#000c}
+#peek .win{margin:0;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.pk{display:grid;grid-template-columns:110px 1fr;gap:12px;margin-top:8px}
+.pk .pic{aspect-ratio:63/88;border:2px solid var(--black)}
+.pk .nm{font-size:28px;line-height:1;color:#000}
+.stepper{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
+.stepper button{background:#111;color:var(--white);width:44px;height:40px;text-align:center;font-size:26px;box-shadow:5px 5px 0 #000}
+.stepper b{font-weight:400;font-size:30px;min-width:3ch;text-align:center;color:#000;background:#fff;border:2px solid #000;padding:0 6px}
+.rad{display:flex;flex-wrap:wrap;gap:2px 14px}
+.rad button{padding:0 6px}
+.rad button.on{color:#000;background:#ffd54a}
+.lab{color:#b0261a;margin-top:10px}
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:12px;background:#000d}
+#sheet .win{margin:0;width:100%;max-width:520px;max-height:88vh;overflow:auto}
+#sheet dt{color:var(--yellow);margin-top:10px}#sheet dd{margin:0 0 0 2ch;color:var(--white)}
+#sheet.zoom{flex-direction:column;gap:16px;background:#000c}
+#sheet.zoom .pic{width:min(80vw,380px);aspect-ratio:63/88;border:4px double var(--white)}
+#toast{position:fixed;left:8px;right:8px;bottom:46px;z-index:60;background:var(--yellow);color:#000;padding:4px 10px;display:none;gap:12px;align-items:center;justify-content:space-between;max-width:544px;margin:0 auto;box-shadow:6px 6px 0 #000}
+#toast.show{display:flex}
+#toast button{background:#000;color:var(--yellow);padding:0 8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  const { D, H } = window.DRAWER, S = () => D.S, esc = H.esc;
+  const v = (k, d) => S().view[k] || d;
+  const pad = n => String(n).padStart(3, '0');
+  const U = s => esc(s).toUpperCase();
+  const bar = (a, b, w = 30) => { const f = Math.round(a / b * w); return '█'.repeat(f) + '░'.repeat(w - f); };
+  const px = c => { const n = H.count(c.id); return `<button class="px ${n ? 'got' : 'miss'}" data-act="peek" data-id="${c.id}" data-name="${esc(c.name.toLowerCase())}">${H.pic(c, 'pix')}<span class="lb"><span>${c.num}</span>${n > 1 ? `<b>x${n}</b>` : n ? '<b>■</b>' : ''}</span></button>`; };
+  const tr = c => `<button class="tr" data-act="peek" data-id="${c.id}"><span class="c">${c.num.replace(/^0+/, '')}</span><span class="w">${esc(c.name)}</span><span class="r">${H.count(c.id) ? 'x' + H.count(c.id) : '-'}</span><span class="r y">${H.money(c.price)}</span></button>`;
+  const kv = (k, val) => `<div class="kv"><span>${k}</span><span class="dots"></span><span class="w">${val}</span></div>`;
+  /* Make card pictures look like 1980s screen graphics: draw them small and blow them up. */
+  function pixelate(root) {
+    root.querySelectorAll('.pix img').forEach(img => {
+      if (img.dataset.px) return; img.dataset.px = 1;
+      const go = () => { try { const w = img.closest('.stand') ? 40 : 46, h = img.closest('.stand') ? 40 : 64, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, w, h); cv.className = img.className; img.replaceWith(cv); } catch (e) {} };
+      if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
+    });
+  }
+  const L = {
+    shell(body, tab) {
+      const f = (k, l) => `<button class="${tab === k ? 'on' : ''}" data-act="go" data-to="${k}"><span>${l}</span></button>`;
+      return `<div class="topbar"><span class="w">Pokémon Drawer</span><button class="hp" data-act="help">? Help</button></div>${body}
+      <div class="fkeys"><div>${f('dex', 'Pokédex')}${f('binder', 'Binder')}${f('add', 'Add')}${f('sets', 'Sets')}${f('trade', 'Trade')}</div></div>`;
+    },
+    dex() {
+      const f = v('dexf', 'all'), n = D.DEX.filter(d => H.found(d.n)).length;
+      const list = D.DEX.filter(d => f === 'all' || (f === 'found') === H.found(d.n));
+      const o = (k, l) => `<button class="opt ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
+      return `<div class="win"><h1>The Pokédex</h1>${kv('Region', 'Kanto')}${kv('Found', `${n} / 151`)}<div class="prog">${bar(n, 151)}</div>
+      <div class="opts">${o('all', 'All')}${o('found', 'Found')}${o('look', 'Still looking')}</div>
+      <div class="dexgrid">${list.map(d => { const g = H.found(d.n); return `<button class="dx ${g ? 'got' : ''}" data-act="go" data-to="mon/${d.n}"><span class="no">${pad(d.n)}</span><span class="nm">${esc(d.name)}</span><span class="mk">${g ? '■' : '·'}</span></button>`; }).join('')}</div></div>`;
+    },
+    mon(n) {
+      n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
+      return `<div class="win"><button class="c" data-act="go" data-to="dex">‹ Pokédex</button><h1>${esc(d.name)}</h1>${kv('No.', pad(n))}${kv('Color', D.COLOR[d.type])}${kv('Cards owned', `${have.length} / ${all.length}`)}${face ? kv('In Pokédex', `${D.SETBY[face.set].code} ${face.num}`) : ''}
+      ${have.length ? `<div class="y" style="margin-top:10px">In your Pokédex</div><div class="strip">${have.map(px).join('')}</div><div class="g">Tap a card, then "Show in my Pokédex".</div>` : ''}
+      <div class="y" style="margin-top:10px">All ${esc(d.name)} cards</div><div class="pixgrid">${all.map(px).join('')}</div></div>`;
+    },
+    binder(a) {
+      const st = S(), sel = a || 'all', mode = v('bmode', 'grid');
+      const opts = [['all', 'All my cards'], ...st.binders.map(b => [b.id, b.name]), ...D.SETS.map(s => ['set:' + s.id, s.name])];
+      let list, title;
+      if (sel === 'all') { list = H.owned(); title = 'All my cards'; } else if (sel.startsWith('set:')) { const s = D.SETBY[sel.slice(4)]; list = H.ownedIn(s.id); title = s.name; } else { const b = st.binders.find(x => x.id === sel); list = H.binderCards(b); title = b.name; }
+      return `<div class="win cyan"><div class="bigmenu" style="margin:4px 0 0">${opts.map(([k, l]) => `<button data-act="go" data-to="binder/${encodeURIComponent(k)}" style="${k === sel ? 'background:var(--yellow);color:#000' : 'background:none;color:var(--white)'};padding:1px 6px"><b style="color:${k === sel ? '#000' : 'var(--dgrey)'}"></b>${esc(l)}</button>`).join('')}</div></div>
+      <div class="win"><h1 style="font-size:28px">${esc(title)}</h1>${kv('Cards', list.reduce((t, c) => t + H.count(c.id), 0))}${kv('Est. value', H.money(H.worthOf(list)))}
+      <div class="opts"><button class="opt ${mode === 'grid' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="grid">Pictures</button><button class="opt ${mode === 'list' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="list">List</button></div>
+      <label class="field">Find <input placeholder="type a name" data-jump="1"></label>
+      ${!list.length ? '<div class="g">No cards here yet.</div>' : mode === 'list' ? `<div class="tr hd"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>${list.map(tr).join('')}` : `<div class="pixgrid">${list.map(px).join('')}</div>`}</div>`;
+    },
+    sets() {
+      const row = s => { const h = H.ownedIn(s.id).length; return `<button class="tr" style="grid-template-columns:4ch 1fr 7ch" data-act="go" data-to="set/${s.id}"><span class="c">${s.code}</span><span class="w">${esc(s.name)} <span class="g">${s.year}</span></span><span class="r y">${h}/${s.total}</span></button><div class="prog" style="padding:0 4px 4px;font-size:15px">${bar(h, s.total, 40)}</div>`; };
+      const mine = D.SETS.filter(s => H.ownedIn(s.id).length).sort((a, b) => H.ownedIn(b.id).length / b.total - H.ownedIn(a.id).length / a.total);
+      return `<div class="win"><h1>Sets</h1><label class="field">Find <input placeholder="name, code, or year"></label><div class="y">Sets you collect</div>${mine.map(row).join('')}<div class="y" style="margin-top:8px">All sets</div>${D.SETS.map(row).join('')}</div>`;
+    },
+    set(id) {
+      const s = D.SETBY[id], all = H.setCards(id), mine = v('setmine', 'all') === 'mine', h = H.ownedIn(id);
+      return `<div class="win"><button class="c" data-act="go" data-to="sets">‹ Sets</button><h1>${esc(s.name)}</h1>${kv('Series', s.series)}${kv('Year', s.year)}${kv('You have', `${h.length} / ${s.total}`)}<div class="prog">${bar(h.length, s.total)}</div>${kv('Your cards are worth', H.money(H.worthOf(h)))}
+      <div class="opts"><button class="opt ${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">Whole set</button><button class="opt ${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">Only mine</button></div>
+      <label class="field">Find <input placeholder="name or number" data-jump="1"></label>${s.note ? `<div class="d">${s.note}.</div>` : ''}
+      <div class="pixgrid">${(mine ? h : all).map(px).join('')}</div></div>`;
+    },
+    add() {
+      const m = v('addm', 'menu');
+      const back = `<button class="c" data-act="view" data-k="addm" data-v="menu">‹ Add cards</button>`;
+      if (m === 'scan') return `<div class="win">${back}<div class="cam" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">Camera unavailable.<br>In this preview, the button adds a sample card.</div><div class="frame"></div><button class="shutter" data-act="scan">Capture</button></div></div>`;
+      if (m === 'find') return `<div class="win">${back}<label class="field">Search <input autofocus placeholder="name, set, or number" data-q="res"></label><div class="d">Example: pikachu · base 4 · 151 fire</div><div id="res"></div></div>`;
+      return `<div class="win"><h1>Add cards</h1><div class="bigmenu"><button data-act="view" data-k="addm" data-v="scan">Scan a card</button><button data-act="go" data-to="sets">Pick from a set</button><button data-act="view" data-k="addm" data-v="find">Search</button></div>
+      <div class="y" style="margin-top:10px">Recently added</div><div class="strip">${H.recent().map(px).join('')}</div></div>`;
+    },
+    results(list, q) { return q.trim() ? (list.length ? `<div class="tr hd" style="margin-top:8px"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>${list.map(c => tr(c).replace('<span class="w">' + esc(c.name), '<span class="w">' + esc(c.name) + ' <span class="g">' + D.SETBY[c.set].code + '</span>')).join('')}` : `<div class="g" style="margin-top:8px">No results for "${esc(q)}".</div>`) : ''; },
+    trade(a) {
+      const t = a || 'value';
+      const tabs = `<div class="opts">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="opt ${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">${l}</button>`).join('')}</div>`;
+      const hd = `<div class="tr hd"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>`;
+      let body;
+      if (t === 'value') { const o = H.owned().sort((a, b) => b.price * H.count(b.id) - a.price * H.count(a.id)); body = `${hd}${o.slice(0, 10).map(tr).join('')}<div class="d" style="padding:2px 4px">...${o.length - 10} more</div><div style="border-top:4px double var(--white);margin-top:6px;padding-top:4px">${kv('Estimated value', `<span class="y" style="font-size:28px">${H.money(H.worthOf(o))}</span>`)}</div><div class="d">Sample prices. Totals include duplicates.</div>`; }
+      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<div class="y">For trade</div>${sp.length ? hd + sp.map(tr).join('') : '<div class="g">Nothing for trade yet.</div>'}<div class="y" style="margin-top:8px">Doubles</div>${hd}${db.map(tr).join('')}`; }
+      else { const w = S().wants.map(id => D.BYID[id]); body = `<div class="y">Wants</div>${w.length ? hd + w.map(tr).join('') : '<div class="g">No wants yet. Tap ♥ on a card you don’t own.</div>'}`; }
+      return `<div class="win"><h1>Trade</h1>${tabs}${body}</div>`;
+    },
+    peek(c) {
+      const n = H.count(c.id), s = D.SETBY[c.set], st = S(), last = (st.copies[c.id] || []).slice(-1)[0];
+      const print = last ? last.print : (st.nextPrint && c.prints.includes(st.nextPrint) ? st.nextPrint : c.prints[0]), cond = last ? last.cond : (st.nextCond || 'NM');
+      const isFace = n && H.faceOf(c.dex) === c, spare = (st.copies[c.id] || []).some(x => x.spare);
+      setTimeout(() => pixelate(document.getElementById('peek') || document), 0);
+      return `<div class="win grey">
+      <div class="pk">${H.pic(c, 'pix')}<div><div class="nm">${esc(c.name)}</div><div>${esc(s.name)} #${c.num}</div><div>${esc(c.rarity)}</div><div>Art: ${esc(c.artist)}</div><div style="margin-top:4px">Price: <span style="color:#000">${H.money(c.price)}</span></div></div></div>
+      ${n ? `<div class="lab">Copies</div><div class="stepper"><button data-act="sub" data-id="${c.id}" aria-label="Remove one">-</button><b>${String(n).padStart(2, '0')}</b><button data-act="add" data-id="${c.id}" aria-label="Add one">+</button></div>` : `<div class="btns"><button class="btn" data-act="add" data-id="${c.id}" style="padding:6px 14px">Add to my collection</button></div>`}
+      <div class="lab">Print</div><div class="rad">${c.prints.map(p => `<button class="${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="lab">Condition</div><div class="rad">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="btns" style="margin-top:14px"><button class="btn ${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}">♥ ${H.hearted(c.id) ? 'Favorited' : n ? 'Favorite' : 'Want it'}</button><button class="btn" data-act="zoom" data-id="${c.id}">View large</button>${n ? `<button class="btn ${isFace ? 'on' : ''}" data-act="face" data-id="${c.id}">${isFace ? '✓ In Pokédex' : 'Show in Pokédex'}</button><button class="btn ${spare ? 'on' : ''}" data-act="spare" data-id="${c.id}">${spare ? '✓ For trade' : 'For trade'}</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`;
+    },
+    zoom(c) { setTimeout(() => { const s = document.getElementById('sheet'); s.className = 'zoom'; pixelate(s); }); return `${H.pic(c, 'pix')}<button class="btn" data-act="sheet-close">Close</button>`; },
+    intro(note) { return `<div class="win grey"><span class="tt">Welcome</span><p>${note}</p><div class="btns"><button class="btn" data-act="intro-ok">Got it</button></div></div>`; },
+    help(list, note) { return `<div class="win"><span class="tt">Help</span><h1>How to use the app</h1><dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="g">${note}</p><div class="btns"><button class="btn hot" data-act="sheet-close">Close</button><button class="btn" data-act="reset">Reset sample cards</button></div></div>`; },
+    after() {
+      pixelate(document);
+      const inp = document.querySelector('[data-jump]'); if (!inp) return;
+      inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); document.querySelectorAll('.px.flash').forEach(t => t.classList.remove('flash')); if (!q) return; const all = [...document.querySelectorAll('.pixgrid .px, .tr[data-id]')]; const t = all.find(t => (t.dataset.name || D.BYID[t.dataset.id].name.toLowerCase()).startsWith(q)) || all.find(t => D.BYID[t.dataset.id].num.replace(/^0+/, '') === q); if (t) { t.classList.add('flash'); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    },
+  };
+  window.LOOK = L;
+})();
+</script>
+</body>
+</html>

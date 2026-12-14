@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-look="modern">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon Drawer · Modern</title>
+<meta name="theme-color" content="#e6e6e2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6e6e2;--panel:#f4f4f1;--ink:#121212;--mute:#8a8a85;--line:#121212;--hair:#c9c9c4;--org:#ff4f00;--key:#dcdcd7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.35 'Inter Tight',system-ui,sans-serif;-webkit-user-select:none;user-select:none;letter-spacing:-.005em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
+input{font:inherit}
+#app{max-width:540px;margin:0 auto;padding:0 0 110px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.mute{color:var(--mute)}
+.org{color:var(--org)}
+.top{display:grid;grid-template-columns:1fr auto auto;align-items:end;border-bottom:1px solid var(--line);padding:14px 14px 8px;gap:12px}
+.brand{font:800 15px/1 'Inter Tight';letter-spacing:-.02em}
+.brand span{display:block;font:400 10px/1 'JetBrains Mono';letter-spacing:.08em;color:var(--mute);margin-top:5px;text-transform:uppercase}
+.status{display:flex;gap:4px;align-items:center}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--hair)}
+.status i.on{background:var(--org)}
+.help{display:flex;align-items:center;gap:6px;font:700 10px 'JetBrains Mono';letter-spacing:.08em;text-transform:uppercase}
+.help b{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px 'Inter Tight'}
+.cell{border-bottom:1px solid var(--line);padding:12px 14px}
+.lab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.huge{font:800 104px/.82 'Inter Tight';letter-spacing:-.065em;margin:6px 0 0;display:flex;align-items:flex-end;gap:6px}
+.huge small{font:500 22px/1 'Inter Tight';letter-spacing:-.02em;color:var(--mute);padding-bottom:6px}
+h1{font:800 56px/.88 'Inter Tight';letter-spacing:-.055em;margin:4px 0 0;word-break:break-word}
+.dots{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:12px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--hair)}
+.dots i.on{background:var(--ink)}
+.segs{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;width:max-content}
+.segs button{padding:8px 14px;font:700 10px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;border-left:1px solid var(--line)}
+.segs button:first-child{border-left:0}
+.segs button.on{background:var(--ink);color:var(--bg)}
+.dex{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line)}
+.dex button{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);aspect-ratio:63/88;position:relative;padding:0;overflow:hidden;background:var(--panel)}
+.dex button:nth-child(5n){border-right:0}
+.dex .n{position:absolute;left:4px;top:3px;font:500 9px 'JetBrains Mono';color:var(--mute);z-index:2}
+.dex .got .n{background:var(--ink);color:#fff;padding:1px 3px;left:0;top:0}
+.dex .got .pic{position:absolute;inset:0}
+.dex .nm{position:absolute;left:4px;right:4px;bottom:4px;font:600 10px/1.05 'Inter Tight';color:var(--mute);letter-spacing:-.01em}
+.pic{display:block;position:relative;overflow:hidden;background:#d6d6d1}
+.pic>img{display:block;width:100%;height:100%;object-fit:cover}
+.pic .stand{display:none}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:7% 6%;background:#fff}
+.stand .sn{font:700 9px/1 'Inter Tight';align-self:flex-start}
+.stand img{width:84%;object-fit:contain}
+.stand .sx{font:500 7px 'JetBrains Mono';color:var(--mute);align-self:flex-end}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.cards.four{grid-template-columns:repeat(4,1fr)}
+.cd{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:8px;position:relative;background:var(--panel)}
+.cards .cd:nth-child(3n){border-right:0}
+.cards.four .cd:nth-child(3n){border-right:1px solid var(--hair)}.cards.four .cd:nth-child(4n){border-right:0}
+.cd .pic{aspect-ratio:63/88}
+.cd .meta{display:flex;justify-content:space-between;margin-top:6px;font:500 9px 'JetBrains Mono';color:var(--mute)}
+.cd .meta b{color:var(--org);font-weight:700}
+.cd.miss{background:transparent}
+.cd.miss .pic{opacity:.18;filter:grayscale(1)}
+.cd.flash{outline:2px solid var(--org);outline-offset:-2px;z-index:2}
+.find{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:0 14px;background:var(--panel)}
+.find span{font:700 10px 'JetBrains Mono';letter-spacing:.06em;color:var(--mute)}
+.find input{flex:1;border:0;background:none;padding:14px 0;outline:0;font:600 17px 'Inter Tight';color:var(--ink);min-width:0}
+.find input::placeholder{color:#b1b1ab}
+.back{font:700 10px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;display:inline-block;padding:4px 0 8px}
+.setrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;width:100%;border-bottom:1px solid var(--line);padding:12px 14px}
+.setrow b{display:block;font:800 26px/1 'Inter Tight';letter-spacing:-.04em}
+.setrow .pc{font:800 44px/.8 'Inter Tight';letter-spacing:-.06em}
+.setrow .pc small{font-size:16px}
+.line{height:3px;background:var(--hair);margin-top:8px;grid-column:1/-1}
+.line i{display:block;height:100%;background:var(--org)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.keys button{aspect-ratio:1;background:var(--key);border-radius:18px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 -3px 0 #0000001a,0 1px 0 #fff}
+.keys button b{font:800 26px/1 'Inter Tight';letter-spacing:-.04em}
+.keys button.o{background:var(--org);color:#fff}
+.keys button.d{background:var(--ink);color:var(--bg)}
+.keys button:nth-child(3){grid-column:span 2;aspect-ratio:auto;min-height:104px}
+.cam{position:relative;aspect-ratio:3/4;background:#111;margin:0 14px 14px;border-radius:22px;overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam.nocam video{display:none}
+.cam .frame{position:absolute;left:13%;right:13%;top:10%;bottom:20%;border:1px solid #fff9;border-radius:10px}
+.cam .frame:before,.cam .frame:after{content:'';position:absolute;width:10px;height:10px;background:var(--org);border-radius:50%}
+.cam .frame:before{left:-5px;top:-5px}.cam .frame:after{right:-5px;bottom:-5px}
+.cam .hint{position:absolute;top:12px;left:14px;color:#fff;font:700 10px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase}
+.cam .nocamtxt{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;color:#aaa}
+.cam.nocam .nocamtxt{display:grid}
+.shutter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:70px;height:70px;border-radius:50%;background:var(--org);box-shadow:0 0 0 4px #111,0 0 0 6px #fff9}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;width:100%;border-bottom:1px solid var(--hair);padding:9px 14px}
+.row .pic{aspect-ratio:63/88}
+.row b{display:block;font-weight:600}
+.row .p{font:700 13px 'JetBrains Mono'}
+.strip{display:flex;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
+.strip .cd{flex:none;width:92px;border-bottom:0}
+.empty{padding:14px;color:var(--mute)}
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.bot div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:540px;width:100%}
+nav.bot button{background:var(--key);border-radius:12px;padding:7px 8px 6px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 -2px 0 #0000001a}
+nav.bot button .mono{font-size:9px}
+nav.bot button i{width:6px;height:6px;border-radius:50%;background:#b5b5b0}
+nav.bot button.on i{background:var(--org)}
+nav.bot button.add{background:var(--org);color:#fff}
+nav.bot button.add i{background:#fff}
+nav.bot button b{font:800 14px/1 'Inter Tight';letter-spacing:-.02em}
+#peek{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;pointer-events:none}
+body.peeking:after{content:'';position:fixed;inset:0;background:#e6e6e2cc;backdrop-filter:blur(3px);z-index:30}
+#peek .in{pointer-events:auto;width:100%;max-width:540px;background:var(--panel);border-top:1px solid var(--line);max-height:90vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom);animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24%);opacity:.6}}
+.pk{display:grid;grid-template-columns:132px 1fr;border-bottom:1px solid var(--line)}
+.pk .pic{aspect-ratio:63/88;margin:12px}
+.pk .data{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.pk .data>div{padding:8px 12px;border-bottom:1px solid var(--hair)}
+.pk .data>div:last-child{border-bottom:0;flex:1}
+.pk h3{font:800 26px/.92 'Inter Tight';letter-spacing:-.04em;margin:2px 0 0}
+.pk .x{float:right;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px 'Inter Tight'}
+.cnt{display:grid;grid-template-columns:64px 1fr 64px;border-bottom:1px solid var(--line)}
+.cnt button{height:64px;font:500 30px/1 'Inter Tight';text-align:center;background:var(--key)}
+.cnt button.p{background:var(--ink);color:var(--bg)}
+.cnt div{display:flex;align-items:center;justify-content:center;gap:10px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.cnt div b{font:800 42px/1 'Inter Tight';letter-spacing:-.05em}
+.addone{width:100%;padding:20px 14px;background:var(--org);color:#fff;font:800 22px/1 'Inter Tight';letter-spacing:-.03em;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.pr{padding:10px 14px;border-bottom:1px solid var(--hair)}
+.pr .segs{margin-top:6px;max-width:100%;flex-wrap:wrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 14px 14px}
+.acts button{background:var(--key);border-radius:12px;padding:12px;font:600 14px 'Inter Tight';display:flex;justify-content:space-between;align-items:center}
+.acts button i{width:7px;height:7px;border-radius:50%;background:#b5b5b0}
+.acts button.on i{background:var(--org)}
+#sheet{position:fixed;inset:0;z-index:50;background:#e6e6e2e6;backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{width:100%;max-width:540px;background:var(--panel);border-top:1px solid var(--line);max-height:90vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+#sheet h3{font:800 34px/.9 'Inter Tight';letter-spacing:-.05em;margin:0;padding:14px}
+#sheet dl{margin:0;border-top:1px solid var(--line)}
+#sheet .it{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 14px;border-bottom:1px solid var(--hair)}
+#sheet dt{font:800 17px 'Inter Tight';letter-spacing:-.02em}#sheet dd{margin:2px 0 0;color:#444}
+#sheet .ok{display:block;margin:14px 14px 0;width:calc(100% - 28px);padding:16px;border-radius:14px;background:var(--ink);color:var(--bg);font:800 17px 'Inter Tight';text-align:center}
+#sheet .quiet{display:block;margin:10px auto 0;font:700 10px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#sheet.zoom{flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#sheet.zoom .pic{width:min(80vw,380px);aspect-ratio:63/88;border-radius:10px}
+#sheet.zoom .zx{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 18px 'Inter Tight';text-align:center}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);opacity:0;transition:.18s;z-index:60;background:var(--ink);color:var(--bg);padding:10px 8px 10px 14px;border-radius:99px;display:flex;gap:12px;align-items:center;font-weight:600;white-space:nowrap;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:var(--org);color:#fff;border-radius:99px;padding:5px 12px;font:700 10px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  const { D, H } = window.DRAWER, S = () => D.S, esc = H.esc;
+  const v = (k, d) => S().view[k] || d;
+  const pad = n => String(n).padStart(3, '0');
+  const cd = c => { const n = H.count(c.id); return `<button class="cd ${n ? '' : 'miss'}" data-act="peek" data-id="${c.id}" data-name="${esc(c.name.toLowerCase())}">${H.pic(c)}<span class="meta"><span>${D.SETBY[c.set].code} ${c.num}</span>${n > 1 ? `<b>×${n}</b>` : ''}</span></button>`; };
+  const lab = (a, b) => `<div class="lab"><span class="mono mute">${a}</span><span class="mono mute">${b || ''}</span></div>`;
+  const L = {
+    shell(body, tab) {
+      const tabs = [['dex', 'Pokédex'], ['binder', 'Binder'], ['add', 'Add'], ['sets', 'Sets'], ['trade', 'Trade']];
+      const idx = tabs.findIndex(t => t[0] === tab);
+      return `<div class="top"><div class="brand">Pokémon Drawer<span>Card collection</span></div><div class="status">${tabs.map((t, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div><button class="help" data-act="help">Help<b>?</b></button></div>${body}
+      <nav class="bot"><div>${tabs.map(([k, l], i) => `<button class="${k === tab ? 'on' : ''} ${k === 'add' ? 'add' : ''}" data-act="go" data-to="${k}"><span style="display:flex;justify-content:space-between;align-items:center"><span class="mono">0${i + 1}</span><i></i></span><b>${l}</b></button>`).join('')}</div></nav>`;
+    },
+    dex() {
+      const f = v('dexf', 'all'), n = D.DEX.filter(d => H.found(d.n)).length;
+      const list = D.DEX.filter(d => f === 'all' || (f === 'found') === H.found(d.n));
+      const sg = (k, l) => `<button class="${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
+      return `<div class="cell">${lab('Pokédex · Kanto', '01/05')}<div class="huge">${n}<small>/151 found</small></div><div class="dots">${D.DEX.map(d => `<i class="${H.found(d.n) ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="cell"><div class="segs">${sg('all', 'All')}${sg('found', 'Found')}${sg('look', 'Still looking')}</div></div>
+      <div class="dex" style="border-top:0">${list.map(d => { const c = H.faceOf(d.n); return `<button class="${c ? 'got' : ''}" data-act="go" data-to="mon/${d.n}" aria-label="${esc(d.name)}"><span class="n">${pad(d.n)}</span>${c ? H.pic(c) : `<span class="nm">${esc(d.name)}</span>`}</button>`; }).join('')}</div>`;
+    },
+    mon(n) {
+      n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
+      return `<div class="cell"><button class="back" data-act="go" data-to="dex">← Pokédex</button>${lab('No. ' + pad(n) + ' · ' + D.COLOR[d.type], face ? 'Shown: ' + D.SETBY[face.set].code + ' ' + face.num : '')}<h1>${esc(d.name)}</h1><div class="huge" style="font-size:64px">${have.length}<small>/${all.length} cards</small></div></div>
+      ${have.length ? `<div class="cell" style="border-bottom:0">${lab('In your Pokédex', 'Tap a card, then “Show in my Pokédex”')}</div><div class="strip">${have.map(cd).join('')}</div>` : ''}
+      <div class="cell" style="border-bottom:0;border-top:1px solid var(--line)">${lab('All ' + esc(d.name) + ' cards', all.length)}</div><div class="cards">${all.map(cd).join('')}</div>`;
+    },
+    binder(a) {
+      const st = S(), sel = a || 'all';
+      const opts = [['all', 'All my cards'], ...st.binders.map(b => [b.id, b.name]), ...D.SETS.map(s => ['set:' + s.id, s.name])];
+      let list, title;
+      if (sel === 'all') { list = H.owned(); title = 'All my cards'; } else if (sel.startsWith('set:')) { const s = D.SETBY[sel.slice(4)]; list = H.ownedIn(s.id); title = s.name; } else { const b = st.binders.find(x => x.id === sel); list = H.binderCards(b); title = b.name; }
+      return `<div class="cell">${lab('Binder', '02/05')}<h1 style="font-size:44px">${esc(title)}</h1><div style="display:flex;gap:18px;margin-top:10px"><div>${lab('Cards')}<b style="font:800 30px/1 'Inter Tight';letter-spacing:-.04em">${list.reduce((t, c) => t + H.count(c.id), 0)}</b></div><div>${lab('Est. value')}<b style="font:800 30px/1 'Inter Tight';letter-spacing:-.04em" class="org">${H.money(H.worthOf(list))}</b></div></div></div>
+      <div class="cell" style="overflow-x:auto;scrollbar-width:none"><div class="segs">${opts.map(([k, l]) => `<button class="${k === sel ? 'on' : ''}" data-act="go" data-to="binder/${encodeURIComponent(k)}" style="white-space:nowrap">${esc(l)}</button>`).join('')}</div></div>
+      <label class="find"><span>FIND</span><input placeholder="Type a name" data-jump="1"></label>
+      ${list.length ? `<div class="cards" style="border-top:0">${list.map(cd).join('')}</div>` : '<div class="empty">No cards here yet.</div>'}`;
+    },
+    sets() {
+      const row = s => { const h = H.ownedIn(s.id).length, p = Math.round(h / s.total * 100); return `<button class="setrow" data-act="go" data-to="set/${s.id}"><span><span class="mono mute">${s.code} · ${s.year}</span><b>${esc(s.name)}</b><span class="mono mute">${h}/${s.total} · ${s.series}</span></span><span class="pc">${p}<small>%</small></span><span class="line"><i style="width:${p}%"></i></span></button>`; };
+      const mine = D.SETS.filter(s => H.ownedIn(s.id).length).sort((a, b) => H.ownedIn(b.id).length / b.total - H.ownedIn(a.id).length / a.total);
+      return `<div class="cell">${lab('Sets', '04/05')}<h1>Sets</h1></div><label class="find"><span>FIND</span><input placeholder="Name, code, or year"></label><div class="cell" style="border-bottom:1px solid var(--line)">${lab('Sets you collect', mine.length)}</div>${mine.map(row).join('')}<div class="cell">${lab('All sets', D.SETS.length)}</div>${D.SETS.map(row).join('')}`;
+    },
+    set(id) {
+      const s = D.SETBY[id], all = H.setCards(id), mine = v('setmine', 'all') === 'mine', h = H.ownedIn(id);
+      return `<div class="cell"><button class="back" data-act="go" data-to="sets">← Sets</button>${lab(s.code + ' · ' + s.series, s.year)}<h1>${esc(s.name)}</h1><div style="display:flex;align-items:flex-end;justify-content:space-between"><div class="huge" style="font-size:72px">${h.length}<small>/${s.total}</small></div><div style="text-align:right">${lab('Yours')}<b style="font:800 26px/1 'Inter Tight';letter-spacing:-.04em" class="org">${H.money(H.worthOf(h))}</b></div></div><div class="line" style="margin-top:12px"><i style="width:${h.length / s.total * 100}%"></i></div></div>
+      <div class="cell"><div class="segs"><button class="${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">Whole set</button><button class="${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">Only mine</button></div>${s.note ? `<div class="mono mute" style="margin-top:8px">${s.note}</div>` : ''}</div>
+      <label class="find"><span>FIND</span><input placeholder="Name or number" data-jump="1"></label>
+      <div class="cards four" style="border-top:0">${(mine ? h : all).map(cd).join('')}</div>`;
+    },
+    add() {
+      const m = v('addm', 'menu');
+      const back = `<button class="back" data-act="view" data-k="addm" data-v="menu">← Add cards</button>`;
+      if (m === 'scan') return `<div class="cell" style="border:0">${back}<h1>Scan</h1></div><div class="cam" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">Camera unavailable. In this preview, the button adds a sample card.</div><div class="frame"></div><div class="hint">Hold the card flat in the frame</div><button class="shutter" data-act="scan" aria-label="Capture"></button></div>`;
+      if (m === 'find') return `<div class="cell">${back}<h1>Search</h1></div><label class="find"><span>FIND</span><input autofocus placeholder="Name, set, or number" data-q="res"></label><div class="cell mono mute">Example: pikachu · base 4 · 151 fire</div><div id="res"></div>`;
+      return `<div class="cell">${lab('Add', '03/05')}<h1>Add cards</h1></div><div class="keys"><button class="o" data-act="view" data-k="addm" data-v="scan"><span class="mono">01</span><b>Scan a card</b></button><button class="d" data-act="go" data-to="sets"><span class="mono">02</span><b>Pick from a set</b></button><button data-act="view" data-k="addm" data-v="find"><span class="mono">03</span><b>Search</b></button></div>
+      <div class="cell" style="border-bottom:0;border-top:1px solid var(--line)">${lab('Recently added')}</div><div class="strip">${H.recent().map(cd).join('')}</div>`;
+    },
+    results(list, q) { return q.trim() ? (list.length ? `<div class="cards four">${list.map(cd).join('')}</div>` : `<div class="empty">No results for “${esc(q)}”.</div>`) : ''; },
+    trade(a) {
+      const t = a || 'value';
+      const tabs = `<div class="cell"><div class="segs">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">${l}</button>`).join('')}</div></div>`;
+      const rows = list => list.map(c => `<button class="row" data-act="peek" data-id="${c.id}">${H.pic(c)}<span><b>${esc(c.name)}</b><span class="mono mute">${D.SETBY[c.set].code} ${c.num}${H.count(c.id) > 1 ? ' · ×' + H.count(c.id) : ''}</span></span><span class="p">${H.money(c.price)}</span></button>`).join('');
+      let body;
+      if (t === 'value') { const o = H.owned(); body = `<div class="cell">${lab('Estimated value', 'Sample prices')}<div class="huge org" style="font-size:84px">${H.money(H.worthOf(o))}</div><div class="mono mute" style="margin-top:10px">${o.reduce((n, c) => n + H.count(c.id), 0)} cards · Totals include duplicates</div></div>${rows(o.sort((a, b) => b.price - a.price).slice(0, 8))}`; }
+      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<div class="cell">${lab('For trade', sp.length)}</div>${rows(sp) || '<div class="empty">Nothing for trade yet.</div>'}<div class="cell" style="border-top:1px solid var(--line)">${lab('Doubles', db.length)}</div>${rows(db)}`; }
+      else { const w = S().wants.map(id => D.BYID[id]); body = `<div class="cell">${lab('Wants', w.length)}</div>${rows(w) || '<div class="empty">No wants yet. Tap ♥ on a card you don’t own.</div>'}`; }
+      return `<div class="cell">${lab('Trade', '05/05')}<h1>Trade</h1></div>${tabs}${body}`;
+    },
+    peek(c) {
+      const n = H.count(c.id), s = D.SETBY[c.set], st = S(), last = (st.copies[c.id] || []).slice(-1)[0];
+      const print = last ? last.print : (st.nextPrint && c.prints.includes(st.nextPrint) ? st.nextPrint : c.prints[0]), cond = last ? last.cond : (st.nextCond || 'NM');
+      const isFace = n && H.faceOf(c.dex) === c, spare = (st.copies[c.id] || []).some(x => x.spare);
+      return `<div class="in"><div class="pk">${H.pic(c)}<div class="data"><div><button class="x" data-act="close" aria-label="Close">✕</button><span class="mono mute">${s.code} ${c.num} · ${esc(s.name)}</span><h3>${esc(c.name)}</h3></div><div>${lab('Rarity')}${esc(c.rarity)}</div><div>${lab('Art')}${esc(c.artist)}</div><div>${lab('Price')}<b class="org" style="font:800 22px 'Inter Tight'">${H.money(c.price)}</b></div></div></div>
+      ${n ? `<div class="cnt"><button data-act="sub" data-id="${c.id}" aria-label="Remove one">−</button><div><b>${n}</b><span class="mono mute">in your<br>collection</span></div><button class="p" data-act="add" data-id="${c.id}" aria-label="Add one">+</button></div>` : `<button class="addone" data-act="add" data-id="${c.id}">Add to my collection<span>+</span></button>`}
+      <div class="pr">${lab('Print')}<div class="segs">${c.prints.map(p => `<button class="${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div></div>
+      <div class="pr">${lab('Condition')}<div class="segs">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div></div>
+      <div class="acts"><button class="${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}">♥ ${H.hearted(c.id) ? 'Favorited' : n ? 'Favorite' : 'Want it'}<i></i></button><button data-act="zoom" data-id="${c.id}">View large<i></i></button>${n ? `<button class="${isFace ? 'on' : ''}" data-act="face" data-id="${c.id}">Show in Pokédex<i></i></button><button class="${spare ? 'on' : ''}" data-act="spare" data-id="${c.id}">For trade<i></i></button>` : ''}</div></div>`;
+    },
+    zoom(c) { setTimeout(() => document.getElementById('sheet').className = 'zoom'); return `${H.pic(c)}<button class="zx" data-act="sheet-close" aria-label="Close">✕</button>`; },
+    intro(note) { return `<div class="in"><div class="hd"><span class="mono mute">Preview</span><span class="mono org">● Modern</span></div><h3>Pokémon Drawer</h3><p style="padding:0 14px;margin:0">${note}</p><button class="ok" data-act="intro-ok">Got it</button></div>`; },
+    help(list, note) { return `<div class="in"><div class="hd"><span class="mono mute">Help</span><button class="mono" data-act="sheet-close">Close ✕</button></div><h3>How to use the app</h3><dl>${list.map(([a, b], i) => `<div class="it"><span class="mono mute">0${i + 1}</span><div><dt>${a}</dt><dd>${b}</dd></div></div>`).join('')}</dl><p class="mono mute" style="padding:0 14px;text-transform:none;letter-spacing:0;font-size:12px">${note}</p><button class="ok" data-act="sheet-close">Close</button><button class="quiet" data-act="reset">Reset sample cards</button></div>`; },
+    after() {
+      const inp = document.querySelector('[data-jump]'); if (!inp) return;
+      inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); document.querySelectorAll('.cd.flash').forEach(t => t.classList.remove('flash')); if (!q) return; const all = [...document.querySelectorAll('.cards .cd')]; const t = all.find(t => t.dataset.name.startsWith(q)) || all.find(t => t.dataset.name.includes(q) || D.BYID[t.dataset.id].num.replace(/^0+/, '') === q); if (t) { t.classList.add('flash'); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    },
+  };
+  window.LOOK = L;
+})();
+</script>
+</body>
+</html>

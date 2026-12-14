@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-look="candy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon Drawer · Candy Neon</title>
+<meta name="theme-color" content="#170b2e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#170b2e;--ink2:#24124a;--pink:#ff5fa2;--lime:#c6ff3d;--cyan:#3df2ff;--lemon:#ffe14d;--grape:#a66bff;--paper:#fff7fb;--mute:#b9a9dc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ink);color:var(--paper);font:500 15px/1.4 'M PLUS Rounded 1c',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(circle at 1px 1px,#ffffff14 1px,transparent 1.5px) 0 0/18px 18px,var(--ink);min-height:100vh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+#app{max-width:520px;margin:0 auto;padding:0 16px 120px}
+.top{display:flex;align-items:center;gap:10px;padding:18px 0 10px}
+.logo{font:400 22px/1 'Dela Gothic One',sans-serif;letter-spacing:.5px}
+.logo i{font-style:normal;color:var(--pink);text-shadow:0 0 12px #ff5fa288}
+.kana{font:800 10px/1 'M PLUS Rounded 1c';color:var(--cyan);letter-spacing:3px;display:block;margin-top:5px}
+.help{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--lemon);color:var(--ink);font-weight:800;font-size:13px;padding:7px 12px 7px 8px;border-radius:99px;box-shadow:0 3px 0 #b39a16}
+.help b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--lemon);font-size:12px}
+h1{font:400 34px/1.05 'Dela Gothic One',sans-serif;margin:8px 0 4px;letter-spacing:.3px}
+h2{font:400 18px/1.2 'Dela Gothic One';margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{font:800 10px 'M PLUS Rounded 1c';color:var(--cyan);letter-spacing:2px}
+.big{display:flex;align-items:baseline;gap:8px;margin:6px 0 10px}
+.big b{font:400 54px/1 'Dela Gothic One';color:var(--lime);text-shadow:0 0 18px #c6ff3d66}
+.big span{color:var(--mute);font-weight:700}
+.bar{height:14px;border-radius:99px;background:var(--ink2);overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff22}
+.bar i{display:block;height:100%;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--pink) 0 8px,#ff86ba 8px 16px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{padding:8px 14px;border-radius:99px;background:var(--ink2);font-weight:800;font-size:13px;box-shadow:inset 0 0 0 2px #ffffff1c}
+.chip.on{background:var(--cyan);color:var(--ink);box-shadow:0 3px 0 #1aa9b3}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+.grid.four{grid-template-columns:repeat(4,1fr);gap:10px}
+.mon{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
+.mon .face{width:100%;aspect-ratio:63/88;border-radius:12px;position:relative}
+.mon:nth-child(odd) .face{transform:rotate(-2deg)}.mon:nth-child(even) .face{transform:rotate(1.6deg)}
+.mon .face .pic{position:absolute;inset:0;border:4px solid #fff;border-radius:12px;box-shadow:0 5px 0 #0006,0 0 0 2px var(--ink)}
+.mon .gap{width:100%;aspect-ratio:63/88;border-radius:14px;border:2px dashed #a66bff88;display:grid;place-items:center;position:relative}
+.mon .gap img{width:70%;filter:brightness(0) invert(1);opacity:.09}
+.mon .gap em{position:absolute;bottom:6px;font:400 13px 'Dela Gothic One';font-style:normal;color:var(--grape)}
+.mon .nm{font-size:11px;font-weight:800;color:var(--mute);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon.got .nm{color:var(--paper)}
+.pic{display:block;position:relative;overflow:hidden;border-radius:8px;background:#2e1c58}
+.pic>img{display:block;width:100%;height:100%;object-fit:cover}
+.pic .stand{display:none}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:7% 6%;background:linear-gradient(#fff,#fff) padding-box}
+.pic.noimg[data-type=Fire] .stand{background:#ffd0c0}.pic.noimg[data-type=Water] .stand{background:#c8e6ff}.pic.noimg[data-type=Grass] .stand{background:#d4f5c0}.pic.noimg[data-type=Lightning] .stand{background:#fff1a8}.pic.noimg[data-type=Psychic] .stand{background:#ead2ff}.pic.noimg[data-type=Fighting] .stand{background:#f0d6c0}.pic.noimg[data-type=Colorless] .stand{background:#f0eef4}.pic.noimg[data-type=Darkness] .stand{background:#cfcadc}.pic.noimg[data-type=Dragon] .stand{background:#efe2b4}
+.stand .sn{font-weight:800;font-size:9px;color:var(--ink);align-self:flex-start;line-height:1.1}
+.stand img{width:82%;object-fit:contain}
+.stand .sx{font-size:7px;font-weight:800;color:#0008;align-self:flex-end}
+.tile{position:relative;padding:0;display:block}
+.tile .pic{aspect-ratio:63/88;border-radius:9px;box-shadow:0 4px 0 #0007}
+.tile.miss .pic{opacity:.22;filter:grayscale(1)}
+.tile .n{position:absolute;top:-6px;right:-6px;background:var(--lime);color:var(--ink);font:400 12px/1 'Dela Gothic One';padding:5px 7px;border-radius:99px;box-shadow:0 2px 0 #6f9a12}
+.tile.flash .pic{outline:3px solid var(--cyan);outline-offset:2px}
+.tag{display:inline-block;background:var(--pink);color:#fff;font:800 12px/1 'M PLUS Rounded 1c';padding:6px 10px 6px 14px;border-radius:4px 10px 10px 4px;transform:rotate(-3deg);position:relative;box-shadow:0 3px 0 #b02e68}
+.tag:before{content:'';position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--ink)}
+.search{display:flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border-radius:16px;padding:4px 6px 4px 14px;box-shadow:0 4px 0 #8e7bb8;margin:12px 0}
+.search input{flex:1;border:0;background:none;padding:10px 0;font-weight:700;color:var(--ink);outline:0;min-width:0}
+.search input::placeholder{color:#8e7bb8}
+.search svg{flex:none}
+.setrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;margin:0 0 12px;border-radius:20px;background:var(--ink2);box-shadow:inset 0 0 0 2px #ffffff14}
+.ring{--p:0;width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--lime) calc(var(--p)*1%),#ffffff1a 0)}
+.ring b{width:42px;height:42px;border-radius:50%;background:var(--ink2);display:grid;place-items:center;font:400 13px 'Dela Gothic One'}
+.setrow .t{flex:1;min-width:0}.setrow .t b{display:block;font:400 17px 'Dela Gothic One'}.setrow .t span{font-size:12px;color:var(--mute);font-weight:700}
+.code{font:400 11px 'Dela Gothic One';background:var(--grape);padding:5px 8px;border-radius:8px}
+.seg{display:inline-flex;background:var(--ink2);border-radius:99px;padding:4px;gap:2px;box-shadow:inset 0 0 0 2px #ffffff14}
+.seg button{padding:7px 14px;border-radius:99px;font-weight:800;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--pink);color:#fff}
+.hero{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.hero .art{width:130px;height:130px;flex:none;border-radius:50%;background:radial-gradient(circle,#ff5fa255 0,transparent 70%);display:grid;place-items:center}
+.hero .art img{width:118px;filter:drop-shadow(0 6px 0 #0006)}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--cyan);padding:6px 0}
+.addbig{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.addbig button{border-radius:22px;padding:18px 14px;text-align:left;font:400 18px/1.1 'Dela Gothic One';min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.addbig .scan{background:var(--lime);color:var(--ink);box-shadow:0 5px 0 #6f9a12;grid-row:span 2;min-height:232px}
+.addbig .pick{background:var(--cyan);color:var(--ink);box-shadow:0 5px 0 #1aa9b3}
+.addbig .find{background:var(--pink);color:#fff;box-shadow:0 5px 0 #b02e68}
+.addbig small{font:800 11px 'M PLUS Rounded 1c';opacity:.75}
+.cam{position:relative;border-radius:26px;overflow:hidden;background:#000;aspect-ratio:3/4;margin:12px 0}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam.nocam video{display:none}
+.cam .frame{position:absolute;left:12%;right:12%;top:10%;bottom:16%;border-radius:18px;box-shadow:0 0 0 2000px #170b2e88}
+.cam .frame:before,.cam .frame:after{content:'';position:absolute;inset:-4px;border-radius:20px;border:4px solid var(--lime);clip-path:polygon(0 0,22% 0,22% 4px,4px 4px,4px 16%,0 16%,0 84%,4px 84%,4px calc(100% - 4px),22% calc(100% - 4px),22% 100%,78% 100%,78% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 84%,100% 84%,100% 16%,calc(100% - 4px) 16%,calc(100% - 4px) 4px,78% 4px,78% 0,100% 0,100% 100%,0 100%);filter:drop-shadow(0 0 8px var(--lime))}
+.cam .frame:after{display:none}
+.cam .hint{position:absolute;top:14px;left:0;right:0;text-align:center;font-weight:800;font-size:13px}
+.cam .nocamtxt{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;color:var(--mute);font-weight:700}
+.cam.nocam .nocamtxt{display:grid}
+.shutter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 6px #fff,0 0 24px var(--pink);font:400 11px 'Dela Gothic One';color:#fff}
+.money{background:var(--ink2);border-radius:24px;padding:20px;margin:12px 0;box-shadow:inset 0 0 0 2px #ffffff14;text-align:center}
+.money b{display:block;font:400 46px/1 'Dela Gothic One';color:var(--lemon);text-shadow:0 0 16px #ffe14d66;margin:8px 0}
+.money span{color:var(--mute);font-weight:700;font-size:13px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px dotted #ffffff1c;width:100%;text-align:left}
+.row .pic{width:46px;aspect-ratio:63/88;flex:none}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:800}.row .t span{font-size:12px;color:var(--mute)}
+.empty{color:var(--mute);font-weight:700;padding:16px 0}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin:0 -16px;padding-left:16px;scrollbar-width:none}
+.strip .tile{flex:none;width:76px}
+nav.bot{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:#fff;border-radius:99px;box-shadow:0 6px 0 #0007,0 0 0 3px var(--ink);z-index:20}
+nav.bot button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 11px;border-radius:99px;color:var(--ink);font-weight:800;font-size:10px}
+nav.bot button svg{width:22px;height:22px}
+nav.bot button.on{background:var(--ink);color:var(--lime)}
+nav.bot .plus{width:56px;height:56px;border-radius:50%;background:var(--pink);color:#fff;justify-content:center;margin:0 4px;box-shadow:0 4px 0 #b02e68}
+nav.bot .plus svg{width:26px;height:26px}
+#peek{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;pointer-events:none}
+#peek .in{pointer-events:auto;width:100%;max-width:520px;background:var(--paper);color:var(--ink);border-radius:28px 28px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 0 #0004,0 -2px 0 3px var(--ink);max-height:86vh;overflow:auto;animation:up .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes up{from{transform:translateY(40%)}}
+body.peeking:after{content:'';position:fixed;inset:0;background:#170b2eaa;z-index:30}
+.ph{display:flex;gap:14px}
+.ph .pic{width:118px;aspect-ratio:63/88;flex:none;border-radius:10px;box-shadow:0 0 0 4px #fff,0 5px 0 4px #0002}
+.ph h3{font:400 21px/1.1 'Dela Gothic One';margin:2px 0 4px}
+.ph .meta{font-size:12px;font-weight:700;color:#6c5c90}
+.x{margin-left:auto;align-self:flex-start;width:38px;height:38px;border-radius:50%;background:#efe6f8;display:grid;place-items:center;flex:none}
+.step{display:flex;align-items:center;gap:10px;margin:16px 0 6px}
+.step .rb{width:52px;height:52px;border-radius:50%;font:400 26px/1 'Dela Gothic One';background:var(--ink);color:var(--lime);box-shadow:0 4px 0 #000}
+.step .rb.minus{background:#efe6f8;color:var(--ink);box-shadow:0 4px 0 #cbbbe0}
+.step .cnt{font:400 32px/1 'Dela Gothic One';min-width:44px;text-align:center}
+.step .lbl{font-weight:800;font-size:12px;color:#6c5c90}
+.addone{width:100%;margin:16px 0 6px;padding:16px;border-radius:18px;background:var(--pink);color:#fff;font:400 18px 'Dela Gothic One';box-shadow:0 5px 0 #b02e68}
+.lab{font:800 11px 'M PLUS Rounded 1c';letter-spacing:2px;color:#8e7bb8;margin:14px 0 6px;text-transform:uppercase}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchips button{padding:7px 12px;border-radius:99px;background:#efe6f8;font-weight:800;font-size:12px}
+.pchips button.on{background:var(--ink);color:var(--lime)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts button{padding:10px 14px;border-radius:14px;background:#efe6f8;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
+.acts .heart.on{background:var(--pink);color:#fff}
+#sheet{position:fixed;inset:0;z-index:50;background:#170b2ecc;display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{width:100%;max-width:520px;background:var(--paper);color:var(--ink);border-radius:28px 28px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+#sheet h3{font:400 24px/1.1 'Dela Gothic One';margin:0 0 10px}
+#sheet dl{margin:0}#sheet dt{font:400 15px 'Dela Gothic One';margin:14px 0 2px;color:#b02e68}#sheet dd{margin:0;font-weight:500}
+#sheet .ok{width:100%;margin-top:18px;padding:14px;border-radius:16px;background:var(--ink);color:var(--lime);font:400 16px 'Dela Gothic One'}
+#sheet .quiet{display:block;margin:12px auto 0;font-weight:800;color:#8e7bb8;font-size:13px}
+#sheet.zoom{background:#170b2ef2;align-items:center;flex-direction:column;gap:16px}
+#sheet.zoom .pic{width:min(78vw,380px);aspect-ratio:63/88;border-radius:16px;box-shadow:0 0 0 6px #fff,0 0 40px var(--pink)}
+#sheet.zoom .zx{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ink);font:400 20px 'Dela Gothic One'}
+#toast{position:fixed;left:50%;bottom:96px;white-space:nowrap;font-size:14px;transform:translate(-50%,30px);opacity:0;transition:.2s;z-index:60;background:var(--lime);color:var(--ink);font-weight:800;border-radius:99px;padding:10px 10px 10px 18px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 0 #6f9a12;max-width:92vw;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:var(--ink);color:var(--lime);border-radius:99px;padding:6px 12px;font-weight:800}
+.sticker{display:inline-block;transform:rotate(4deg);background:var(--lemon);color:var(--ink);font:400 11px 'Dela Gothic One';padding:5px 9px;border-radius:8px;box-shadow:0 2px 0 #b39a16}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  const { D, H } = window.DRAWER, S = () => D.S, esc = H.esc;
+  const I = {
+    dex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3"/></svg>',
+    binder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8h6M9 12h6"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    sets: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg>',
+    trade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>',
+    find: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8e7bb8" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+    x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  };
+  const tile = (c, o = {}) => `<button class="tile ${H.count(c.id) ? '' : 'miss'}" data-act="peek" data-id="${c.id}" data-name="${esc(c.name.toLowerCase())}">${H.pic(c)}${H.count(c.id) > 1 ? `<span class="n">×${H.count(c.id)}</span>` : ''}</button>`;
+  const v = (k, d) => S().view[k] || d;
+  const L = {
+    shell(body, tab) {
+      const nb = (t, label, icon) => `<button class="${tab === t ? 'on' : ''}" data-act="go" data-to="${t}">${icon}${label}</button>`;
+      return `<div class="top"><div><div class="logo">Pokémon <i>Drawer</i></div><span class="kana">ポケモン・ドロワー</span></div><button class="help" data-act="help"><b>?</b>Help</button></div>${body}
+      <nav class="bot">${nb('dex', 'Pokédex', I.dex)}${nb('binder', 'Binder', I.binder)}<button class="plus ${tab === 'add' ? 'on' : ''}" data-act="go" data-to="add" aria-label="Add cards">${I.plus}</button>${nb('sets', 'Sets', I.sets)}${nb('trade', 'Trade', I.trade)}</nav>`;
+    },
+    dex() {
+      const f = v('dexf', 'all'), n = D.DEX.filter(d => H.found(d.n)).length;
+      const list = D.DEX.filter(d => f === 'all' || (f === 'found') === H.found(d.n));
+      const ch = (k, l) => `<button class="chip ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
+      return `<h1>The Pokédex</h1><div class="big"><b>${n}</b><span>of 151 found · Kanto</span></div><div class="bar"><i style="width:${n / 1.51}%"></i></div>
+      <div class="chips">${ch('all', 'All')}${ch('found', 'Found')}${ch('look', 'Still looking')}</div>
+      <div class="grid">${list.map(d => { const c = H.faceOf(d.n); return c ? `<button class="mon got" data-act="go" data-to="mon/${d.n}"><span class="face">${H.pic(c)}</span></button>` : `<button class="mon" data-act="go" data-to="mon/${d.n}"><span class="gap"><img loading="lazy" src="${D.sprite(d.n)}" alt=""><em>${String(d.n).padStart(3, '0')}</em></span><span class="nm">${esc(d.name)}</span></button>`; }).join('')}</div>`;
+    },
+    mon(n) {
+      n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
+      return `<button class="back" data-act="go" data-to="dex">‹ Pokédex</button>
+      <div class="hero"><div class="art"><img src="${D.sprite(n)}" alt=""></div><div><span class="sticker">No. ${String(n).padStart(3, '0')}</span><h1>${esc(d.name)}</h1><div style="color:var(--mute);font-weight:700">You have ${have.length} of ${all.length} cards</div></div></div>
+      ${have.length ? `<h2>In your Pokédex <small>マイ・カード</small></h2><div class="strip">${have.map(c => `<div class="tile" style="width:76px">${tile(c)}</div>`).join('')}</div><div style="font-size:12px;color:var(--mute);font-weight:700;margin-top:-4px">Tap a card, then “Show in my Pokédex.”${face ? ' Now showing: ' + esc(D.SETBY[face.set].name) + '.' : ''}</div>` : ''}
+      <h2>Every ${esc(d.name)} card</h2><div class="grid">${all.map(c => tile(c)).join('')}</div>`;
+    },
+    binder(a) {
+      const st = S(); const sel = a || 'all';
+      const opts = [['all', 'All my cards'], ...st.binders.map(b => [b.id, b.name]), ...D.SETS.map(s => ['set:' + s.id, s.name])];
+      let list, title;
+      if (sel === 'all') { list = H.owned(); title = 'All my cards'; }
+      else if (sel.startsWith('set:')) { const s = D.SETBY[sel.slice(4)]; list = H.ownedIn(s.id); title = s.name; }
+      else { const b = st.binders.find(x => x.id === sel); list = H.binderCards(b); title = b.name; }
+      const copies = list.reduce((t, c) => t + H.count(c.id), 0);
+      return `<h1>${esc(title)}</h1><div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="color:var(--mute);font-weight:700">${copies} cards</span><span class="tag">≈ ${H.money(H.worthOf(list))}</span></div>
+      <div class="strip" style="padding-top:10px">${opts.map(([k, l]) => `<button class="chip ${k === sel ? 'on' : ''}" style="flex:none" data-act="go" data-to="binder/${encodeURIComponent(k)}">${esc(l)}</button>`).join('')}</div>
+      <label class="search">${I.find}<input placeholder="Type a name to jump to it" data-jump="1" aria-label="Jump to a card"></label>
+      ${list.length ? `<div class="grid four" id="bgrid">${list.map(c => tile(c)).join('')}</div>` : '<div class="empty">No cards here yet.</div>'}`;
+    },
+    sets() {
+      const row = s => { const h = H.ownedIn(s.id).length, p = Math.round(h / s.total * 100); return `<button class="setrow" data-act="go" data-to="set/${s.id}"><span class="ring" style="--p:${p}"><b>${p}%</b></span><span class="t"><b>${esc(s.name)}</b><span>${h} of ${s.total} · ${s.series} · ${s.year}</span></span><span class="code">${s.code}</span></button>`; };
+      const mine = D.SETS.filter(s => H.ownedIn(s.id).length).sort((a, b) => H.ownedIn(b.id).length / b.total - H.ownedIn(a.id).length / a.total);
+      return `<h1>Sets</h1><label class="search">${I.find}<input placeholder="Find a set by name, code, or year" aria-label="Find a set"></label><h2>Sets you collect <small>コレクション</small></h2>${mine.map(row).join('')}<h2>Every set</h2>${D.SETS.map(row).join('')}`;
+    },
+    set(id) {
+      const s = D.SETBY[id], all = H.setCards(id), mine = v('setmine', 'all') === 'mine', h = H.ownedIn(id);
+      const list = mine ? h : all;
+      return `<button class="back" data-act="go" data-to="sets">‹ Sets</button><div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">${esc(s.name)}</h1><span class="code">${s.code}</span></div>
+      <div class="big"><b>${h.length}</b><span>of ${s.total} cards</span></div><div class="bar"><i style="width:${h.length / s.total * 100}%"></i></div>
+      <div style="display:flex;align-items:center;gap:10px;margin:14px 0 0;flex-wrap:wrap"><div class="seg"><button class="${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">Whole set</button><button class="${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">Only mine</button></div><span class="tag">yours ≈ ${H.money(H.worthOf(h))}</span></div>
+      <label class="search">${I.find}<input placeholder="Find a card by name or number" data-jump="1" aria-label="Find a card"></label>
+      ${s.note ? `<div style="font-size:12px;color:var(--mute);font-weight:700;margin-bottom:10px">${s.note}.</div>` : ''}
+      <div class="grid four">${list.map(c => tile(c)).join('')}</div>`;
+    },
+    add() {
+      const m = v('addm', 'menu');
+      if (m === 'scan') return `<button class="back" data-act="view" data-k="addm" data-v="menu">‹ Add cards</button><h1>Scan</h1><div class="cam" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">Camera unavailable. In this preview, the button adds a sample card.</div><div class="frame"></div><div class="hint">Hold the card flat inside the frame</div><button class="shutter" data-act="scan">SNAP</button></div>`;
+      if (m === 'find') return `<button class="back" data-act="view" data-k="addm" data-v="menu">‹ Add cards</button><h1>Search</h1><label class="search">${I.find}<input autofocus placeholder="Name, set, or number" data-q="res" aria-label="Search"></label><div style="font-size:12px;color:var(--mute);font-weight:700">Try “pikachu”, “base 4”, or “151 fire”.</div><div id="res" style="margin-top:14px"></div>`;
+      const rec = H.recent();
+      return `<h1>Add cards</h1><div class="addbig"><button class="scan" data-act="view" data-k="addm" data-v="scan"><span>Scan<br>a card</span><small>Point your camera at it</small></button><button class="pick" data-act="go" data-to="sets"><span>Pick from a set</span><small>Tap the cards you have</small></button><button class="find" data-act="view" data-k="addm" data-v="find"><span>Search</span><small>Name, set, number</small></button></div>
+      <h2>Just added <small>ニュー</small></h2><div class="strip">${rec.map(c => tile(c)).join('')}</div>`;
+    },
+    results(list, q) { return q.trim() ? (list.length ? `<div class="grid four">${list.map(c => tile(c)).join('')}</div>` : `<div class="empty">Nothing matches “${esc(q)}”.</div>`) : ''; },
+    trade(a) {
+      const t = a || 'value';
+      const tabs = `<div class="seg" style="margin:8px 0 6px">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">${l}</button>`).join('')}</div>`;
+      const rows = list => list.length ? list.map(c => `<button class="row" data-act="peek" data-id="${c.id}">${H.pic(c)}<span class="t"><b>${esc(c.name)}</b><span>${esc(D.SETBY[c.set].name)} · ${c.num}${H.count(c.id) > 1 ? ' · you have ' + H.count(c.id) : ''}</span></span><span class="tag">≈ ${H.money(c.price)}</span></button>`).join('') : '';
+      let body;
+      if (t === 'value') { const o = H.owned(); body = `<div class="money"><span>Estimated value</span><b>${H.money(H.worthOf(o))}</b><span>${o.reduce((n, c) => n + H.count(c.id), 0)} cards · sample prices</span></div><h2>Worth the most</h2>${rows(o.sort((a, b) => b.price - a.price).slice(0, 8))}`; }
+      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<h2>For trade</h2>${rows(sp) || '<div class="empty">Nothing marked for trade yet.</div>'}<h2>Doubles</h2><div style="font-size:12px;color:var(--mute);font-weight:700">You have more than one of these.</div>${rows(db)}`; }
+      else { const w = S().wants.map(id => D.BYID[id]); body = `<h2>Wants</h2>${rows(w) || '<div class="empty">You have no wants yet. Tap ♥ on a card you don’t have.</div>'}`; }
+      return `<h1>Trade</h1>${tabs}${body}`;
+    },
+    peek(c) {
+      const n = H.count(c.id), s = D.SETBY[c.set], st = S(), last = (st.copies[c.id] || []).slice(-1)[0];
+      const print = last ? last.print : (st.nextPrint && c.prints.includes(st.nextPrint) ? st.nextPrint : c.prints[0]), cond = last ? last.cond : (st.nextCond || 'NM');
+      const isFace = n && H.faceOf(c.dex) === c;
+      return `<div class="in"><div class="ph">${H.pic(c)}<div style="flex:1;min-width:0"><h3>${esc(c.name)}</h3><div class="meta">${esc(s.name)} · ${c.num} · ${esc(c.rarity)}<br>Art by ${esc(c.artist)}</div><div style="margin-top:10px"><span class="tag">≈ ${H.money(c.price)}</span></div></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+      ${n ? `<div class="step"><button class="rb minus" data-act="sub" data-id="${c.id}" aria-label="Take one out">−</button><span class="cnt">${n}</span><button class="rb" data-act="add" data-id="${c.id}" aria-label="Add one">+</button><span class="lbl">in your<br>collection</span></div>` : `<button class="addone" data-act="add" data-id="${c.id}">Add to my collection</button>`}
+      <div class="lab">Print</div><div class="pchips">${c.prints.map(p => `<button class="${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="lab">Condition</div><div class="pchips">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="acts"><button class="heart ${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}">♥ ${H.hearted(c.id) ? "Favorited" : n ? "Favorite" : "Want it"}</button><button data-act="zoom" data-id="${c.id}">See it big</button>${n ? `<button data-act="face" data-id="${c.id}">${isFace ? '✓ In my Pokédex' : 'Show in my Pokédex'}</button><button data-act="spare" data-id="${c.id}">${(st.copies[c.id] || []).some(x => x.spare) ? '✓ For trade' : 'For trade'}</button>` : ''}</div></div>`;
+    },
+    zoom(c) { setTimeout(() => document.getElementById('sheet').className = 'zoom'); return `${H.pic(c)}<button class="zx" data-act="sheet-close" aria-label="Close">✕</button>`; },
+    intro(note) { return `<div class="in"><span class="sticker">プロトタイプ</span><h3 style="margin-top:12px">Candy Neon</h3><p>${note}</p><button class="ok" data-act="intro-ok">Got it</button></div>`; },
+    help(list, note) { return `<div class="in"><h3>How to use the app</h3><dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p style="font-size:13px;color:#6c5c90">${note}</p><button class="ok" data-act="sheet-close">Close</button><button class="quiet" data-act="reset">Reset sample cards</button></div>`; },
+    after() {
+      const inp = document.querySelector('[data-jump]'); if (!inp) return;
+      inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); document.querySelectorAll('.tile.flash').forEach(t => t.classList.remove('flash')); if (!q) return; const t = [...document.querySelectorAll('.grid .tile')].find(t => t.dataset.name.startsWith(q)) || [...document.querySelectorAll('.grid .tile')].find(t => t.dataset.name.includes(q) || (D.BYID[t.dataset.id].num.replace(/^0+/, '') === q)); if (t) { t.classList.add('flash'); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    },
+  };
+  window.LOOK = L;
+})();
+</script>
+</body>
+</html>

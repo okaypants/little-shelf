@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-look="desk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pokémon Drawer · Desktop</title>
+<meta name="theme-color" content="#377f7c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#377f7c;--face:#d4d0c8;--light:#ffffff;--shade:#808080;--dark:#2b2b2b;--ink:#111;--title:#24317e;--title2:#3a4ba8;--sel:#24317e;--yellow:#fff3a6;--pink:#ff8fb1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--desk);color:var(--ink);font:400 15px/1.35 'Atkinson Hyperlegible',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
+input{font:inherit}
+#app{max-width:540px;margin:0 auto;padding:10px 10px 96px}
+.raised{background:var(--face);box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--light),inset -2px -2px 0 var(--shade),inset 2px 2px 0 #eeeae2}
+.sunken{background:#fff;box-shadow:inset 1px 1px 0 var(--shade),inset -1px -1px 0 var(--light),inset 2px 2px 0 var(--dark),inset -2px -2px 0 #e6e2da}
+.btn{background:var(--face);box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--light),inset -2px -2px 0 var(--shade),inset 2px 2px 0 #eeeae2;padding:8px 14px;font-weight:700;font-size:14px;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+.btn:active,.btn.on{box-shadow:inset 1px 1px 0 var(--dark),inset -1px -1px 0 var(--light),inset 2px 2px 0 var(--shade);background:#c8c4bc}
+.btn.on{background:repeating-conic-gradient(#d4d0c8 0 25%,#e8e5df 0 50%) 0 0/4px 4px}
+.btn.pri{outline:1px solid var(--ink);outline-offset:-1px}
+.win{margin:0 0 12px;padding:3px}
+.tb{display:flex;align-items:center;gap:8px;background:var(--title);color:#fff;padding:4px 4px 4px 8px;font-weight:700;font-size:14px;min-height:30px}
+.tb .ico{width:14px;height:14px;flex:none;border-radius:3px;background:var(--pink);box-shadow:inset -2px -2px 0 #c25578}
+.tb .ico.y{background:#ffd84a;box-shadow:inset -2px -2px 0 #b8941a}.tb .ico.g{background:#7fd6a0;box-shadow:inset -2px -2px 0 #3f9a63}.tb .ico.b{background:#8ec5ff;box-shadow:inset -2px -2px 0 #3e7fc2}
+.tb .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .x{width:24px;height:22px;display:grid;place-items:center;color:var(--ink);font:700 13px/1 'Atkinson Hyperlegible';padding:0}
+.body{padding:12px 10px}
+h1{font:700 26px/1.1 'Atkinson Hyperlegible';margin:0 0 4px}
+h2{font:700 13px/1 'Atkinson Hyperlegible';margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+h2:after{content:'';flex:1;height:0;border-top:1px solid var(--shade);border-bottom:1px solid var(--light)}
+.mute{color:#555}
+.small{font-size:13px}
+.pbar{height:24px;padding:3px;margin:8px 0 4px;display:flex;gap:2px;overflow:hidden}
+.pbar i{width:9px;flex:none;background:var(--sel)}
+.stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.stat b{font:400 26px/1 'Silkscreen',monospace}
+.tabs{display:flex;gap:2px;padding:0 4px;margin-top:4px;position:relative;z-index:1}
+.tabs button{padding:6px 12px;font-weight:700;font-size:13px;background:var(--face);box-shadow:inset 1px 1px 0 var(--light),inset -1px 0 0 var(--dark),inset -2px 0 0 var(--shade);border-radius:4px 4px 0 0;margin-top:3px}
+.tabs button.on{margin-top:0;padding-bottom:9px;margin-bottom:-2px}
+.tabbody{padding:12px 10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}
+.grid.three{grid-template-columns:repeat(3,1fr)}
+.ic{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;min-width:0}
+.ic .frame{width:100%;aspect-ratio:63/88;padding:3px;position:relative}
+.ic .frame .pic{width:100%;height:100%}
+.ic.miss .frame{background:#ebe8e2}
+.ic.miss .pic{opacity:.25;filter:grayscale(1)}
+.ic .lb{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.ic.flash .lb,.ic:focus-visible .lb{background:var(--sel);color:#fff;outline:1px dotted #fff;outline-offset:-1px}
+.ic .q{position:absolute;right:-4px;top:-4px;background:var(--yellow);border:1px solid var(--ink);font:400 11px/1 'Silkscreen';padding:3px 4px}
+.mon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px}
+.mon .box{width:100%;aspect-ratio:63/88;display:grid;place-items:center;position:relative}
+.mon.miss .box img{width:84%;height:84%;object-fit:contain}
+.mon.got .box .pic{width:100%;height:100%}
+.mon.miss .box img{filter:grayscale(1) contrast(.5) brightness(1.4);opacity:.45}
+.mon .no{font-size:12px;color:#333}
+.mon.got .no{color:var(--ink);font-weight:700}
+.mon .chk{position:absolute;right:3px;top:3px;width:14px;height:14px;background:#7fd6a0;border:1px solid var(--ink);display:grid;place-items:center;font-size:10px;line-height:1}
+.pic{display:block;position:relative;overflow:hidden;background:#e4e1da}
+.pic>img{display:block;width:100%;height:100%;object-fit:cover}
+.pic .stand{display:none}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;background:#fff}
+.stand img{width:84%;object-fit:contain}
+.field{display:flex;align-items:center;gap:8px;margin:10px 0}
+.field label{font-weight:700;font-size:13px;flex:none}
+.field .sunken{flex:1;display:flex;padding:2px 4px}
+.field input{flex:1;border:0;background:none;outline:0;padding:7px 4px;min-width:0;font-size:16px}
+.radios{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0}
+.radio{display:inline-flex;align-items:center;gap:7px;font-size:14px;min-height:30px}
+.radio:before{content:'';width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:inset 1px 1px 0 var(--shade),inset -1px -1px 0 var(--light),inset 2px 2px 0 var(--dark)}
+.radio.on:before{background:radial-gradient(circle,var(--ink) 0 3px,#fff 3.5px)}
+.setrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 6px}
+.setrow+.setrow{border-top:1px dotted var(--shade)}
+.setrow .code{font:400 12px 'Silkscreen';width:44px;text-align:center;padding:6px 0;flex:none}
+.setrow .t{flex:1;min-width:0}.setrow .t b{display:block}
+.setrow .pbar{height:16px;padding:2px;margin:5px 0 0}.setrow .pbar i{width:6px}
+.list{max-height:none}
+.row{display:flex;align-items:center;gap:10px;width:100%;padding:6px}
+.row:nth-child(even){background:#f3f1ec}
+.row .pic{width:34px;aspect-ratio:63/88;flex:none}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px}.row .t span{font-size:12px;color:#555}
+.row .p{font:400 13px 'Silkscreen'}
+.empty{padding:12px 4px;color:#444}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.strip .ic{flex:none;width:76px}
+.big3{display:grid;gap:10px}
+.big3 button{display:flex;align-items:center;gap:14px;padding:14px;font-weight:700;font-size:17px}
+.big3 .ico{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--ink);border-radius:8px;font-size:20px}
+.big3 small{display:block;font-weight:400;font-size:13px;color:#444}
+.cam{position:relative;aspect-ratio:3/4;background:#000;margin:4px 0 0}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam.nocam video{display:none}
+.cam .frame{position:absolute;left:13%;right:13%;top:9%;bottom:20%;border:2px dotted #fff}
+.cam .hint{position:absolute;top:10px;left:0;right:0;text-align:center;color:#fff;font-size:13px}
+.cam .nocamtxt{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;color:#ccc}
+.cam.nocam .nocamtxt{display:grid}
+.cam .snap{position:absolute;bottom:14px;left:50%;transform:translateX(-50%)}
+.money{font:400 40px/1 'Silkscreen',monospace;margin:6px 0}
+.bin{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.bin .btn{flex:none;white-space:nowrap;font-size:13px;min-height:34px;padding:6px 10px}
+.back{font-weight:700;font-size:13px;color:var(--title);text-decoration:underline;margin-bottom:8px;display:inline-block}
+.hero{display:flex;gap:12px;align-items:center}
+.hero .art{width:104px;height:104px;flex:none;padding:6px}
+.hero .art img{width:100%;height:100%;object-fit:contain}
+nav.task{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:4px 6px calc(4px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+nav.task>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:540px;width:100%}
+nav.task .btn{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:12px;min-height:52px}
+nav.task .btn .g{font-size:18px;line-height:1}
+nav.task .btn.add{background:var(--yellow)}
+#peek{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#1d3f3d88}
+#peek .win{width:100%;max-width:520px;max-height:88vh;overflow:auto;margin:0;animation:pop .14s steps(3)}
+@keyframes pop{from{transform:scale(.92);opacity:.5}}
+.pk{display:grid;grid-template-columns:116px 1fr;gap:12px}
+.pk .frame{padding:3px}.pk .pic{aspect-ratio:63/88}
+.pk h3{font:700 21px/1.1 'Atkinson Hyperlegible';margin:0 0 6px}
+.pk dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:13px}.pk dt{color:#555}.pk dd{margin:0;font-weight:700}
+.step{display:flex;align-items:center;gap:8px;margin:12px 0 2px}
+.step .btn{width:46px;justify-content:center;font-size:20px}
+.step .cnt{font:400 26px/1 'Silkscreen';padding:7px 12px;min-width:64px;text-align:center}
+.grp{margin-top:12px;padding:14px 10px 8px;position:relative;border:1px solid var(--shade);box-shadow:1px 1px 0 var(--light),inset 1px 1px 0 var(--light)}
+.grp>.gl{position:absolute;top:-9px;left:8px;background:var(--face);padding:0 4px;font-size:13px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#sheet{position:fixed;inset:0;z-index:50;background:#1d3f3d99;display:flex;align-items:center;justify-content:center;padding:12px}
+#sheet .win{width:100%;max-width:500px;max-height:88vh;overflow:auto;margin:0}
+#sheet dl{margin:0}#sheet dt{font-weight:700;margin:12px 0 2px;display:flex;gap:8px;align-items:center}#sheet dd{margin:0 0 0 22px;font-size:14px}
+#sheet dt:before{content:'';width:12px;height:12px;flex:none;background:var(--pink);border:1px solid var(--ink)}
+#sheet.zoom{flex-direction:column;gap:14px}
+#sheet.zoom .frame{width:min(80vw,380px);padding:4px}#sheet.zoom .pic{aspect-ratio:63/88}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:10px;padding:8px 8px 8px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+#toast.show{display:flex;background:var(--yellow);border:1px solid var(--ink);box-shadow:3px 3px 0 #0006}
+#toast button{background:var(--face);box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--light);padding:4px 10px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../shared.js"></script>
+<script>
+(function () {
+  const { D, H } = window.DRAWER, S = () => D.S, esc = H.esc;
+  const v = (k, d) => S().view[k] || d;
+  const pad = n => String(n).padStart(3, '0');
+  const pbar = (a, b, n = 34) => `<div class="pbar sunken">${'<i></i>'.repeat(Math.round(a / b * n))}</div>`;
+  const win = (title, body, o = {}) => `<div class="win raised"><div class="tb"><span class="ico ${o.c || ''}"></span><span class="t">${title}</span>${o.x ? `<button class="x raised" data-act="${o.x}" aria-label="Close">✕</button>` : ''}</div><div class="body">${body}</div></div>`;
+  const ic = c => { const n = H.count(c.id); return `<button class="ic ${n ? '' : 'miss'}" data-act="peek" data-id="${c.id}" data-name="${esc(c.name.toLowerCase())}"><span class="frame ${n ? 'raised' : 'sunken'}">${H.pic(c)}${n > 1 ? `<span class="q">×${n}</span>` : ''}</span><span class="lb">${D.SETBY[c.set].code} ${c.num}</span></button>`; };
+  const L = {
+    shell(body, tab) {
+      const b = (k, l, g) => `<button class="btn ${k === tab ? 'on' : ''} ${k === 'add' ? 'add' : ''}" data-act="go" data-to="${k}"><span class="g">${g}</span>${l}</button>`;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;color:#fff"><b style="font-size:17px">Pokémon Drawer</b><button class="btn" data-act="help" style="min-height:34px;padding:5px 12px;color:var(--ink)">? Help</button></div>${body}
+      <nav class="task raised"><div>${b('dex', 'Pokédex', '◉')}${b('binder', 'Binder', '▤')}${b('add', 'Add', '+')}${b('sets', 'Sets', '▦')}${b('trade', 'Trade', '⇄')}</div></nav>`;
+    },
+    dex() {
+      const f = v('dexf', 'all'), n = D.DEX.filter(d => H.found(d.n)).length;
+      const list = D.DEX.filter(d => f === 'all' || (f === 'found') === H.found(d.n));
+      const t = (k, l) => `<button class="${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
+      return win('Pokédex', `<div class="stat"><h1>The Pokédex</h1><b>${n}/151</b></div><div class="mute small">Kanto · ${n} found</div>${pbar(n, 151)}`, { c: '' }) +
+      `<div class="tabs">${t('all', 'All')}${t('found', 'Found')}${t('look', 'Still looking')}</div><div class="tabbody raised"><div class="grid">${list.map(d => { const g = H.found(d.n), c = H.faceOf(d.n); return g ? `<button class="mon got" data-act="go" data-to="mon/${d.n}" aria-label="${esc(d.name)}"><span class="box sunken" style="padding:3px">${H.pic(c)}</span><span class="no">${pad(d.n)}</span></button>` : `<button class="mon miss" data-act="go" data-to="mon/${d.n}" aria-label="${esc(d.name)}"><span class="box sunken"><img loading="lazy" src="${D.sprite(d.n)}" alt=""></span><span class="no">${pad(d.n)}</span></button>`; }).join('')}</div></div>`;
+    },
+    mon(n) {
+      n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
+      return win(esc(d.name), `<button class="back" data-act="go" data-to="dex">‹ Pokédex</button><div class="hero"><span class="art sunken"><img src="${D.sprite(n)}" alt=""></span><div><div class="mute small">No. ${pad(n)} · ${D.COLOR[d.type]}</div><h1>${esc(d.name)}</h1><div class="small">You have ${have.length} of ${all.length} cards</div>${pbar(have.length, all.length || 1, 16)}</div></div>
+      ${have.length ? `<h2>In your Pokédex</h2><div class="strip">${have.map(ic).join('')}</div><div class="mute small">Tap a card, then “Show in my Pokédex.”${face ? ' Showing: ' + D.SETBY[face.set].name + '.' : ''}</div>` : ''}
+      <h2>All ${esc(d.name)} cards</h2><div class="grid three">${all.map(ic).join('')}</div>`, { c: 'y' });
+    },
+    binder(a) {
+      const st = S(), sel = a || 'all';
+      const opts = [['all', 'All my cards'], ...st.binders.map(b => [b.id, b.name]), ...D.SETS.map(s => ['set:' + s.id, s.name])];
+      let list, title;
+      if (sel === 'all') { list = H.owned(); title = 'All my cards'; } else if (sel.startsWith('set:')) { const s = D.SETBY[sel.slice(4)]; list = H.ownedIn(s.id); title = s.name; } else { const b = st.binders.find(x => x.id === sel); list = H.binderCards(b); title = b.name; }
+      return win('Binder', `<div class="bin">${opts.map(([k, l]) => `<button class="btn ${k === sel ? 'on' : ''}" data-act="go" data-to="binder/${encodeURIComponent(k)}">${esc(l)}</button>`).join('')}</div>
+      <div class="stat" style="margin-top:8px"><h1>${esc(title)}</h1></div><div class="small">${list.reduce((t, c) => t + H.count(c.id), 0)} cards · worth about <b>${H.money(H.worthOf(list))}</b></div>
+      <div class="field"><label for="bj">Find</label><span class="sunken"><input id="bj" placeholder="Type a name" data-jump="1"></span></div>
+      ${list.length ? `<div class="grid">${list.map(ic).join('')}</div>` : '<div class="empty">No cards here yet.</div>'}`, { c: 'b' });
+    },
+    sets() {
+      const row = s => { const h = H.ownedIn(s.id).length; return `<button class="setrow" data-act="go" data-to="set/${s.id}"><span class="code raised">${s.code}</span><span class="t"><b>${esc(s.name)}</b><span class="small mute">${h} of ${s.total} · ${s.year}</span>${pbar(h, s.total, 24)}</span></button>`; };
+      const mine = D.SETS.filter(s => H.ownedIn(s.id).length).sort((a, b) => H.ownedIn(b.id).length / b.total - H.ownedIn(a.id).length / a.total);
+      return win('Sets', `<h1>Sets</h1><div class="field"><label for="sf">Find</label><span class="sunken"><input id="sf" placeholder="Name, code, or year"></span></div><h2>Sets you collect</h2>${mine.map(row).join('')}<h2>All sets</h2>${D.SETS.map(row).join('')}`, { c: 'g' });
+    },
+    set(id) {
+      const s = D.SETBY[id], all = H.setCards(id), mine = v('setmine', 'all') === 'mine', h = H.ownedIn(id);
+      return win(esc(s.name), `<button class="back" data-act="go" data-to="sets">‹ Sets</button><div class="stat"><h1>${esc(s.name)}</h1><b>${h.length}/${s.total}</b></div><div class="small mute">${s.code} · ${s.series} · ${s.year} · yours worth ${H.money(H.worthOf(h))}</div>${pbar(h.length, s.total)}
+      <div class="radios"><button class="radio ${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">Whole set</button><button class="radio ${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">Only mine</button></div>
+      <div class="field"><label for="sj">Find</label><span class="sunken"><input id="sj" placeholder="Name or number" data-jump="1"></span></div>${s.note ? `<div class="small mute" style="margin-bottom:8px">${s.note}.</div>` : ''}
+      <div class="grid">${(mine ? h : all).map(ic).join('')}</div>`, { c: 'g' });
+    },
+    add() {
+      const m = v('addm', 'menu');
+      const back = `<button class="back" data-act="view" data-k="addm" data-v="menu">‹ Add cards</button>`;
+      if (m === 'scan') return win('Scan', `${back}<div class="cam sunken" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">Camera unavailable. In this preview, the button adds a sample card.</div><div class="frame"></div><div class="hint">Hold the card flat in the frame</div><button class="btn pri snap" data-act="scan">Capture</button></div>`, { c: 'y' });
+      if (m === 'find') return win('Search', `${back}<div class="field"><label for="q">Search</label><span class="sunken"><input id="q" autofocus placeholder="Name, set, or number" data-q="res"></span></div><div class="small mute">Example: pikachu, base 4, or 151 fire.</div><div id="res" style="margin-top:12px"></div>`, { c: 'y' });
+      return win('Add cards', `<h1>Add cards</h1><div class="big3" style="margin-top:10px"><button class="raised" data-act="view" data-k="addm" data-v="scan"><span class="ico" style="background:var(--yellow)">◎</span><span>Scan a card<small>Use your camera</small></span></button><button class="raised" data-act="go" data-to="sets"><span class="ico" style="background:#bfe6cc">▦</span><span>Pick from a set<small>Tap the cards you have</small></span></button><button class="raised" data-act="view" data-k="addm" data-v="find"><span class="ico" style="background:#cfe4ff">⌕</span><span>Search<small>Name, set, or number</small></span></button></div>
+      <h2>Recently added</h2><div class="strip">${H.recent().map(ic).join('')}</div>`, { c: 'y' });
+    },
+    results(list, q) { return q.trim() ? (list.length ? `<div class="grid">${list.map(ic).join('')}</div>` : `<div class="empty">No results for “${esc(q)}”.</div>`) : ''; },
+    trade(a) {
+      const t = a || 'value';
+      const tabs = `<div class="tabs">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">${l}</button>`).join('')}</div>`;
+      const rows = list => list.length ? `<div class="sunken" style="padding:2px">${list.map(c => `<button class="row" data-act="peek" data-id="${c.id}">${H.pic(c)}<span class="t"><b>${esc(c.name)}</b><span>${esc(D.SETBY[c.set].name)} · ${c.num}${H.count(c.id) > 1 ? ' · ×' + H.count(c.id) : ''}</span></span><span class="p">${H.money(c.price)}</span></button>`).join('')}</div>` : '';
+      let body;
+      if (t === 'value') { const o = H.owned(); body = `<div class="small mute">Estimated value</div><div class="money">${H.money(H.worthOf(o))}</div><div class="small mute">${o.reduce((n, c) => n + H.count(c.id), 0)} cards · Sample prices · Totals include duplicates</div><h2>Most valuable</h2>${rows(o.sort((a, b) => b.price - a.price).slice(0, 8))}`; }
+      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<h2>For trade</h2>${rows(sp) || '<div class="empty">Nothing for trade yet.</div>'}<h2>Doubles</h2>${rows(db)}`; }
+      else { const w = S().wants.map(id => D.BYID[id]); body = `<h2>Wants</h2>${rows(w) || '<div class="empty">No wants yet. Tap ♥ on a card you don’t own.</div>'}`; }
+      return win('Trade', `<h1>Trade</h1>`, { c: 'b' }) + tabs + `<div class="tabbody raised">${body}</div>`;
+    },
+    peek(c) {
+      const n = H.count(c.id), s = D.SETBY[c.set], st = S(), last = (st.copies[c.id] || []).slice(-1)[0];
+      const print = last ? last.print : (st.nextPrint && c.prints.includes(st.nextPrint) ? st.nextPrint : c.prints[0]), cond = last ? last.cond : (st.nextCond || 'NM');
+      const isFace = n && H.faceOf(c.dex) === c, spare = (st.copies[c.id] || []).some(x => x.spare);
+      return win(esc(c.name), `<div class="pk"><span class="frame raised">${H.pic(c)}</span><div><h3>${esc(c.name)}</h3><dl><dt>Set</dt><dd>${esc(s.name)}</dd><dt>Number</dt><dd>${c.num}</dd><dt>Rarity</dt><dd>${esc(c.rarity)}</dd><dt>Art</dt><dd>${esc(c.artist)}</dd><dt>Price</dt><dd>${H.money(c.price)}</dd></dl></div></div>
+      ${n ? `<div class="step"><button class="btn" data-act="sub" data-id="${c.id}" aria-label="Remove one">−</button><span class="cnt sunken">${n}</span><button class="btn" data-act="add" data-id="${c.id}" aria-label="Add one">+</button><span class="small">in your collection</span></div>` : `<div style="margin-top:12px"><button class="btn pri" style="width:100%;justify-content:center;min-height:48px;font-size:16px;background:var(--yellow)" data-act="add" data-id="${c.id}">Add to my collection</button></div>`}
+      <div class="grp"><span class="gl">Print</span><div class="radios" style="margin:0">${c.prints.map(p => `<button class="radio ${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div></div>
+      <div class="grp"><span class="gl">Condition</span><div class="radios" style="margin:0">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="radio ${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div></div>
+      <div class="acts"><button class="btn ${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}"><span style="color:#d6336c">♥</span> ${H.hearted(c.id) ? 'Favorited' : n ? 'Favorite' : 'Want it'}</button><button class="btn" data-act="zoom" data-id="${c.id}">View large</button>${n ? `<button class="btn ${isFace ? 'on' : ''}" data-act="face" data-id="${c.id}">${isFace ? '✓ In Pokédex' : 'Show in Pokédex'}</button><button class="btn ${spare ? 'on' : ''}" data-act="spare" data-id="${c.id}">${spare ? '✓ For trade' : 'For trade'}</button>` : ''}</div>`, { c: 'y', x: 'close' });
+    },
+    zoom(c) { setTimeout(() => document.getElementById('sheet').className = 'zoom'); return `<span class="frame raised">${H.pic(c)}</span><button class="btn" data-act="sheet-close">Close</button>`; },
+    intro(note) { return win('Welcome', `<p style="margin:0 0 14px">${note}</p><div style="text-align:right"><button class="btn pri" data-act="intro-ok">Got it</button></div>`, { c: '' }); },
+    help(list, note) { return win('How to use the app', `<dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="small mute">${note}</p><div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px"><button class="btn" data-act="reset">Reset sample cards</button><button class="btn pri" data-act="sheet-close">Close</button></div>`, { c: 'b', x: 'sheet-close' }); },
+    after() {
+      const inp = document.querySelector('[data-jump]'); if (!inp) return;
+      inp.addEventListener('input', () => { const q = inp.value.trim().toLowerCase(); document.querySelectorAll('.ic.flash').forEach(t => t.classList.remove('flash')); if (!q) return; const all = [...document.querySelectorAll('.grid .ic')]; const t = all.find(t => t.dataset.name.startsWith(q)) || all.find(t => t.dataset.name.includes(q) || D.BYID[t.dataset.id].num.replace(/^0+/, '') === q); if (t) { t.classList.add('flash'); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    },
+  };
+  window.LOOK = L;
+})();
+</script>
+</body>
+</html>
