@@ -60,37 +60,30 @@ html[data-skin=archive] .worth{transform:none;background:none;border-color:#e2b6
 html[data-skin=archive] .scannote.proto{background:#f6e7e3}
 
 /* ---------- Terminal ---------- */
-html[data-skin=terminal]{color-scheme:dark;--bg:#0c0c0c;--card:#151515;--ink:#e6e6e6;--mute:#8d8d8d;--soft:#1e1e1e;--rule:#2e2e2e;--acc:#ffd54a;--acct:#ffd54a;--coral:#7dff8a;--coralt:#7dff8a;--onacc:#0c0c0c;--onink:#0c0c0c;--bw:1px;--line:#6a6a6a;--sh:0 0 0 transparent;--rad:0;--page:#111;--sans:'VT323',ui-monospace,monospace;--mono:'VT323',ui-monospace,monospace}
-html[data-skin=terminal] body{font-size:20px;line-height:1.2;-webkit-font-smoothing:none;color:#c8c8c8}
-html[data-skin=terminal] h1,html[data-skin=terminal] h2,html[data-skin=terminal] h3{font-weight:400;letter-spacing:0;color:#f2f2f2}
-html[data-skin=terminal] h1{font-size:40px}html[data-skin=terminal] h2{font-size:32px}html[data-skin=terminal] h3{font-size:21px}
-html[data-skin=terminal] .mono{font-size:16px;letter-spacing:.04em;font-weight:400}
-html[data-skin=terminal] .hint{font-size:17px}
-html[data-skin=terminal] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button){font-size:19px;font-weight:400}
+html[data-skin=terminal]{color-scheme:dark;--bg:#0c0c0c;--card:#161616;--ink:#f0f0f0;--mute:#a9a9a9;--soft:#1f1f1f;--rule:#333;--acc:#ffd54a;--acct:#ffd54a;--coral:#7dff8a;--coralt:#7dff8a;--onacc:#0c0c0c;--onink:#0c0c0c;--bw:1px;--line:#777;--sh:0 0 0 transparent;--rad:0;--page:#121212;--sans:'IBM Plex Mono',ui-monospace,monospace;--mono:'IBM Plex Mono',ui-monospace,monospace}
+html[data-skin=terminal] body{font-size:15px;letter-spacing:0;color:#e8e8e8}
+html[data-skin=terminal] h1,html[data-skin=terminal] h2{font-family:'VT323',ui-monospace,monospace;font-weight:400;letter-spacing:0;color:#fff}
+html[data-skin=terminal] h1{font-size:42px}html[data-skin=terminal] h2{font-size:32px}
+html[data-skin=terminal] h3{letter-spacing:-.01em}
+html[data-skin=terminal] .mono{letter-spacing:.04em}
 html[data-skin=terminal] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button):active{transform:none;background:#2a2a2a}
-html[data-skin=terminal] button.chip,html[data-skin=terminal] label.chip,html[data-skin=terminal] .picks span,html[data-skin=terminal] .seg button,html[data-skin=terminal] .jword{font-size:16px;font-weight:400}
-html[data-skin=terminal] .tile .t{font-size:16px;font-weight:400}
-html[data-skin=terminal] .tile .n,html[data-skin=terminal] .lr .r,html[data-skin=terminal] .dl dt{font-size:14px}
-html[data-skin=terminal] .lr h3{font-size:19px}
-html[data-skin=terminal] input,html[data-skin=terminal] select,html[data-skin=terminal] textarea{font-size:20px}
 html[data-skin=terminal] .seg button+button{border-left:1px solid var(--line)}
+html[data-skin=terminal] .tile .t{font-weight:500}
 html[data-skin=terminal] .cd{border:1px solid #3a3a3a}
-html[data-skin=terminal] .cd.miss{border:1px dashed #444}
-html[data-skin=terminal] .cd .qty{font-size:13px}
-html[data-skin=terminal] .cd .stk,html[data-skin=terminal] .lbl{transform:none;box-shadow:none;color:#0c0c0c;font-size:13px}
+html[data-skin=terminal] .cd.miss{border:1px dashed #4a4a4a}
+html[data-skin=terminal] .cd .stk,html[data-skin=terminal] .lbl{transform:none;box-shadow:none;color:#0c0c0c}
 html[data-skin=terminal] .heart{filter:none}
 html[data-skin=terminal] .hero .cd{box-shadow:none}
-html[data-skin=terminal] .prog{border-color:#6a6a6a}
-html[data-skin=terminal] nav.bar{border-top:1px solid #6a6a6a}
-html[data-skin=terminal] nav.bar a,html[data-skin=terminal] nav.bar button{font-size:15px;font-weight:400}
+html[data-skin=terminal] nav.bar{border-top:1px solid #555}
 html[data-skin=terminal] nav.bar .scan span.k{border:0}
-html[data-skin=terminal] dialog.sheet{box-shadow:none;border-top:1px solid #6a6a6a}
-html[data-skin=terminal] .worth{transform:none;background:none;border-color:#3f7a45;color:#7dff8a;font-size:14px}
-html[data-skin=terminal] .scannote.proto{background:#1e1e1e;color:#c8c8c8}
+html[data-skin=terminal] dialog.sheet{box-shadow:none;border-top:1px solid #555}
+html[data-skin=terminal] .worth{transform:none;background:none;border-color:#3f7a45;color:#7dff8a}
+html[data-skin=terminal] .scannote.proto{background:#1f1f1f;color:#e8e8e8}
 html[data-skin=terminal] .helpb{color:#ffd54a}
+html[data-skin=terminal] .appname{color:#ffd54a}
 html[data-skin=terminal] .toast{background:#ffd54a;color:#0c0c0c}
 html[data-skin=terminal] .toast button{color:#0c0c0c;border-color:#0c0c0c}
-html[data-skin=terminal] button.lnk,html[data-skin=terminal] button.plain{font-size:inherit;text-decoration-color:#6a6a6a}
+html[data-skin=terminal] button.lnk,html[data-skin=terminal] button.plain{text-decoration-color:#777}
 
 /* ---------- Modern ---------- */
 html[data-skin=modern]{--bg:#e6e6e2;--card:#f4f4f1;--ink:#121212;--mute:#8a8a85;--soft:#dcdcd7;--rule:#c9c9c4;--acc:#ff4f00;--acct:#d84300;--coral:#ff4f00;--coralt:#d84300;--onacc:#121212;--bw:1px;--line:#121212;--sh:0 0 0 transparent;--rad:10px;--page:#dcdcd7;--sans:'Inter Tight',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
