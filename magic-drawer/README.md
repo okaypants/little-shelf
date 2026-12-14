@@ -1,4 +1,4 @@
-# Magic Drawer
+# All the Magic
 
 Cards and decks, kept on your phone. Built for playing.
 
@@ -14,4 +14,4 @@ Card details, pictures and prices come from the Scryfall card list. Everything y
 
 Text reading uses Tesseract (Apache 2.0), included in `vendor/tesseract`.
 
-Magic Drawer is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+All the Magic is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
