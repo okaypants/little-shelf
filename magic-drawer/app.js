@@ -1,5 +1,5 @@
 'use strict';
-/* Magic Drawer: cards and decks, kept on the phone. */
+/* All the Magic: cards and decks, kept on the phone. */
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);

@@ -1,6 +1,6 @@
 {
-  "name": "Magic Drawer",
-  "short_name": "Magic Drawer",
+  "name": "All the Magic",
+  "short_name": "All the Magic",
   "description": "Cards and decks, kept on your phone",
   "start_url": "./",
   "scope": "./",

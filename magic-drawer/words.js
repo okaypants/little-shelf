@@ -1,6 +1,6 @@
 /* Every word the app shows lives here, so it can be rewritten in one place. */
 const W = {
-  app: 'Magic Drawer',
+  app: 'All the Magic',
   cards: 'Collection', decks: 'Decks', sets: 'Sets', wants: 'Wants', add: 'Add',
   doIHave: 'Do I have…',
   count: n => n === 1 ? '1 card' : n.toLocaleString() + ' cards',
@@ -101,9 +101,9 @@ const W = {
   scanAdded: (name, n) => `${name} · you have ${n}`,
   protoTitle: 'Still learning.', protoNote: 'The camera misses some cards. Adding from a set page is quicker.', protoSets: 'Go to Sets',
   // menu
-  menuTitle: 'Magic Drawer',
+  menuTitle: 'All the Magic',
   saveCopy: 'Save a copy of my cards', restore: 'Bring back a copy',
-  restored: n => `Brought back ${n} cards.`, badFile: "That file isn't a Magic Drawer copy.", copySaved: 'Copy saved.',
+  restored: n => `Brought back ${n} cards.`, badFile: "That file isn't a All the Magic copy.", copySaved: 'Copy saved.',
   saveNote: 'Everything is kept on this phone. Save a copy now and then, and keep it somewhere safe.',
   install: 'Add to Home Screen from the Share menu, so your phone keeps your cards safe.',
   fan: 'Unofficial fan-made app. Not approved or endorsed by Wizards of the Coast. Card details and pictures come from Scryfall.',
