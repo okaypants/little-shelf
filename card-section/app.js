@@ -19,11 +19,20 @@ const TEST = /[?&]test\b/.test(location.search);
 /* ---------- storage: everything on the phone ---------- */
 const cards = new Map(), sealed = new Map(), binders = new Map(), PICS = new Map(); // PICS: your own pictures for cards that have none
 const LK = 'cardsection.v1';
-const st = { owner: '', tapAdd: true, setMine: false, master: true, binder: 'all', look: 'grid', lookV: 3, group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0 };
+const st = { owner: '', tapAdd: true, setMine: false, master: true, binder: 'all', look: 'grid', lookV: 3, group: 'dex', region: '', dexf: 'all', q: '', page: {}, tradeTab: 'spares', priceAt: '', fav: {}, lastBackup: 0, skin: 'classic' };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
 if (st.lookV !== 3) { st.lookV = 3; st.look = 'grid'; }
 if (!st.promosV) { st.promosV = 1; st.master = true; } // promos show with their set unless switched off // every card in one scroll is the default now
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV })); } catch (e) {} };
+const SKINFONT = { candy: 'Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800', archive: 'Courier+Prime:wght@400;700&family=Archivo+Narrow:wght@500;600;700', terminal: 'VT323&family=IBM+Plex+Mono:wght@400;500', modern: 'JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600;800', desk: 'Atkinson+Hyperlegible:wght@400;700&family=Silkscreen' };
+const SKINBG = { classic: '#eceff1', candy: '#170b2e', archive: '#f1f0ec', terminal: '#0c0c0c', modern: '#e6e6e2', desk: '#377f7c' };
+function applySkin(k) {
+  if (!SKINBG[k]) k = 'classic';
+  document.documentElement.dataset.skin = k;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = SKINBG[k];
+  if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
+}
+applySkin(st.skin);
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -1582,10 +1591,19 @@ function introSheet() {
    <div class="foot"><button type="button" data-act="helpsave">${W.saveCopyNow}</button><button class="pri" data-act="helpdone" autofocus>${W.gotIt}</button></div>`;
   $('#sheet').showModal();
 }
+function lookSheet() {
+  const sh = $('#sheet');
+  const draw = () => {
+    sh.innerHTML = `<div class="dh"><h2>${W.lookTitle}</h2><button class="menu" data-act="close" aria-label="${esc(W.close || 'Close')}">✕</button></div>
+    <div class="db"><p class="hint">${W.lookHint}</p><div class="skins">${W.skins.map(([k, name, sw]) => `<button class="skinpick" data-skin="${k}" aria-pressed="${st.skin === k}"><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(name)}</button>`).join('')}</div></div>`;
+    sh.querySelectorAll('[data-skin]').forEach(b => b.onclick = e => { e.stopPropagation(); st.skin = b.dataset.skin; applySkin(st.skin); prefs(); draw(); });
+  };
+  draw(); if (!sh.open) sh.showModal();
+}
 function menuSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
    <p class="hint">${W.saveNote}${st.lastBackup ? ' Last copy: ' + fd(new Date(st.lastBackup).toISOString().slice(0, 10)) + '.' : ''}</p>
-   <div class="opts"><button data-act="help">${W.helpTitle}</button><button data-act="owner">${W.yourName}</button><button data-act="backup">${W.saveCopy}</button><button data-act="restore">${W.restore}</button><button data-act="search">${W.searchOne}</button></div>
+   <div class="opts"><button data-act="help">${W.helpTitle}</button><button data-act="looks">${W.look}</button><button data-act="owner">${W.yourName}</button><button data-act="backup">${W.saveCopy}</button><button data-act="restore">${W.restore}</button><button data-act="search">${W.searchOne}</button></div>
    <p class="hint">${W.install}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
@@ -1660,6 +1678,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'back') { history.length > 1 ? history.back() : (location.hash = lastTab()); return; }
   if (d.act === 'close') { t.closest('dialog')?.close(); return; }
   if (d.act === 'menu') return menuSheet();
+  if (d.act === 'looks') return lookSheet();
   if (d.act === 'backup') return backup();
   if (d.act === 'restore') return $('#rf').click();
   if (d.go) { if ($('#dlg').open) $('#dlg').close(); location.hash = d.go; return; }
