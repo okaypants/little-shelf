@@ -24,7 +24,7 @@ try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}'))
 if (st.lookV !== 3) { st.lookV = 3; st.look = 'grid'; }
 if (!st.promosV) { st.promosV = 1; st.master = true; } // promos show with their set unless switched off // every card in one scroll is the default now
 const SKINFONT = { candy: 'Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800', archive: 'Courier+Prime:wght@400;700&family=Archivo+Narrow:wght@500;600;700', terminal: 'VT323&family=IBM+Plex+Mono:wght@400;500', modern: 'JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600;800', desk: 'Atkinson+Hyperlegible:wght@400;700&family=Silkscreen' };
-const SKINBG = { classic: '#eceff1', candy: '#170b2e', archive: '#f1f0ec', terminal: '#0c0c0c', modern: '#e6e6e2', desk: '#377f7c' };
+const SKINBG = { classic: '#eceff1', candy: '#170b2e', archive: '#f1f0ec', terminal: '#0c0c0c', modern: '#e6e6e2', desk: '#24317e' };
 function applySkin(k) {
   if (!SKINBG[k]) k = 'classic';
   document.documentElement.dataset.skin = k;
