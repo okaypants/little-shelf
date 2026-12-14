@@ -432,7 +432,7 @@ const backBtn = (label = '‹ Back') => `<button class="back" data-act="back">${
 /* ---------- Index: every creature, found or not ---------- */
 async function indexView() {
   const fm = foundMap();
-  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div>`);
+  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div>`);
   let dex;
   try { dex = await dexList(); } catch (e) { main(`<div class="empty"><p>${W.dexOffline}</p></div>`); return; }
   if (route().v !== 'index') return;
@@ -552,7 +552,7 @@ function binderView() {
   const b = k.startsWith('b:') ? binders.get(k.slice(2)) : null;
   const all = b ? binderCards(b) : owned();
   loadValues();
-  head(`<div class="hrow"><h1>${W.binder}</h1><span class="mono mute">${all.reduce((n, c) => n + c.copies.length, 0) || ''}</span>${worthLine(worthOf(all))}<span class="sp"></span><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.binder}</h1><span class="mono mute">${all.reduce((n, c) => n + c.copies.length, 0) || ''}</span>${worthLine(worthOf(all))}<span class="sp"></span><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
     ${switcher(k)}
     <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
   drawBinder();
@@ -768,7 +768,7 @@ const looseDate = s => { s = String(s || '').trim(); return /^\d{4}(-\d{2}(-\d{2
 function saveCopy() {
   const f = $('#cf'), fm = new FormData(f), { c, cid } = editing;
   const got = looseDate(fm.get('got'));
-  if (got === null) { toast('Write the date like 2024, 2024-03 or 2024-03-15.'); return; }
+  if (got === null) { toast('Write the date as a year, like 2024. You can also add the month and day, like 2024-03-15.'); return; }
   const paid = String(fm.get('paid') || '').replace(/[^0-9.]/g, '');
   const k = {
     id: cid || mkid('k'), print: fm.get('print') || 'normal', cond: fm.get('cond') || 'NM', where: fm.get('where').trim(), got, from: fm.get('from').trim(),
@@ -825,7 +825,7 @@ function setRow(s) {
   return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.of ? ' / ' + s.of : ''}</span></button>`;
 }
 function setsView() {
-  head(`<div class="hrow"><h1>${W.sets}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.sets}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
     <label class="search"><span aria-hidden="true">⌕</span><input id="setq" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
   main('<div id="setlist"></div>');
   drawSets('');
@@ -882,7 +882,7 @@ function cardSort(sd) {
 const groupOrder = (by, k) => by === 'type' ? ((i => i < 0 ? 50 : i)([...TYPES, 'Trainer', 'Energy'].indexOf(k))) : ((i => i < 0 ? 15.5 : i)(RAR_ORDER.indexOf(k)));
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
-  head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
+  head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
     <p class="hint" style="margin-top:12px">${W.peekHint}</p>`);
   main(`<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
   let s;
@@ -977,7 +977,7 @@ function tradeView() {
   const spares = [], extras = [];
   for (const c of owned()) { if (c.copies.some(k => k.spare)) spares.push(c); else if (c.copies.length > 1) extras.push(c); }
   const wants = [...cards.values()].filter(c => c.want);
-  head(`<div class="hrow"><h1>${W.trade}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.trade}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
     <div class="seg" style="margin-top:14px;display:flex">${[['spares', W.spares, spares.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
   if (t === 'spares') {
     main((spares.length ? `<p class="hint pad">${W.sparesNote}</p><div>${sortCards(spares, 'dex').map(c => row(c, `<span class="mono">${c.copies.filter(k => k.spare).map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>`)).join('')}</div>` : `<div class="empty"><p>${W.noSpares}</p></div>`)
@@ -1025,7 +1025,7 @@ function sealedSheet(id) {
   $('#sheet').showModal();
   $('#sf').onsubmit = e => {
     e.preventDefault(); const fm = new FormData(e.target);
-    const got = looseDate(fm.get('got')); if (got === null) { toast('Write the date like 2024 or 2024-03.'); return; }
+    const got = looseDate(fm.get('got')); if (got === null) { toast('Write the date as a year, like 2024, or a year and month, like 2024-03.'); return; }
     putSealed(Object.assign(x, { id: x.id || mkid('s'), name: fm.get('name').trim(), qty: Math.max(1, parseInt(fm.get('qty')) || 1), got, paid: +String(fm.get('paid')).replace(/[^0-9.]/g, '') || null, where: fm.get('where').trim(), note: fm.get('note').trim(), added: x.added || Date.now() }));
     $('#sheet').close(); render();
   };
@@ -1554,11 +1554,17 @@ function ownerSheet() {
   $('#sheet').showModal(); $('#of [name=n]').focus();
   $('#of').onsubmit = e => { e.preventDefault(); st.owner = new FormData(e.target).get('n').trim(); prefs(); $('#sheet').close(); render(); };
 }
-/* A short crash course, shown once on first open and any time from ⋯. */
+/* The help page, opened from the Help button at the top of each tab. */
 function helpSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.helpTitle}</h2><button class="menu" data-act="helpdone" aria-label="Close">✕</button></div><div class="db">
-   <div class="scannote proto">${W.protoApp}</div>
-   <dl class="help">${W.help.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>
+   <dl class="help">${W.help.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+   <p class="mute" style="margin-top:18px">${W.protoApp}</p></div>
+   <div class="foot"><button class="pri" data-act="helpdone">${W.close}</button></div>`;
+  $('#sheet').showModal();
+}
+/* A short note on first open. */
+function introSheet() {
+  $('#sheet').innerHTML = `<div class="db intro"><h2>${W.introTitle}</h2><p>${W.protoApp}</p><p class="mute">${W.introHelp}</p></div>
    <div class="foot"><button type="button" data-act="helpsave">${W.saveCopyNow}</button><button class="pri" data-act="helpdone">${W.gotIt}</button></div>`;
   $('#sheet').showModal();
 }
@@ -1756,7 +1762,7 @@ window.addEventListener('hashchange', render);
   try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'sealed') sealed.set(o.id, o); else if (k === 'binder') { if (o.rule?.k === 'era') o.rule.v = ({ 'Original era': 'WOTC era', 'Neo era': 'WOTC era', 'e-Card era': 'WOTC era', 'Original Series': 'WOTC era', 'Neo Series': 'WOTC era', 'e-Card Series': 'WOTC era', 'EX Series': 'EX era' })[o.rule.v] || String(o.rule.v || '').replace(/ era$/, o.rule.v === 'EX era' || o.rule.v === 'WOTC era' ? ' era' : ' Series'); binders.set(o.id, o); } else if (k === 'card') cards.set(o.id, o); else if (k === 'pic' && o.u) PICS.set(o.id.slice(4), o.u); } } catch (e) {}
   movePromos();
   render();
-  if (!st.introV && !TEST) setTimeout(helpSheet, 400);
+  if (!st.introV && !TEST) setTimeout(introSheet, 400);
   allSets().catch(() => {});
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && !TEST && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
