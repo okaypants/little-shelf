@@ -29,7 +29,7 @@ const W = {
   introBeta: 'This app is new and changes often. For the best experience, add it to your Home Screen.',
   introSteps: ['iPhone: tap Share, then Add to Home Screen.', 'Android: tap ⋮, then Add to Home screen.'],
   introWhy: 'Browsers may clear website data, but the Home Screen app keeps your cards. Still, back up from the ⋯ menu now and then, especially after adding a lot.', helpBtn: '? Help',
-  look: 'Look', lookTitle: 'Choose a look', lookHint: 'Change it anytime. Your cards stay the same.',
+  look: 'Change the look', lookTitle: 'Choose a look', lookHint: 'Change it anytime. Your cards stay the same.',
   skins: [['classic', 'Classic', ['#eceff1', '#14171a', '#7c6ad6']], ['candy', 'Candy Neon', ['#170b2e', '#ff5fa2', '#c6ff3d']], ['archive', 'Archive', ['#f1f0ec', '#1c1c1a', '#b13a2c']], ['terminal', 'Terminal', ['#0c0c0c', '#c8c8c8', '#ffd54a']], ['modern', 'Modern', ['#e6e6e2', '#121212', '#ff4f00']], ['desk', 'Desktop', ['#d4d0c8', '#24317e', '#377f7c']]],
   help: [
     ['Pokédex', 'Shows your card for each Pokémon you have. Tap a Pokémon to see all its cards.'],
