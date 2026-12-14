@@ -46,7 +46,7 @@ h2 small{font:800 10px 'M PLUS Rounded 1c';color:var(--cyan);letter-spacing:2px}
 .pic{display:block;position:relative;overflow:hidden;border-radius:8px;background:#2e1c58}
 .pic>img{display:block;width:100%;height:100%;object-fit:cover}
 .pic .stand{display:none}
-.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:space-between;padding:7% 6%;background:linear-gradient(#fff,#fff) padding-box}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:7% 6%;background:linear-gradient(#fff,#fff) padding-box}
 .pic.noimg[data-type=Fire] .stand{background:#ffd0c0}.pic.noimg[data-type=Water] .stand{background:#c8e6ff}.pic.noimg[data-type=Grass] .stand{background:#d4f5c0}.pic.noimg[data-type=Lightning] .stand{background:#fff1a8}.pic.noimg[data-type=Psychic] .stand{background:#ead2ff}.pic.noimg[data-type=Fighting] .stand{background:#f0d6c0}.pic.noimg[data-type=Colorless] .stand{background:#f0eef4}.pic.noimg[data-type=Darkness] .stand{background:#cfcadc}.pic.noimg[data-type=Dragon] .stand{background:#efe2b4}
 .stand .sn{font-weight:800;font-size:9px;color:var(--ink);align-self:flex-start;line-height:1.1}
 .stand img{width:82%;object-fit:contain}
@@ -171,7 +171,7 @@ body.peeking:after{content:'';position:fixed;inset:0;background:#170b2eaa;z-inde
       const ch = (k, l) => `<button class="chip ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
       return `<h1>The Pokédex</h1><div class="big"><b>${n}</b><span>of 151 found · Kanto</span></div><div class="bar"><i style="width:${n / 1.51}%"></i></div>
       <div class="chips">${ch('all', 'All')}${ch('found', 'Found')}${ch('look', 'Still looking')}</div>
-      <div class="grid">${list.map(d => { const c = H.faceOf(d.n); return c ? `<button class="mon got" data-act="go" data-to="mon/${d.n}"><span class="face">${H.pic(c)}</span><span class="nm">${esc(d.name)}</span></button>` : `<button class="mon" data-act="go" data-to="mon/${d.n}"><span class="gap"><img loading="lazy" src="${D.sprite(d.n)}" alt=""><em>${String(d.n).padStart(3, '0')}</em></span><span class="nm">${esc(d.name)}</span></button>`; }).join('')}</div>`;
+      <div class="grid">${list.map(d => { const c = H.faceOf(d.n); return c ? `<button class="mon got" data-act="go" data-to="mon/${d.n}"><span class="face">${H.pic(c)}</span></button>` : `<button class="mon" data-act="go" data-to="mon/${d.n}"><span class="gap"><img loading="lazy" src="${D.sprite(d.n)}" alt=""><em>${String(d.n).padStart(3, '0')}</em></span><span class="nm">${esc(d.name)}</span></button>`; }).join('')}</div>`;
     },
     mon(n) {
       n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);

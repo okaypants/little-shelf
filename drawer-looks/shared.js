@@ -81,7 +81,7 @@
 
   /* Card picture: the real card from TCGdex, with a drawn stand-in if it can't load. */
   function pic(c, cls) {
-    return `<span class="pic ${cls || ''}" data-type="${c.type}"><img loading="lazy" src="${c.img}" alt="${esc(c.name)}" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="stand"><span class="sn">${esc(c.name)}</span><img loading="lazy" src="${sprite(c.dex)}" alt=""><span class="sx">${SETBY[c.set].code} ${c.num}</span></span></span>`;
+    return `<span class="pic ${cls || ''}" data-type="${c.type}"><img loading="lazy" src="${c.img}" alt="${esc(c.name)}" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="stand"><img loading="lazy" src="${sprite(c.dex)}" alt=""></span></span>`;
   }
   const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 

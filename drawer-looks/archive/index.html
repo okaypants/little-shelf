@@ -45,7 +45,7 @@ h2{font:600 11px 'Archivo Narrow';letter-spacing:.14em;text-transform:uppercase;
 .pic{display:block;position:relative;overflow:hidden;background:#e8e6df}
 .pic>img{display:block;width:100%;height:100%;object-fit:cover}
 .pic .stand{display:none}
-.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:space-between;padding:7% 6%;background:#fff;border:1px solid var(--line)}
+.pic.noimg .stand{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:7% 6%;background:#fff;border:1px solid var(--line)}
 .stand .sn{font:700 9px/1.1 'Archivo Narrow';align-self:flex-start}
 .stand img{width:80%;object-fit:contain}
 .stand .sx{font:400 7px 'Courier Prime';color:var(--mute);align-self:flex-end}
@@ -152,7 +152,7 @@ body.peeking:after{content:'';position:fixed;inset:0;background:#1c1c1a59;z-inde
       const ch = (k, l) => `<button class="chk ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
       return `<div class="lbl">Index · Kanto</div><h1>The Pokédex</h1><div class="ledger"><span>Found</span><b>${n} of 151</b></div><div class="meter"><i style="width:${n / 1.51}%"></i></div>
       <div class="chips">${ch('all', 'All')}${ch('found', 'Found')}${ch('look', 'Still looking')}</div>
-      <div class="cat">${list.map(d => { const c = H.faceOf(d.n); return `<button class="ic ${c ? 'got' : ''}" data-act="go" data-to="mon/${d.n}"><span class="hd"><b>${pad(d.n)}</b></span><span class="nm">${esc(d.name)}</span><span class="ph">${c ? H.pic(c) : '<span class="none">—</span>'}</span></button>`; }).join('')}</div>`;
+      <div class="cat">${list.map(d => { const c = H.faceOf(d.n); return `<button class="ic ${c ? 'got' : ''}" data-act="go" data-to="mon/${d.n}"><span class="hd"><b>${pad(d.n)}</b></span>${c ? '' : `<span class="nm">${esc(d.name)}</span>`}<span class="ph">${c ? H.pic(c) : '<span class="none">—</span>'}</span></button>`; }).join('')}</div>`;
     },
     mon(n) {
       n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
