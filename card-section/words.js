@@ -25,7 +25,10 @@ const W = {
   favorite: 'Your favorite',
   helpTitle: 'How to use the app', gotIt: 'Got it', saveCopyNow: 'Save a copy now',
   protoApp: 'This app is still being built and changes often. Your cards are saved only on this phone, so back them up from the ⋯ menu.',
-  introTitle: 'Welcome to Pokémon Drawer', introHelp: 'Tap Help at the top to learn the basics.', helpBtn: '? Help',
+  introTitle: 'Welcome to Pokémon Drawer', introHelp: 'Tap Help at the top to learn the basics.', dontShow: 'Don’t show this again',
+  introBeta: 'This app is new and changes often. For the best experience, add it to your Home Screen.',
+  introSteps: ['iPhone: tap Share, then Add to Home Screen.', 'Android: tap ⋮, then Add to Home screen.'],
+  introWhy: 'Browsers may clear website data, but the Home Screen app keeps your cards. Still, back up from the ⋯ menu now and then, especially after adding a lot.', helpBtn: '? Help',
   help: [
     ['Pokédex', 'Shows your card for each Pokémon you have. Tap a Pokémon to see all its cards.'],
     ['Add cards', 'Tap + at the bottom. Scan a card, search, or pick from a set. Search works with a name, HP, set, number, or attack.'],

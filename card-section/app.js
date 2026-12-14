@@ -1564,8 +1564,8 @@ function helpSheet() {
 }
 /* A short note on first open. */
 function introSheet() {
-  $('#sheet').innerHTML = `<div class="db intro"><h2>${W.introTitle}</h2><p>${W.protoApp}</p><p class="mute">${W.introHelp}</p></div>
-   <div class="foot"><button type="button" data-act="helpsave">${W.saveCopyNow}</button><button class="pri" data-act="helpdone">${W.gotIt}</button></div>`;
+  $('#sheet').innerHTML = `<div class="db intro"><h2>${W.introTitle}</h2><p>${W.introBeta}</p><ul>${W.introSteps.map(x => `<li>${x}</li>`).join('')}</ul><p>${W.introWhy}</p><p class="mute">${W.introHelp}</p><label class="nointro"><input type="checkbox" id="nointro"> ${W.dontShow}</label></div>
+   <div class="foot"><button type="button" data-act="helpsave">${W.saveCopyNow}</button><button class="pri" data-act="helpdone" autofocus>${W.gotIt}</button></div>`;
   $('#sheet').showModal();
 }
 function menuSheet() {
@@ -1657,8 +1657,8 @@ document.addEventListener('click', async e => {
   if (d.act === 'pickbinder') return binderPicker();
   if (d.act === 'owner') return ownerSheet();
   if (d.act === 'help') return helpSheet();
-  if (d.act === 'helpdone') { st.introV = 1; prefs(); $('#sheet').close(); return; }
-  if (d.act === 'helpsave') { st.introV = 1; prefs(); $('#sheet').close(); return backup(); }
+  if (d.act === 'helpdone') { const nb = $('#nointro'); if (!nb || nb.checked) { st.introV = 1; prefs(); } else st.introSeen = 1; $('#sheet').close(); return; }
+  if (d.act === 'helpsave') { const nb = $('#nointro'); if (!nb || nb.checked) { st.introV = 1; prefs(); } else st.introSeen = 1; $('#sheet').close(); return backup(); }
   if (d.binder) { st.binder = d.binder; st.q = ''; picking = false; prefs(); $('#sheet').close(); if (route().v === 'binder') binderView(); else location.hash = 'binder'; window.scrollTo(0, 0); return; }
   if (d.act === 'newbinder') return binderSheet();
   if (d.act === 'editbinder') return binderSheet(d.id);
