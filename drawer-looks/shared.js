@@ -81,7 +81,7 @@
 
   /* Card picture: the real card from TCGdex, with a drawn stand-in if it can't load. */
   function pic(c, cls) {
-    return `<span class="pic ${cls || ''}" data-type="${c.type}"><img loading="lazy" src="${c.img}" alt="${esc(c.name)}" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="stand"><img loading="lazy" src="${sprite(c.dex)}" alt=""></span></span>`;
+    return `<span class="pic ${cls || ''}" data-type="${c.type}"><img loading="lazy" src="${c.img}" alt="${esc(c.name)}" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="stand"><span class="sw"><img loading="lazy" src="${sprite(c.dex)}" alt=""></span><span class="sl1"></span><span class="sl2"></span><span class="sl3"></span></span></span>`;
   }
   const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 
@@ -92,6 +92,20 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 3200);
   }
 
+  /* Stand-in card, used only when the real card picture can't load: a plain card shape, no words. */
+  const SC = { Grass: '#9cc98a', Fire: '#ef9a74', Water: '#8db8e3', Lightning: '#f2d65a', Psychic: '#c39ad8', Fighting: '#d19a6e', Darkness: '#7d8288', Colorless: '#d9d6cf', Dragon: '#cdb46a' };
+  const st = document.createElement('style');
+  st.textContent = `html .pic.noimg .stand{display:block;position:absolute;inset:0;padding:5.5%;background:#f2c53d;border-radius:4.5%/3.2%;border:0;overflow:hidden}
+  html .pic.noimg .stand .sw{display:block;position:absolute;left:8%;right:8%;top:11%;height:42%;background:#fff;border:1.5px solid #00000030;box-shadow:inset 0 0 0 2px #ffffff80;overflow:hidden}
+  html .pic.noimg .stand .sw img{width:100%;height:100%;object-fit:contain;filter:none!important;opacity:1!important;padding:6%}
+  html .pic.noimg .stand:before{content:'';position:absolute;left:8%;right:8%;top:4.5%;height:4.5%;background:#ffffff8c;border-radius:2px}
+  html .pic.noimg .stand .sl1,html .pic.noimg .stand .sl2,html .pic.noimg .stand .sl3{position:absolute;left:10%;height:3.2%;background:#00000024;border-radius:2px}
+  html .pic.noimg .stand .sl1{top:62%;right:30%}html .pic.noimg .stand .sl2{top:70%;right:14%}html .pic.noimg .stand .sl3{top:84%;right:50%}
+  html .pic.noimg .stand:after{content:'';position:absolute;inset:4.5%;border-radius:3%;background:var(--sc);z-index:-1}
+  html .pic.noimg{background:#f2c53d}
+  html .pic.noimg .stand{isolation:isolate}
+  ${Object.entries(SC).map(([t, c]) => `html .pic.noimg[data-type=${t}] .stand{--sc:${c}}`).join('')}`;
+  document.head.appendChild(st);
   const D = { DEX, CARDS, SETS, BYID, SETBY, COLOR, TYPE, sprite, get S() { return S; } };
   const H = { count, owned, ownedIn, setCards, worthOf, money, found, faceOf, cardsOf, hearted, wanted, recent, binderCards, spares, doubles, search, pic, esc, toast };
   const HELP = [
