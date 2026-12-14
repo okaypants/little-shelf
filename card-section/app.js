@@ -392,13 +392,27 @@ window.picFail = async im => {
   const u = tcgPic(im.dataset.s, im.dataset.n);
   if (u && !im.src.includes(u)) im.src = im.dataset.q === 'high' ? hiRes(u) : u; else im.remove();
 };
+/* The Pokémon on a card, by national number: from the card's own data, else from its name. */
+const artOf = n => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${n}.png`;
+let DEXIX = null;
+function monOf(c) {
+  const d = Array.isArray(c.dex) ? c.dex[0] : Array.isArray(c.dexId) ? c.dexId[0] : c.dex;
+  if (d) return +d;
+  if (!DEX || !c.name) return 0;
+  if (!DEXIX) { DEXIX = new Map(); DEX.forEach((nm, i) => nm && DEXIX.set(nm.toLowerCase(), i + 1)); }
+  const w = String(c.name).toLowerCase().replace(/^(dark|light|shining|radiant|alolan|galarian|hisuian|paldean|team \S+'s|\S+'s|m|mega)\s+/, '');
+  for (let k = Math.min(3, w.split(' ').length); k > 0; k--) { const n = DEXIX.get(w.split(' ').slice(0, k).join(' ')); if (n) return n; }
+  return 0;
+}
 function cardFace(c, o = {}) {
   const src = imgOf(picOf(c), o.q || 'low');
   const cls = ['cd', o.miss ? 'miss' : '', o.wanted ? 'wanted' : ''].join(' ');
   const sid = c.setId || c.sid || (c.id ? setIdOf(c.id) : ''), num = c.num ?? c.localId ?? '';
   // When a picture won't load (the card list names one it doesn't have yet), TCGplayer's is tried next.
   const inner = src ? `<img src="${src}" alt="" loading="lazy" decoding="async" data-s="${esc(sid)}" data-n="${esc(num)}" data-q="${o.q || 'low'}" onerror="picFail(this)">` : '';
-  const ph = `<span class="ph">${esc(o.label || (o.miss ? (c.num ? pad3(c.num) : '') : c.name || ''))}</span>`;
+  // No picture yet: show the little Pokémon instead of repeating the name.
+  const mon = !o.label && monOf(c);
+  const ph = mon ? `<span class="ph mon"><img class="art" src="${artOf(mon)}" alt="" loading="lazy" onerror="this.remove()">${o.miss && c.num ? `<span class="num">${esc(pad3(c.num))}</span>` : ''}</span>` : `<span class="ph">${esc(o.label || (o.miss ? (c.num ? pad3(c.num) : '') : c.name || ''))}</span>`;
   const qty = o.qty && qtyOf(c) > 1 ? `<span class="qty">×${qtyOf(c)}</span>` : '';
   const spare = o.stk && c.copies?.some(k => k.spare) ? `<span class="stk">${W.forTrade}</span>` : '';
   return `<span class="${cls}" ${o.miss && src ? `style="opacity:.32"` : ''}>${ph}${inner}${qty}${spare}${c.heart && o.heart !== false ? heartSVG() : ''}</span>`;
@@ -460,7 +474,7 @@ async function indexView() {
       if (st.dexf === 'heart' && !(list && list.some(c => c.heart))) continue;
       cells += list
         ? `<button class="tile" data-dex="${n}">${cardFace(fav, { heart: list.some(c => c.heart) })}<div class="t">${esc(dex[n - 1])}</div><div class="n">No. ${pad3(n)}</div></button>`
-        : `<button class="tile" data-dex="${n}"><span class="cd miss"><span class="ph">${pad3(n)}</span></span><div class="t mute" style="font-weight:500">${esc(dex[n - 1])}</div><div class="n">&nbsp;</div></button>`;
+        : `<button class="tile" data-dex="${n}"><span class="cd miss"><img class="art" loading="lazy" src="${artOf(n)}" alt="" onerror="this.remove()"><span class="ph num">${pad3(n)}</span></span><div class="t mute" style="font-weight:500">${esc(dex[n - 1])}</div><div class="n">&nbsp;</div></button>`;
     }
     if (!cells) continue;
     h += `<div class="band"><span class="mono">${name}<b>${fr} of ${Math.min(b, total) - a + 1}</b></span></div><div class="grid g4 dex">${cells}</div>`;
@@ -476,8 +490,8 @@ async function dexView(arg) {
   const mine = sortCards(owned().filter(c => (c.dex || []).includes(n)), 'set');
   const fav = mine.length && favOf(n, mine);
   head(`<div class="hrow">${backBtn('‹ ' + W.dexTitle(st.owner))}<span class="sp"></span><span class="mono mute">No. ${pad3(n)} · ${regionOf(n)}</span></div>
-    <h1 style="margin-top:10px;font-size:34px">${esc(name)}</h1>
-    <p class="mute" style="margin-top:6px">${mine.length ? [firstGot(mine) ? W.foundOn(fd(firstGot(mine))) : '', mine.length + (mine.length === 1 ? ' card' : ' cards'), (k => k + (k === 1 ? ' set' : ' sets'))(new Set(mine.map(c => c.setId)).size)].filter(Boolean).join(' · ') : W.noCardsYet}</p>`);
+    <div class="monhead"><img class="monart" src="${artOf(n)}" alt="" onerror="this.remove()"><div><h1 style="font-size:34px">${esc(name)}</h1>
+    <p class="mute" style="margin-top:6px">${mine.length ? [firstGot(mine) ? W.foundOn(fd(firstGot(mine))) : '', mine.length + (mine.length === 1 ? ' card' : ' cards'), (k => k + (k === 1 ? ' set' : ' sets'))(new Set(mine.map(c => c.setId)).size)].filter(Boolean).join(' · ') : W.noCardsYet}</p></div></div>`);
   let h = '';
   // The card that stands for this Pokémon in your Pokédex, then every one you have: tap one to swap it in, change it or remove it.
   if (fav) h += `<div class="sec" style="border:0"><span class="mono">${W.inYourDex}</span><div class="row" style="gap:16px;align-items:flex-start"><button class="tile" data-peek="${esc(fav.id)}" style="width:42%;max-width:220px">${cardFace(fav, { q: 'high' })}</button>
@@ -492,7 +506,7 @@ async function dexView(arg) {
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
     $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
-      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
   };
   h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
@@ -925,7 +939,7 @@ async function setView(id, inBinder) {
   const act = c => `data-peek="${esc(c.id)}"`;
   const pocket = c => {
     const mine = cards.get(c.id), have = mine?.copies?.length;
-    return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ id: c.id, img: c.image, num: c.localId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
+    return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: c.dexId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
   };
   const per = 6, key = 'set:' + id;
   const by = cardSort(sd);

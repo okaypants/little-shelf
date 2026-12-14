@@ -149,6 +149,13 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .tile .n{font:500 9.5px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dex .cd{overflow:hidden}
 .dex .cd img{object-fit:cover}
+.cd.miss .art{position:absolute;left:10%;top:8%;width:80%;height:auto;aspect-ratio:1;object-fit:contain;filter:grayscale(1);opacity:.32}
+.cd.miss .ph.num{place-items:end center;padding:0 0 5px;font-size:11px}
+.cd .ph.mon{padding:0}.cd .ph.mon .art{width:80%;aspect-ratio:1;object-fit:contain}
+.cd.miss .ph.mon .art{filter:grayscale(1);opacity:.35}
+.cd .ph.mon .num{position:absolute;bottom:5px;left:0;right:0;text-align:center;font:500 11px 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute)}
+.monhead{display:flex;align-items:center;gap:14px;margin-top:10px}
+.monart{width:112px;height:112px;object-fit:contain;flex:none}
 .page{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;margin:6px 18px;background:#dfe3e6;border:1.5px solid var(--ink)}
 .page .t{font-size:11px}
 .pnav{display:flex;align-items:center;gap:10px;padding:10px 18px}
