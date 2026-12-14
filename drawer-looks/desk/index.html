@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pokémon Drawer · Desktop</title>
-<meta name="theme-color" content="#5c9a98">
+<meta name="theme-color" content="#b7bce4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
-:root{--desk:#5c9a98;--face:#d4d0c8;--light:#ffffff;--shade:#808080;--dark:#2b2b2b;--ink:#111;--title:#24317e;--title2:#3a4ba8;--sel:#24317e;--yellow:#fff3a6;--pink:#ff8fb1}
+:root{--desk:#b7bce4;--face:#d4d0c8;--light:#ffffff;--shade:#808080;--dark:#2b2b2b;--ink:#111;--title:#24317e;--title2:#3a4ba8;--sel:#24317e;--yellow:#fff3a6;--pink:#ff8fb1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--desk);color:var(--ink);font:400 15px/1.35 'Atkinson Hyperlegible',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left}
@@ -109,7 +109,7 @@ nav.task>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:
 nav.task .btn{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:12px;min-height:52px}
 nav.task .btn .g{font-size:18px;line-height:1}
 nav.task .btn.add{background:var(--yellow)}
-#peek{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#2b4e4d88}
+#peek{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#2a2d5288}
 #peek .win{width:100%;max-width:520px;max-height:88vh;overflow:auto;margin:0;animation:pop .14s steps(3)}
 @keyframes pop{from{transform:scale(.92);opacity:.5}}
 .pk{display:grid;grid-template-columns:116px 1fr;gap:12px}
@@ -122,7 +122,7 @@ nav.task .btn.add{background:var(--yellow)}
 .grp{margin-top:12px;padding:14px 10px 8px;position:relative;border:1px solid var(--shade);box-shadow:1px 1px 0 var(--light),inset 1px 1px 0 var(--light)}
 .grp>.gl{position:absolute;top:-9px;left:8px;background:var(--face);padding:0 4px;font-size:13px;font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-#sheet{position:fixed;inset:0;z-index:50;background:#2b4e4d99;display:flex;align-items:center;justify-content:center;padding:12px}
+#sheet{position:fixed;inset:0;z-index:50;background:#2a2d5299;display:flex;align-items:center;justify-content:center;padding:12px}
 #sheet .win{width:100%;max-width:500px;max-height:88vh;overflow:auto;margin:0}
 #sheet dl{margin:0}#sheet dt{font-weight:700;margin:12px 0 2px;display:flex;gap:8px;align-items:center}#sheet dd{margin:0 0 0 22px;font-size:14px}
 #sheet dt:before{content:'';width:12px;height:12px;flex:none;background:var(--pink);border:1px solid var(--ink)}
@@ -147,7 +147,7 @@ nav.task .btn.add{background:var(--yellow)}
   const L = {
     shell(body, tab) {
       const b = (k, l, g) => `<button class="btn ${k === tab ? 'on' : ''} ${k === 'add' ? 'add' : ''}" data-act="go" data-to="${k}"><span class="g">${g}</span>${l}</button>`;
-      return `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;color:#fff"><b style="font-size:17px;text-shadow:1px 1px 0 #0005">Pokémon Drawer</b><button class="btn" data-act="help" style="min-height:34px;padding:5px 12px;color:var(--ink)">? Help</button></div>${body}
+      return `<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;color:var(--ink)"><b style="font-size:17px">Pokémon Drawer</b><button class="btn" data-act="help" style="min-height:34px;padding:5px 12px;color:var(--ink)">? Help</button></div>${body}
       <nav class="task raised"><div>${b('dex', 'Pokédex', '◉')}${b('binder', 'Binder', '▤')}${b('add', 'Add', '+')}${b('sets', 'Sets', '▦')}${b('trade', 'Trade', '⇄')}</div></nav>`;
     },
     dex() {
