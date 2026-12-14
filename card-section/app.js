@@ -474,7 +474,7 @@ async function indexView() {
       if (st.dexf === 'heart' && !(list && list.some(c => c.heart))) continue;
       cells += list
         ? `<button class="tile" data-dex="${n}">${cardFace(fav, { heart: list.some(c => c.heart) })}<div class="t">${esc(dex[n - 1])}</div><div class="n">No. ${pad3(n)}</div></button>`
-        : `<button class="tile" data-dex="${n}"><span class="cd miss"><img class="art" loading="lazy" src="${artOf(n)}" alt="" onerror="this.remove()"><span class="ph num">${pad3(n)}</span></span><div class="t mute" style="font-weight:500">${esc(dex[n - 1])}</div><div class="n">&nbsp;</div></button>`;
+        : `<button class="tile" data-dex="${n}"><span class="cd miss"><img class="art" loading="lazy" src="${artOf(n)}" alt="" onerror="this.remove()"></span><div class="t mute" style="font-weight:500">${esc(dex[n - 1])}</div><div class="n">No. ${pad3(n)}</div></button>`;
     }
     if (!cells) continue;
     h += `<div class="band"><span class="mono">${name}<b>${fr} of ${Math.min(b, total) - a + 1}</b></span></div><div class="grid g4 dex">${cells}</div>`;
