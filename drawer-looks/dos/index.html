@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pokémon Drawer · DOS</title>
+<title>Pokémon Drawer · Terminal</title>
 <meta name="theme-color" content="#0c0c0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
@@ -23,21 +23,24 @@ input{font:inherit}
 .menubar .hp{margin-left:auto;background:var(--yellow);color:var(--black)}
 .path{color:var(--white);padding:6px 10px 0}
 .path i{font-style:normal;color:var(--yellow)}
-.win{border:4px double var(--dgrey);margin:12px 8px 0;padding:8px 12px 12px;position:relative;background:var(--blue)}
+.win{margin:0 4px;padding:10px 12px 14px;position:relative;background:var(--blue)}
+.win.grey,#sheet .win{border:1px solid var(--dgrey)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #2a2a2a;position:sticky;top:0;background:var(--blue);z-index:20}
+.topbar .hp{color:#000;background:var(--yellow);padding:2px 10px}
 .win>.tt{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--blue);color:var(--white);padding:0 6px;white-space:nowrap}
 .win.grey{background:#e9e9e9;color:var(--black);border-color:var(--black)}
 .win.grey>.tt{background:#e9e9e9;color:var(--black)}
 .win.cyan{background:var(--hi);color:var(--white);border-color:var(--dgrey)}
 .win.cyan>.tt{background:var(--hi);color:var(--white)}
-h1{font:inherit;font-size:30px;color:var(--yellow);margin:6px 0 2px;text-transform:uppercase;letter-spacing:1px}
+h1{font:inherit;font-size:34px;color:var(--white);margin:2px 0 6px}
 .w{color:var(--white)}.y{color:var(--yellow)}.c{color:var(--cyan)}.g{color:var(--grey)}.d{color:var(--dgrey)}.gr{color:var(--green)}
-.kv{display:flex;gap:6px;white-space:nowrap;overflow:hidden}
+.kv{display:flex;gap:6px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #222;padding:3px 0}
 .kv .dots{flex:1;overflow:hidden;color:var(--dgrey)}
-.kv .dots:before{content:'.......................................................................................'}
+
 .prog{white-space:nowrap;overflow:hidden;color:var(--green);letter-spacing:-1px}
 .opts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}
-.opt{color:var(--white)}
-.opt.on{color:var(--yellow)}
+.opt{color:var(--grey);padding:0 4px}
+.opt.on{background:var(--white);color:#000}
 .dexgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-top:6px}
 .dx{display:flex;gap:6px;padding:1px 4px;white-space:nowrap;overflow:hidden}
 .dx .no{color:var(--dcyan)}
@@ -89,17 +92,18 @@ button.tr .w{color:var(--white)}
 .cam{position:relative;aspect-ratio:3/4;background:var(--black);margin-top:6px;border:2px solid var(--white)}
 .cam video{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.6) brightness(.9);display:block}
 .cam.nocam video{display:none}
-.cam .frame{position:absolute;left:14%;right:14%;top:10%;bottom:18%;border:2px dashed var(--green)}
-.cam .frame:before{content:'ALIGN CARD';position:absolute;top:-24px;left:0;color:var(--green)}
+.cam .frame{position:absolute;left:14%;right:14%;top:10%;bottom:18%;border:2px solid var(--white)}
+.cam .frame:before{content:'Hold the card flat in the frame';position:absolute;top:-26px;left:0;right:0;text-align:center;color:var(--white)}
 .cam .nocamtxt{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:30px;color:var(--grey)}
 .cam.nocam .nocamtxt{display:grid}
 .cam .shutter{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:var(--yellow);color:var(--black);padding:4px 12px;box-shadow:6px 6px 0 #000}
 .fkeys{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--black);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 .fkeys div{display:flex;max-width:560px;width:100%}
-.fkeys button{flex:1;display:flex;align-items:center;padding:6px 0 7px;font-size:19px;white-space:nowrap;justify-content:center;gap:1px}
+.fkeys{border-top:1px solid #2a2a2a}
+.fkeys button{flex:1;display:flex;align-items:center;padding:10px 0 11px;font-size:20px;white-space:nowrap;justify-content:center}
 .fkeys button b{color:var(--white);font-weight:400}
-.fkeys button span{background:#3a3a3a;color:var(--white);padding:0 3px}
-.fkeys button.on span{background:var(--yellow);color:#000}
+.fkeys button span{color:var(--grey);padding:0 4px}
+.fkeys button.on span{background:var(--white);color:#000}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
 .strip .px{flex:none;width:70px}
 .blink{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
@@ -107,18 +111,17 @@ button.tr .w{color:var(--white)}
 #peek .win{margin:0;width:100%;max-width:520px;max-height:90vh;overflow:auto}
 .pk{display:grid;grid-template-columns:110px 1fr;gap:12px;margin-top:8px}
 .pk .pic{aspect-ratio:63/88;border:2px solid var(--black)}
-.pk .nm{font-size:28px;line-height:1;color:#000;text-transform:uppercase}
+.pk .nm{font-size:28px;line-height:1;color:#000}
 .stepper{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
 .stepper button{background:#111;color:var(--white);width:44px;height:40px;text-align:center;font-size:26px;box-shadow:5px 5px 0 #000}
 .stepper b{font-weight:400;font-size:30px;min-width:3ch;text-align:center;color:#000;background:#fff;border:2px solid #000;padding:0 6px}
 .rad{display:flex;flex-wrap:wrap;gap:2px 14px}
-.rad button:before{content:'( ) '}
-.rad button.on:before{content:'(•) '}
+.rad button{padding:0 6px}
 .rad button.on{color:#000;background:#ffd54a}
 .lab{color:#b0261a;margin-top:10px}
 #sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:12px;background:#000d}
 #sheet .win{margin:0;width:100%;max-width:520px;max-height:88vh;overflow:auto}
-#sheet dt{color:var(--yellow);margin-top:10px;text-transform:uppercase}#sheet dd{margin:0 0 0 2ch;color:var(--white)}
+#sheet dt{color:var(--yellow);margin-top:10px}#sheet dd{margin:0 0 0 2ch;color:var(--white)}
 #sheet.zoom{flex-direction:column;gap:16px;background:#000c}
 #sheet.zoom .pic{width:min(80vw,380px);aspect-ratio:63/88;border:4px double var(--white)}
 #toast{position:fixed;left:8px;right:8px;bottom:46px;z-index:60;background:var(--yellow);color:#000;padding:4px 10px;display:none;gap:12px;align-items:center;justify-content:space-between;max-width:544px;margin:0 auto;box-shadow:6px 6px 0 #000}
@@ -149,83 +152,81 @@ button.tr .w{color:var(--white)}
   }
   const L = {
     shell(body, tab) {
-      const m = (k, l) => `<button class="${tab === k ? 'on' : ''}" data-act="go" data-to="${k}"><b>${l[0]}</b>${l.slice(1)}</button>`;
-      const f = (n, k, l) => `<button class="${tab === k ? 'on' : ''}" data-act="${k === 'help' ? 'help' : 'go'}" data-to="${k}"><b>${n}</b><span>${l}</span></button>`;
-      return `<div class="menubar">${m('dex', 'Pokédex')}${m('binder', 'Binder')}${m('add', 'Add')}${m('sets', 'Sets')}${m('trade', 'Trade')}<button class="hp" data-act="help"><b style="color:var(--black)">F1</b> Help</button></div>
-      <div class="path">C:\\DRAWER\\<i>${tab.toUpperCase()}</i>&gt;<span class="blink">_</span></div>${body}
-      <div class="fkeys"><div>${f(1, 'help', 'Help')}${f(2, 'dex', 'Dex')}${f(3, 'binder', 'Bind')}${f(4, 'add', 'Add')}${f(5, 'sets', 'Sets')}${f(6, 'trade', 'Trade')}</div></div>`;
+      const f = (k, l) => `<button class="${tab === k ? 'on' : ''}" data-act="go" data-to="${k}"><span>${l}</span></button>`;
+      return `<div class="topbar"><span class="w">Pokémon Drawer</span><button class="hp" data-act="help">? Help</button></div>${body}
+      <div class="fkeys"><div>${f('dex', 'Pokédex')}${f('binder', 'Binder')}${f('add', 'Add')}${f('sets', 'Sets')}${f('trade', 'Trade')}</div></div>`;
     },
     dex() {
       const f = v('dexf', 'all'), n = D.DEX.filter(d => H.found(d.n)).length;
       const list = D.DEX.filter(d => f === 'all' || (f === 'found') === H.found(d.n));
-      const o = (k, l) => `<button class="opt ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">[${f === k ? 'X' : ' '}] ${l}</button>`;
-      return `<div class="win"><span class="tt">POKÉDEX.DAT</span><h1>The Pokédex</h1>${kv('Region', 'KANTO')}${kv('Found', `${n} / 151`)}<div class="prog">${bar(n, 151)}</div>
+      const o = (k, l) => `<button class="opt ${f === k ? 'on' : ''}" data-act="view" data-k="dexf" data-v="${k}">${l}</button>`;
+      return `<div class="win"><h1>The Pokédex</h1>${kv('Region', 'Kanto')}${kv('Found', `${n} / 151`)}<div class="prog">${bar(n, 151)}</div>
       <div class="opts">${o('all', 'All')}${o('found', 'Found')}${o('look', 'Still looking')}</div>
-      <div class="dexgrid">${list.map(d => { const g = H.found(d.n); return `<button class="dx ${g ? 'got' : ''}" data-act="go" data-to="mon/${d.n}"><span class="no">${pad(d.n)}</span><span class="nm">${U(d.name)}</span><span class="mk">${g ? '■' : '·'}</span></button>`; }).join('')}</div></div>`;
+      <div class="dexgrid">${list.map(d => { const g = H.found(d.n); return `<button class="dx ${g ? 'got' : ''}" data-act="go" data-to="mon/${d.n}"><span class="no">${pad(d.n)}</span><span class="nm">${esc(d.name)}</span><span class="mk">${g ? '■' : '·'}</span></button>`; }).join('')}</div></div>`;
     },
     mon(n) {
       n = +n; const d = D.DEX[n - 1], all = H.cardsOf(n), have = all.filter(c => H.count(c.id)), face = H.faceOf(n);
-      return `<div class="win"><span class="tt">${pad(n)}.DAT</span><button class="c" data-act="go" data-to="dex">&lt;- Back to Pokédex</button><h1>${U(d.name)}</h1>${kv('No.', pad(n))}${kv('Color', D.COLOR[d.type].toUpperCase())}${kv('Cards owned', `${have.length} / ${all.length}`)}${face ? kv('In Pokédex', `${D.SETBY[face.set].code} ${face.num}`) : ''}
-      ${have.length ? `<div class="y" style="margin-top:10px">IN YOUR POKÉDEX</div><div class="strip">${have.map(px).join('')}</div><div class="g">Tap a card, then "Show in my Pokédex".</div>` : ''}
-      <div class="y" style="margin-top:10px">ALL ${U(d.name)} CARDS</div><div class="pixgrid">${all.map(px).join('')}</div></div>`;
+      return `<div class="win"><button class="c" data-act="go" data-to="dex">‹ Pokédex</button><h1>${esc(d.name)}</h1>${kv('No.', pad(n))}${kv('Color', D.COLOR[d.type])}${kv('Cards owned', `${have.length} / ${all.length}`)}${face ? kv('In Pokédex', `${D.SETBY[face.set].code} ${face.num}`) : ''}
+      ${have.length ? `<div class="y" style="margin-top:10px">In your Pokédex</div><div class="strip">${have.map(px).join('')}</div><div class="g">Tap a card, then "Show in my Pokédex".</div>` : ''}
+      <div class="y" style="margin-top:10px">All ${esc(d.name)} cards</div><div class="pixgrid">${all.map(px).join('')}</div></div>`;
     },
     binder(a) {
       const st = S(), sel = a || 'all', mode = v('bmode', 'grid');
       const opts = [['all', 'All my cards'], ...st.binders.map(b => [b.id, b.name]), ...D.SETS.map(s => ['set:' + s.id, s.name])];
       let list, title;
       if (sel === 'all') { list = H.owned(); title = 'All my cards'; } else if (sel.startsWith('set:')) { const s = D.SETBY[sel.slice(4)]; list = H.ownedIn(s.id); title = s.name; } else { const b = st.binders.find(x => x.id === sel); list = H.binderCards(b); title = b.name; }
-      return `<div class="win cyan"><span class="tt">BINDERS</span><div class="bigmenu" style="margin:4px 0 0">${opts.map(([k, l]) => `<button data-act="go" data-to="binder/${encodeURIComponent(k)}" style="${k === sel ? 'background:var(--yellow);color:#000' : 'background:none;color:var(--white)'};padding:1px 6px"><b style="color:${k === sel ? '#000' : 'var(--dgrey)'}">${k === sel ? '►' : ' '}</b>${esc(l)}</button>`).join('')}</div></div>
-      <div class="win"><span class="tt">${U(title)}</span>${kv('Cards', list.reduce((t, c) => t + H.count(c.id), 0))}${kv('Est. value', H.money(H.worthOf(list)))}
-      <div class="opts"><button class="opt ${mode === 'grid' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="grid">[${mode === 'grid' ? 'X' : ' '}] Pictures</button><button class="opt ${mode === 'list' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="list">[${mode === 'list' ? 'X' : ' '}] List</button></div>
-      <label class="field">FIND&gt;<input placeholder="type a name" data-jump="1"></label>
+      return `<div class="win cyan"><div class="bigmenu" style="margin:4px 0 0">${opts.map(([k, l]) => `<button data-act="go" data-to="binder/${encodeURIComponent(k)}" style="${k === sel ? 'background:var(--yellow);color:#000' : 'background:none;color:var(--white)'};padding:1px 6px"><b style="color:${k === sel ? '#000' : 'var(--dgrey)'}"></b>${esc(l)}</button>`).join('')}</div></div>
+      <div class="win"><h1 style="font-size:28px">${esc(title)}</h1>${kv('Cards', list.reduce((t, c) => t + H.count(c.id), 0))}${kv('Est. value', H.money(H.worthOf(list)))}
+      <div class="opts"><button class="opt ${mode === 'grid' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="grid">Pictures</button><button class="opt ${mode === 'list' ? 'on' : ''}" data-act="view" data-k="bmode" data-v="list">List</button></div>
+      <label class="field">Find <input placeholder="type a name" data-jump="1"></label>
       ${!list.length ? '<div class="g">No cards here yet.</div>' : mode === 'list' ? `<div class="tr hd"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>${list.map(tr).join('')}` : `<div class="pixgrid">${list.map(px).join('')}</div>`}</div>`;
     },
     sets() {
       const row = s => { const h = H.ownedIn(s.id).length; return `<button class="tr" style="grid-template-columns:4ch 1fr 7ch" data-act="go" data-to="set/${s.id}"><span class="c">${s.code}</span><span class="w">${esc(s.name)} <span class="g">${s.year}</span></span><span class="r y">${h}/${s.total}</span></button><div class="prog" style="padding:0 4px 4px;font-size:15px">${bar(h, s.total, 40)}</div>`; };
       const mine = D.SETS.filter(s => H.ownedIn(s.id).length).sort((a, b) => H.ownedIn(b.id).length / b.total - H.ownedIn(a.id).length / a.total);
-      return `<div class="win"><span class="tt">SETS</span><h1>Sets</h1><label class="field">FIND&gt;<input placeholder="name, code, or year"></label><div class="y">SETS YOU COLLECT</div>${mine.map(row).join('')}<div class="y" style="margin-top:8px">ALL SETS</div>${D.SETS.map(row).join('')}</div>`;
+      return `<div class="win"><h1>Sets</h1><label class="field">Find <input placeholder="name, code, or year"></label><div class="y">Sets you collect</div>${mine.map(row).join('')}<div class="y" style="margin-top:8px">All sets</div>${D.SETS.map(row).join('')}</div>`;
     },
     set(id) {
       const s = D.SETBY[id], all = H.setCards(id), mine = v('setmine', 'all') === 'mine', h = H.ownedIn(id);
-      return `<div class="win"><span class="tt">${s.code}.SET</span><button class="c" data-act="go" data-to="sets">&lt;- Back to Sets</button><h1>${esc(s.name)}</h1>${kv('Series', s.series.toUpperCase())}${kv('Year', s.year)}${kv('You have', `${h.length} / ${s.total}`)}<div class="prog">${bar(h.length, s.total)}</div>${kv('Your cards are worth', H.money(H.worthOf(h)))}
-      <div class="opts"><button class="opt ${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">[${mine ? ' ' : 'X'}] Whole set</button><button class="opt ${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">[${mine ? 'X' : ' '}] Only mine</button></div>
-      <label class="field">FIND&gt;<input placeholder="name or number" data-jump="1"></label>${s.note ? `<div class="d">${s.note}.</div>` : ''}
+      return `<div class="win"><button class="c" data-act="go" data-to="sets">‹ Sets</button><h1>${esc(s.name)}</h1>${kv('Series', s.series)}${kv('Year', s.year)}${kv('You have', `${h.length} / ${s.total}`)}<div class="prog">${bar(h.length, s.total)}</div>${kv('Your cards are worth', H.money(H.worthOf(h)))}
+      <div class="opts"><button class="opt ${mine ? '' : 'on'}" data-act="view" data-k="setmine" data-v="all">Whole set</button><button class="opt ${mine ? 'on' : ''}" data-act="view" data-k="setmine" data-v="mine">Only mine</button></div>
+      <label class="field">Find <input placeholder="name or number" data-jump="1"></label>${s.note ? `<div class="d">${s.note}.</div>` : ''}
       <div class="pixgrid">${(mine ? h : all).map(px).join('')}</div></div>`;
     },
     add() {
       const m = v('addm', 'menu');
-      const back = `<button class="c" data-act="view" data-k="addm" data-v="menu">&lt;- Back to Add</button>`;
-      if (m === 'scan') return `<div class="win"><span class="tt">SCAN.EXE</span>${back}<div class="cam" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">CAMERA UNAVAILABLE.<br>In this preview, the button adds a sample card.</div><div class="frame"></div><button class="shutter" data-act="scan">[ENTER] Capture</button></div></div>`;
-      if (m === 'find') return `<div class="win"><span class="tt">FIND.EXE</span>${back}<label class="field">C:\\&gt; FIND <input autofocus placeholder="name, set, or number" data-q="res"></label><div class="d">Example: pikachu · base 4 · 151 fire</div><div id="res"></div></div>`;
-      return `<div class="win"><span class="tt">ADD CARDS</span><h1>Add cards</h1><div class="bigmenu"><button data-act="view" data-k="addm" data-v="scan"><b>1</b>Scan a card</button><button data-act="go" data-to="sets"><b>2</b>Pick from a set</button><button data-act="view" data-k="addm" data-v="find"><b>3</b>Search</button></div>
-      <div class="y" style="margin-top:10px">RECENTLY ADDED</div><div class="strip">${H.recent().map(px).join('')}</div></div>`;
+      const back = `<button class="c" data-act="view" data-k="addm" data-v="menu">‹ Add cards</button>`;
+      if (m === 'scan') return `<div class="win">${back}<div class="cam" data-camwrap><video data-cam playsinline muted></video><div class="nocamtxt">Camera unavailable.<br>In this preview, the button adds a sample card.</div><div class="frame"></div><button class="shutter" data-act="scan">Capture</button></div></div>`;
+      if (m === 'find') return `<div class="win">${back}<label class="field">Search <input autofocus placeholder="name, set, or number" data-q="res"></label><div class="d">Example: pikachu · base 4 · 151 fire</div><div id="res"></div></div>`;
+      return `<div class="win"><h1>Add cards</h1><div class="bigmenu"><button data-act="view" data-k="addm" data-v="scan">Scan a card</button><button data-act="go" data-to="sets">Pick from a set</button><button data-act="view" data-k="addm" data-v="find">Search</button></div>
+      <div class="y" style="margin-top:10px">Recently added</div><div class="strip">${H.recent().map(px).join('')}</div></div>`;
     },
     results(list, q) { return q.trim() ? (list.length ? `<div class="tr hd" style="margin-top:8px"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>${list.map(c => tr(c).replace('<span class="w">' + esc(c.name), '<span class="w">' + esc(c.name) + ' <span class="g">' + D.SETBY[c.set].code + '</span>')).join('')}` : `<div class="g" style="margin-top:8px">No results for "${esc(q)}".</div>`) : ''; },
     trade(a) {
       const t = a || 'value';
-      const tabs = `<div class="opts">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="opt ${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">[${k === t ? 'X' : ' '}] ${l}</button>`).join('')}</div>`;
+      const tabs = `<div class="opts">${[['value', 'Value'], ['spares', 'Spares'], ['wants', 'Wants']].map(([k, l]) => `<button class="opt ${k === t ? 'on' : ''}" data-act="go" data-to="trade/${k}">${l}</button>`).join('')}</div>`;
       const hd = `<div class="tr hd"><span>No</span><span>Name</span><span class="r">Qty</span><span class="r">Price</span></div>`;
       let body;
-      if (t === 'value') { const o = H.owned().sort((a, b) => b.price * H.count(b.id) - a.price * H.count(a.id)); body = `${hd}${o.slice(0, 10).map(tr).join('')}<div class="d" style="padding:2px 4px">...${o.length - 10} more</div><div style="border-top:4px double var(--white);margin-top:6px;padding-top:4px">${kv('ESTIMATED VALUE', `<span class="y" style="font-size:28px">${H.money(H.worthOf(o))}</span>`)}</div><div class="d">Sample prices. Totals include duplicates.</div>`; }
-      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<div class="y">FOR TRADE</div>${sp.length ? hd + sp.map(tr).join('') : '<div class="g">Nothing for trade yet.</div>'}<div class="y" style="margin-top:8px">DOUBLES</div>${hd}${db.map(tr).join('')}`; }
-      else { const w = S().wants.map(id => D.BYID[id]); body = `<div class="y">WANTS</div>${w.length ? hd + w.map(tr).join('') : '<div class="g">No wants yet. Tap ♥ on a card you don’t own.</div>'}`; }
-      return `<div class="win"><span class="tt">TRADE</span><h1>Trade</h1>${tabs}${body}</div>`;
+      if (t === 'value') { const o = H.owned().sort((a, b) => b.price * H.count(b.id) - a.price * H.count(a.id)); body = `${hd}${o.slice(0, 10).map(tr).join('')}<div class="d" style="padding:2px 4px">...${o.length - 10} more</div><div style="border-top:4px double var(--white);margin-top:6px;padding-top:4px">${kv('Estimated value', `<span class="y" style="font-size:28px">${H.money(H.worthOf(o))}</span>`)}</div><div class="d">Sample prices. Totals include duplicates.</div>`; }
+      else if (t === 'spares') { const sp = H.spares(), db = H.doubles().filter(c => !sp.includes(c)); body = `<div class="y">For trade</div>${sp.length ? hd + sp.map(tr).join('') : '<div class="g">Nothing for trade yet.</div>'}<div class="y" style="margin-top:8px">Doubles</div>${hd}${db.map(tr).join('')}`; }
+      else { const w = S().wants.map(id => D.BYID[id]); body = `<div class="y">Wants</div>${w.length ? hd + w.map(tr).join('') : '<div class="g">No wants yet. Tap ♥ on a card you don’t own.</div>'}`; }
+      return `<div class="win"><h1>Trade</h1>${tabs}${body}</div>`;
     },
     peek(c) {
       const n = H.count(c.id), s = D.SETBY[c.set], st = S(), last = (st.copies[c.id] || []).slice(-1)[0];
       const print = last ? last.print : (st.nextPrint && c.prints.includes(st.nextPrint) ? st.nextPrint : c.prints[0]), cond = last ? last.cond : (st.nextCond || 'NM');
       const isFace = n && H.faceOf(c.dex) === c, spare = (st.copies[c.id] || []).some(x => x.spare);
       setTimeout(() => pixelate(document.getElementById('peek') || document), 0);
-      return `<div class="win grey"><span class="tt">CARD ${s.code}-${c.num}</span>
+      return `<div class="win grey">
       <div class="pk">${H.pic(c, 'pix')}<div><div class="nm">${esc(c.name)}</div><div>${esc(s.name)} #${c.num}</div><div>${esc(c.rarity)}</div><div>Art: ${esc(c.artist)}</div><div style="margin-top:4px">Price: <span style="color:#000">${H.money(c.price)}</span></div></div></div>
-      ${n ? `<div class="lab">COPIES</div><div class="stepper"><button data-act="sub" data-id="${c.id}" aria-label="Remove one">-</button><b>${String(n).padStart(2, '0')}</b><button data-act="add" data-id="${c.id}" aria-label="Add one">+</button></div>` : `<div class="btns"><button class="btn" data-act="add" data-id="${c.id}" style="padding:6px 14px"><b>A</b>dd to my collection</button></div>`}
-      <div class="lab">PRINT</div><div class="rad">${c.prints.map(p => `<button class="${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
-      <div class="lab">CONDITION</div><div class="rad">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
-      <div class="btns" style="margin-top:14px"><button class="btn ${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}">♥ ${H.hearted(c.id) ? 'Favorited' : n ? 'Favorite' : 'Want it'}</button><button class="btn" data-act="zoom" data-id="${c.id}"><b>V</b>iew large</button>${n ? `<button class="btn ${isFace ? 'on' : ''}" data-act="face" data-id="${c.id}">${isFace ? '✓ In Pokédex' : 'Show in Pokédex'}</button><button class="btn ${spare ? 'on' : ''}" data-act="spare" data-id="${c.id}">${spare ? '✓ For trade' : 'For trade'}</button>` : ''}<button class="btn" data-act="close"><b>C</b>lose</button></div></div>`;
+      ${n ? `<div class="lab">Copies</div><div class="stepper"><button data-act="sub" data-id="${c.id}" aria-label="Remove one">-</button><b>${String(n).padStart(2, '0')}</b><button data-act="add" data-id="${c.id}" aria-label="Add one">+</button></div>` : `<div class="btns"><button class="btn" data-act="add" data-id="${c.id}" style="padding:6px 14px">Add to my collection</button></div>`}
+      <div class="lab">Print</div><div class="rad">${c.prints.map(p => `<button class="${p === print ? 'on' : ''}" data-act="print" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="lab">Condition</div><div class="rad">${['NM', 'LP', 'MP', 'HP', 'DMG'].map(p => `<button class="${p === cond ? 'on' : ''}" data-act="cond" data-id="${c.id}" data-v="${p}">${p}</button>`).join('')}</div>
+      <div class="btns" style="margin-top:14px"><button class="btn ${H.hearted(c.id) ? 'on' : ''}" data-act="heart" data-id="${c.id}">♥ ${H.hearted(c.id) ? 'Favorited' : n ? 'Favorite' : 'Want it'}</button><button class="btn" data-act="zoom" data-id="${c.id}">View large</button>${n ? `<button class="btn ${isFace ? 'on' : ''}" data-act="face" data-id="${c.id}">${isFace ? '✓ In Pokédex' : 'Show in Pokédex'}</button><button class="btn ${spare ? 'on' : ''}" data-act="spare" data-id="${c.id}">${spare ? '✓ For trade' : 'For trade'}</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`;
     },
-    zoom(c) { setTimeout(() => { const s = document.getElementById('sheet'); s.className = 'zoom'; pixelate(s); }); return `${H.pic(c, 'pix')}<button class="btn" data-act="sheet-close">[ESC] Close</button>`; },
-    intro(note) { return `<div class="win grey"><span class="tt">README.TXT</span><p>${note}</p><div class="btns"><button class="btn" data-act="intro-ok">&lt; OK &gt;</button></div></div>`; },
-    help(list, note) { return `<div class="win"><span class="tt">HELP.TXT</span><h1>How to use the app</h1><dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="g">${note}</p><div class="btns"><button class="btn hot" data-act="sheet-close">&lt; Close &gt;</button><button class="btn" data-act="reset">Reset sample cards</button></div></div>`; },
+    zoom(c) { setTimeout(() => { const s = document.getElementById('sheet'); s.className = 'zoom'; pixelate(s); }); return `${H.pic(c, 'pix')}<button class="btn" data-act="sheet-close">Close</button>`; },
+    intro(note) { return `<div class="win grey"><span class="tt">Welcome</span><p>${note}</p><div class="btns"><button class="btn" data-act="intro-ok">Got it</button></div></div>`; },
+    help(list, note) { return `<div class="win"><span class="tt">Help</span><h1>How to use the app</h1><dl>${list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="g">${note}</p><div class="btns"><button class="btn hot" data-act="sheet-close">Close</button><button class="btn" data-act="reset">Reset sample cards</button></div></div>`; },
     after() {
       pixelate(document);
       const inp = document.querySelector('[data-jump]'); if (!inp) return;
