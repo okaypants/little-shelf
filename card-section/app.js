@@ -688,7 +688,7 @@ function artistView(arg) {
   api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(withPictures).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
     const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
-    if (miss.length) $('#artmore').innerHTML = `<span class="mono">Also by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
+    if (miss.length) $('#artmore').innerHTML = `<span class="mono">More by ${esc(arg)}</span>${tapRow()}<div class="grid g4" style="padding:0">${miss.slice(0, 80).map(c => `<button class="tile" data-peek="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t" style="font-weight:500">${esc(c.name)}</div><div class="n">${esc(setName(setIdOf(c.id)))}</div></button>`).join('')}</div>`;
   }).catch(() => {});
 }
 
@@ -723,7 +723,7 @@ async function cardView(id) {
       const have = c.copies?.some(k => k.print === p), w = wants.includes(p);
       const v = pricesOf(c)?.[p];
       return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}${v != null ? ` <span class="cv">${money(v)}</span>` : ''}</button>`;
-    }).join('')}</div>${pricesOf(c) ? `<p class="hint" style="margin-top:6px">${W.rawNote}</p>` : ''}<p class="hint" style="margin-top:8px">Tap a print you don't have to add it to your wants.</p></div>
+    }).join('')}</div>${pricesOf(c) ? `<p class="hint" style="margin-top:6px">${W.rawNote}</p>` : ''}<p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
     ${c.copies?.length ? `<div class="sec"><span class="mono">${W.inBinders}</span><div class="chips">${[...binders.values()].filter(b => b.rule.k === 'pick').map(b => `<button class="chip" data-inb="${esc(b.id)}" data-id="${esc(c.id)}" aria-pressed="${(b.ids || []).includes(c.id)}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="newbinder">${W.newBinder}</button></div></div>` : ''}
     <div class="sec"><span class="mono">${W.details}</span><dl class="dl">
       <dt>${W.set}</dt><dd><button class="lnk" data-go="set/${esc(encodeURIComponent(c.setId))}">${esc(c.setName)}</button></dd>
