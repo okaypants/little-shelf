@@ -412,7 +412,7 @@ function cardFace(c, o = {}) {
   const inner = src ? `<img src="${src}" alt="" loading="lazy" decoding="async" data-s="${esc(sid)}" data-n="${esc(num)}" data-q="${o.q || 'low'}" onerror="picFail(this)">` : '';
   // No picture yet: show the little Pokémon instead of repeating the name.
   const mon = !o.label && monOf(c);
-  const ph = mon ? `<span class="ph mon"><img class="art" src="${artOf(mon)}" alt="" loading="lazy" onerror="this.remove()">${o.miss && c.num ? `<span class="num">${esc(pad3(c.num))}</span>` : ''}</span>` : `<span class="ph">${esc(o.label || (o.miss ? (c.num ? pad3(c.num) : '') : c.name || ''))}</span>`;
+  const ph = mon ? `<span class="ph mon"><img class="art" src="${artOf(mon)}" alt="" loading="lazy" onerror="this.remove()"></span>` : `<span class="ph">${esc(o.label || (o.miss ? (c.num ? pad3(c.num) : '') : c.name || ''))}</span>`;
   const qty = o.qty && qtyOf(c) > 1 ? `<span class="qty">×${qtyOf(c)}</span>` : '';
   const spare = o.stk && c.copies?.some(k => k.spare) ? `<span class="stk">${W.forTrade}</span>` : '';
   return `<span class="${cls}" ${o.miss && src ? `style="opacity:.32"` : ''}>${ph}${inner}${qty}${spare}${c.heart && o.heart !== false ? heartSVG() : ''}</span>`;
