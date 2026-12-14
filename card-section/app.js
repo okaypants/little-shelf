@@ -1,5 +1,5 @@
 'use strict';
-/* Pokémon Drawer: a personal trading card collection, kept on the phone. */
+/* All the Poké: a personal trading card collection, kept on the phone. */
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -1611,7 +1611,7 @@ function menuSheet() {
 function backup() {
   const data = { app: 'card-section', v: 1, at: new Date().toISOString(), cards: [...cards.values()], sealed: [...sealed.values()], binders: [...binders.values()], pics: Object.fromEntries(PICS), fav: st.fav };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  a.download = 'pokemon-drawer-backup-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
+  a.download = 'all-the-poke-backup-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
   st.lastBackup = Date.now(); prefs(); toast('Copy saved.');
 }
 /* Your own picture of a card: from Photos, the camera, a file or the clipboard. Kept small, on this phone and in backups. */

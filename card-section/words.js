@@ -1,6 +1,6 @@
 /* Every word the app shows lives here, so it can be rewritten in one place. */
 const W = {
-  app: 'Pokémon Drawer',
+  app: 'All the Poké',
   index: 'Pokédex',
   dexTitle: n => n ? `${n}'s Pokédex` : 'The Pokédex',
   addName: 'Add your name',
@@ -25,7 +25,7 @@ const W = {
   favorite: 'Your favorite',
   helpTitle: 'How to use the app', gotIt: 'Got it', saveCopyNow: 'Save a copy now',
   protoApp: 'This app is still being built and changes often. Your cards are saved only on this phone, so back them up from the ⋯ menu.',
-  introTitle: 'Welcome to Pokémon Drawer', introHelp: 'Tap Help at the top to learn the basics.', dontShow: 'Don’t show this again',
+  introTitle: 'Welcome to All the Poké', introHelp: 'Tap Help at the top to learn the basics.', dontShow: 'Don’t show this again',
   introBeta: 'This app is new and changes often. For the best experience, add it to your Home Screen.',
   introSteps: ['iPhone: tap Share, then Add to Home Screen.', 'Android: tap ⋮, then Add to Home screen.'],
   introWhy: 'Browsers may clear website data, but the Home Screen app keeps your cards. Still, back up from the ⋯ menu now and then, especially after adding a lot.', helpBtn: '? Help',
@@ -226,11 +226,11 @@ const W = {
   checking: 'Checking prices…',
   noPrice: '—',
   // menu
-  menuTitle: 'Pokémon Drawer',
+  menuTitle: 'All the Poké',
   saveCopy: 'Save a copy of my collection',
   restore: 'Restore from a copy',
   restored: n => `Restored ${n} cards.`,
-  badFile: "That file isn't a Pokémon Drawer copy.",
+  badFile: "That file isn't an All the Poké backup.",
   saveNote: 'Your cards are saved only on this phone. Back them up regularly.',
   install: 'Tap Share, then Add to Home Screen. This helps keep your cards from being cleared.',
   didntSave: "Couldn't save. Your phone may be out of storage.",
