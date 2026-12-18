@@ -238,6 +238,8 @@ dialog.sheet .dh{padding-top:16px}
 .scanmsg{position:fixed;left:0;right:0;top:calc(47% + min(80vw,400px,calc((100dvh - 330px) * 63 / 88))*.7 + 8px);text-align:center;font:500 13px var(--mono);color:#fff;padding:0 20px;z-index:3}
 .scanfoot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));z-index:3;display:grid;gap:10px}
 .shutrow{display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff}
+#scan .lensb{position:absolute;left:16px;bottom:calc(30px + env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.45);color:#fff;font:500 13px var(--sans);border-radius:999px;box-shadow:none}
+#scan .lensb[hidden]{display:none}
 .shutter{width:74px;height:74px;border-radius:50%;padding:0;background:#fff;border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.35);display:grid;place-items:center}
 .shutter span{width:58px;height:58px;border-radius:50%;background:var(--acc);border:2px solid var(--ink)}
 .shutter:active{transform:scale(.94);box-shadow:0 0 0 3px rgba(0,0,0,.35)}

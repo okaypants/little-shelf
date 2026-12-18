@@ -1722,40 +1722,67 @@ function buzz(ok) {
   if (navigator.vibrate) navigator.vibrate(ok ? 40 : [30, 60, 30]);
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = ok ? 880 : 330; g.gain.setValueAtTime(0.1, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.12); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.13); } catch (e) {}
 }
-/* iPhones with more than one back lens switch lenses on their own when the card is close.
-   Use the plain back camera (one lens) so the picture stays steady. */
+/* Which back lens the scanner uses. iPhones name them "Back Ultra Wide Camera" (focuses up close),
+   "Back Camera" (the main one) and "Back Dual Wide / Triple Camera" (switches by itself).
+   Close-up is the default when the phone has it. You can change it on the scanner; the choice is kept. */
 const camSize = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-const oneLens = l => /back camera|rear camera|camera.*back|facing back/i.test(l) && !/dual|triple|ultra|tele|wide|macro/i.test(l);
-async function openCamera() {
-  const saved = localStorage.getItem('cardsection.v1.cam');
-  if (saved) { try { return await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: saved }, ...camSize } }); } catch (e) { localStorage.removeItem('cardsection.v1.cam'); } }
-  let s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...camSize } });
+const LENS = {
+  close: l => /ultra ?wide/i.test(l) && /back|rear/i.test(l),
+  normal: l => /back camera|rear camera|camera.*back|facing back/i.test(l) && !/dual|triple|ultra|tele|wide|macro/i.test(l),
+  auto: l => /dual|triple/i.test(l) && /back|rear/i.test(l)
+};
+let lenses = {}, lensNow = '';
+const getCam = v => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...v, ...camSize } });
+async function openCamera(want) {
+  localStorage.removeItem('cardsection.v1.cam');
+  let s = await getCam({ facingMode: { ideal: 'environment' } });
   try {
-    const cur = s.getVideoTracks()[0], devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const one = devs.find(d => oneLens(d.label));
-    if (one && one.deviceId && cur.getSettings?.().deviceId !== one.deviceId) {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
+    lenses = {}; for (const k of Object.keys(LENS)) { const d = devs.find(d => LENS[k](d.label)); if (d?.deviceId) lenses[k] = d.deviceId; }
+    let k = want || localStorage.getItem('cardsection.v1.lens') || 'close';
+    if (!lenses[k]) k = lenses.close ? 'close' : lenses.auto ? 'auto' : lenses.normal ? 'normal' : '';
+    if (k && s.getVideoTracks()[0].getSettings?.().deviceId !== lenses[k]) {
       s.getTracks().forEach(t => t.stop());
-      s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: one.deviceId }, ...camSize } });
+      s = await getCam({ deviceId: { exact: lenses[k] } });
     }
-    if (one?.deviceId) localStorage.setItem('cardsection.v1.cam', one.deviceId);
-  } catch (e) { if (!s.active) s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...camSize } }); }
+    // A close-up lens without autofocus (older phones) can't focus on a card: use the normal one instead.
+    if (k === 'close' && !want && !localStorage.getItem('cardsection.v1.lens')) {
+      const fm = s.getVideoTracks()[0].getCapabilities?.().focusMode;
+      if (Array.isArray(fm) && !fm.some(m => /continuous|auto/.test(m)) && (lenses.normal || lenses.auto)) {
+        k = lenses.normal ? 'normal' : 'auto'; s.getTracks().forEach(t => t.stop()); s = await getCam({ deviceId: { exact: lenses[k] } });
+      }
+    }
+    lensNow = k;
+  } catch (e) { if (!s.active) s = await getCam({ facingMode: { ideal: 'environment' } }); lensNow = ''; }
   return s;
+}
+function camReady() {
+  const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities?.() || {};
+  const l = $('#scan .light'); if (l) { l.hidden = !caps.torch; l.setAttribute('aria-pressed', 'false'); }
+  if ((caps.focusMode || []).includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  const b = $('#scan .lensb'), n = Object.keys(lenses).length;
+  if (b) { b.hidden = n < 2 || !lensNow; b.textContent = W.lensNames[lensNow] || ''; }
+}
+async function nextLens() {
+  const ks = Object.keys(LENS).filter(k => lenses[k]); if (ks.length < 2) return;
+  const k = ks[(ks.indexOf(lensNow) + 1) % ks.length];
+  localStorage.setItem('cardsection.v1.lens', k);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try { stream = await openCamera(k); $('#video').srcObject = stream; await $('#video').play(); camReady(); toast(W.lensSet(W.lensNames[lensNow])); } catch (e) { scanMsg(W.noCamera); }
 }
 async function openScan() {
   scanSession++; scanCount = 0; present = ''; lastKey = ''; stable = 0; misses = 0; pickTries = 0; scanPaused = false; busy = false;
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div><div class="track" hidden></div></div>
    <div class="scantop"><div class="seg scanmode">${[['add', W.modeAdd], ['check', W.modeCheck]].map(([k, l]) => `<button data-scanmode="${k}" aria-pressed="${scanMode === k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
    <div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
     if (!TEST) {
       stream = await openCamera();
       $('#video').srcObject = stream; await $('#video').play();
-      const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities?.() || {};
-      if (caps.torch) $('.light').hidden = false;
-      if ((caps.focusMode || []).includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      camReady();
     }
     await reader(); allSets().catch(() => {}); dexList().catch(() => {});
     running = true; scanMsg(W.pointCard); loop(scanSession); trackLoop(scanSession);
@@ -1978,6 +2005,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if ($('#dlg').open) $('#dlg').close(); findQ = d.q || ''; if (route().v === 'find') findView(); else location.hash = 'find'; return; }
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'scantosets') { closeScan(); location.hash = 'sets'; return; }
+  if (d.act === 'lens') { nextLens(); return; }
   if (d.act === 'light') { const on = t.getAttribute('aria-pressed') !== 'true'; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); t.setAttribute('aria-pressed', on); } catch (e) {} return; }
   if (d.act === 'typeit') { closeScan(); return searchSheet(); }
   if (d.act === 'scannext') return resumeScan();
