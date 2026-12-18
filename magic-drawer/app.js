@@ -15,10 +15,10 @@ const TEST = /[?&]test\b/.test(location.search);
 /* ---------- storage: everything on the phone ---------- */
 const cards = new Map(), decks = new Map(), known = new Map(), PICS = new Map();
 const LK = 'magicdrawer.v1';
-const st = { look: 'grid', sort: 'added', colf: '', fmtf: '', q: '', page: 0, setMine: false, deckLook: 'pics', lastBackup: 0 };
+const st = { look: 'grid', sort: 'added', colf: '', fmtf: '', q: '', page: 0, setMine: false, deckLook: 'pics', lastBackup: 0, tradeTab: 'wants', tradeWorth: false, pack: null, pulls: [], seen: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(LK + '.prefs') || '{}')); } catch (e) {}
 st.q = '';
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ look: st.look, sort: st.sort, colf: st.colf, fmtf: st.fmtf, setMine: st.setMine, deckLook: st.deckLook, lastBackup: st.lastBackup })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ look: st.look, sort: st.sort, colf: st.colf, fmtf: st.fmtf, setMine: st.setMine, deckLook: st.deckLook, lastBackup: st.lastBackup, tradeTab: st.tradeTab, tradeWorth: st.tradeWorth, pack: st.pack, pulls: st.pulls, seen: st.seen })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('magicdrawer', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -48,6 +48,7 @@ function bump(card, by, foil) {
   c[k] = Math.max(0, (c[k] || 0) + by);
   if (by > 0) { c.want = false; delete c.wantByHeart; c.added = c.added || Date.now(); c.touched = Date.now(); }
   tidy(c);
+  if (st.pack) { const it = st.pack.items || (st.pack.items = {}); it[c.id] = Math.max(0, (it[c.id] || 0) + by); if (!it[c.id]) delete it[c.id]; prefs(); drawPackBar(); }
   return c;
 }
 const owned = () => [...cards.values()].filter(c => total(c));
@@ -320,17 +321,18 @@ let lastRoute = '';
 const lastTab = () => sessionStorage.getItem('md.tab') || 'cards';
 function render() {
   const r = route(), key = r.v + '/' + r.arg;
-  const tab = { cards: 'cards', card: lastTab(), decks: 'decks', deck: 'decks', play: 'decks', sets: 'sets', set: 'sets', wants: 'wants' }[r.v] || 'cards';
+  const tab = { cards: 'cards', card: lastTab(), decks: 'decks', deck: 'decks', play: 'decks', sets: 'cards', set: 'cards', search: 'search', wants: 'wants' }[r.v] || 'cards';
   $$('nav.bar a').forEach(a => a.toggleAttribute('aria-current', a.id === 'n-' + tab));
-  if (['cards', 'decks', 'sets', 'wants'].includes(r.v)) sessionStorage.setItem('md.tab', r.v);
+  if (['cards', 'decks', 'sets', 'wants', 'search'].includes(r.v)) sessionStorage.setItem('md.tab', r.v);
   $('nav.bar').hidden = r.v === 'play';
-  const fn = { cards: cardsView, card: cardView, decks: decksView, deck: deckView, play: playView, sets: setsView, set: setView, wants: wantsView }[r.v] || cardsView;
+  const fn = { cards: cardsView, card: cardView, decks: decksView, deck: deckView, play: playView, sets: setsView, set: setView, wants: wantsView, search: searchView }[r.v] || cardsView;
   viewRedraw = null; if (key !== lastRoute) closePeek();
   try { const out = fn(r.arg); if (out && out.catch) out.catch(() => toast(W.oops)); } catch (e) { toast(W.oops); }
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
 }
 const head = h => { $('#head').innerHTML = h; };
 const main = h => { $('#main').innerHTML = h; };
+const homeSeg = on => `<div class="seg homeseg">${[['cards', W.myCards], ['sets', W.sets]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${on === k}">${l}</button>`).join('')}</div>`;
 const backBtn = (label = '‹ Back') => `<button class="back" data-act="back">${esc(label)}</button>`;
 const title = (t, right = '') => `<div class="hrow"><h1>${esc(t)}</h1>${right}<button class="menu" data-act="menu" aria-label="More">⋯</button></div>`;
 
@@ -362,7 +364,7 @@ function matchQ(c, q) { if (!q || !q.trim()) return true; const o = parseQuery(q
 /* ---------- Collection: everything you own, many ways ---------- */
 function cardsView() {
   const n = ownedCount();
-  head(title(W.cards, `<span class="mono mute">${n ? W.count(n) : ''}</span>`) + `<label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off"></label>`);
+  head(title(W.cards, `<span class="mono mute">${n ? W.count(n) : ''}</span>`) + homeSeg('cards') + `<label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off"></label>`);
   if (!n) { main(`<div class="pad" style="padding-top:26px"><h2>${W.emptyTitle}</h2><p class="mute" style="margin-top:8px">${W.emptyText}</p><div class="opts" style="margin-top:16px">
    <button class="pri opt" data-act="search"><b>${W.addSearch}</b><span>${W.addSearchNote}</span></button>
    <button class="opt" data-act="browse"><b>${W.addSet}</b><span>${W.addSetNote}</span></button>
@@ -370,7 +372,7 @@ function cardsView() {
   main(`<div id="recent"></div><div class="tools"><div class="seg">${W.looks.map(l => `<button data-look="${l[0]}" aria-pressed="${st.look === l[0]}">${l[1]}</button>`).join('')}</div><select id="sort" aria-label="Order">${W.sorts.map(s => `<option value="${s[0]}" ${st.sort === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></div>
    <div class="pad" style="padding-top:8px;padding-bottom:4px"><div class="chips">${[['', W.all]].concat(COLORS.map(c => [c[0], c[1]]), [['L', W.landsT]]).map(c => `<button class="chip" data-colf="${c[0]}" aria-pressed="${st.colf === c[0]}">${c[1]}</button>`).join('')}</div>
     <select id="fmtf" aria-label="${W.playIn}" style="margin-top:8px;min-height:38px;font-size:15px"><option value="">${W.anyPlay}</option>${FORMATS.filter(f => f[0] !== 'casual').map(f => `<option value="${f[0]}" ${st.fmtf === f[0] ? 'selected' : ''}>${W.okFor(f[1])}</option>`).join('')}</select></div>
-   <div class="pad" style="padding-top:6px;padding-bottom:0"><p class="mono mute">${W.summary(owned().length, new Set(owned().map(c => c.set)).size)}</p><div id="mostly">${mostly()}</div></div><div id="body"></div>`);
+   <div class="pad" style="padding-top:6px;padding-bottom:0"><div class="row"><p class="mono mute" style="flex:1">${W.summary(owned().length, new Set(owned().map(c => rootOf(c.set))).size)}</p><button class="lnk" data-act="random">${W.random}</button></div><div id="mostly">${mostly()}</div></div><div id="body"></div>`);
   viewRedraw = drawCards; drawCards();
 }
 const worthOf = c => Math.max(+(c.usd || 0), c.foil ? +(c.usdFoil || 0) : 0);
@@ -444,7 +446,7 @@ function deckPickSheet(id) {
 
 /* ---------- Sets ---------- */
 async function setsView() {
-  head(title(W.sets) + `<label class="search"><span aria-hidden="true">⌕</span><input id="sf" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
+  head(title(W.cards) + homeSeg('sets') + `<label class="search"><span aria-hidden="true">⌕</span><input id="sf" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
   main('<div id="setlist"></div>'); drawSets('');
   try { await allSets(); } catch (e) { if (route().v === 'sets' && !SETS) main(`<p class="hint pad">${W.offline}</p>`); return; }
   if (route().v === 'sets') drawSets($('#sf')?.value || '');
@@ -549,7 +551,7 @@ function deckView(id) {
    <div class="pad" style="padding-top:0"><span class="mono mute">${W.basics}</span><div class="chips" style="margin-top:6px">${BASICS.map((b, i) => `<button class="chip" data-basic="${b}" data-deck="${esc(id)}"><span class="dots"><i style="background:${COLORS[i][2]}"></i></span>&nbsp;+ ${b}</button>`).join('')}</div></div>
    ${d.list.length ? `<div class="tools"><div class="seg">${[['pics', W.pictures], ['list', W.list]].map(([v, l]) => `<button data-decklook="${v}" aria-pressed="${(pics ? 'pics' : 'list') === v}">${l}</button>`).join('')}</div><span class="hint" style="flex:1">${pics ? W.deckPicsHint : ''}</span></div>` : ''}
    ${groups || `<p class="hint pad">${W.emptyDeck}</p>`}
-   ${miss ? `<div class="sec" style="margin-top:14px"><div class="row"><span style="flex:1">${W.missing(miss)}</span><button data-act="misswant" data-id="${esc(id)}">${W.missingToWants}</button></div></div>` : ''}`);
+   ${miss ? `<div class="sec" style="margin-top:14px"><div class="row"><span style="flex:1">${W.missing(miss)}</span><button data-act="sharemiss" data-id="${esc(id)}">${W.shareList}</button><button data-act="misswant" data-id="${esc(id)}">${W.missingToWants}</button></div></div>` : ''}`);
 }
 function pickSheet(deckId) {
   const d = decks.get(deckId); if (!d) return;
@@ -597,10 +599,88 @@ function nextTurn() {
 }
 
 /* ---------- Wants ---------- */
+const extraOf = c => isBasic(c) ? 0 : Math.max(0, total(c) - 4);
+const wantList = () => [...cards.values()].filter(c => c.want && !total(c)).sort((a, b) => a.name.localeCompare(b.name));
+const extraList = () => owned().filter(c => extraOf(c) && (!st.tradeWorth || priceOf(c))).sort((a, b) => priceOf(b) - priceOf(a) || a.name.localeCompare(b.name));
 function wantsView() {
-  head(title(W.wants));
-  const list = [...cards.values()].filter(c => c.want && !total(c)).sort((a, b) => a.name.localeCompare(b.name));
-  main(list.length ? `<p class="hint pad">${W.wantsNote}</p>` + list.map(c => `<div class="dr" style="grid-template-columns:42px 1fr auto"><button class="tile" data-card="${esc(c.id)}" style="width:42px">${face(c, { heart: false })}</button><button class="nm" data-card="${esc(c.id)}">${esc(c.name)}<br><span class="mono mute">${esc(c.setName || '')}</span></button><button data-got="${esc(c.id)}">${W.got}</button></div>`).join('') : `<div class="empty"><p>${W.noWants}</p></div>`);
+  head(title(W.trade) + `<div class="seg homeseg">${[['wants', W.wants], ['extras', W.extras]].map(([k, l]) => `<button data-tradetab="${k}" aria-pressed="${st.tradeTab === k}">${l}</button>`).join('')}</div>`);
+  viewRedraw = wantsView;
+  if (st.tradeTab === 'extras') {
+    const list = extraList(), any = owned().some(extraOf);
+    main(`<p class="hint pad">${W.extrasNote}</p>${any ? `<div class="pad row" style="padding-top:0"><button class="chip" data-act="tradeworth" aria-pressed="${!!st.tradeWorth}">${W.worth1}</button><span class="sp"></span><button data-act="shareextras">${W.shareList}</button></div>` : ''}`
+      + (list.length ? list.map(c => row(c, `<span class="own">${W.nExtra(extraOf(c))}</span>${worthTag(c) ? ' ' + worthTag(c) : ''}`)).join('') : `<div class="empty"><p>${any ? W.nothingMatches : W.noExtras}</p></div>`));
+    return;
+  }
+  const list = wantList();
+  main(list.length ? `<div class="pad row"><p class="hint" style="flex:1">${W.wantsNote}</p><button data-act="sharewants">${W.shareList}</button></div>` + list.map(c => `<div class="dr" style="grid-template-columns:42px 1fr auto"><button class="tile" data-peek="${esc(c.id)}" style="width:42px">${face(c, { heart: false })}</button><button class="nm" data-peek="${esc(c.id)}">${esc(c.name)}<br><span class="mono mute">${esc(c.setName || '')}</span></button><button data-got="${esc(c.id)}">${W.got}</button></div>`).join('') : `<div class="empty"><p>${W.noWants}</p></div>`);
+}
+async function shareText(title, lines) {
+  if (!lines.length) return toast(W.nothingToShare);
+  const text = title + ':\n' + lines.join('\n');
+  try { if (navigator.share) await navigator.share({ title, text }); else { await navigator.clipboard.writeText(text); toast(W.copied); } }
+  catch (e) { if (e && e.name === 'AbortError') return; try { await navigator.clipboard.writeText(text); toast(W.copied); } catch (e2) { toast(W.oops); } }
+}
+
+/* ---------- Search tab: look through every card ---------- */
+let pageQ = '', pageList = [], pageChips = [], pT = null;
+function searchView() {
+  head(title(W.searchTab) + `<label class="search"><span aria-hidden="true">⌕</span><input id="pq" type="search" placeholder="${W.searchHint}" value="${esc(pageQ)}" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>`);
+  main(`<div class="understood" id="pund" style="padding-top:10px"></div><div id="pres"></div>`);
+  viewRedraw = drawPageResults; drawPageResults();
+  const i = $('#pq'); i.oninput = () => { clearTimeout(pT); pT = setTimeout(() => runPageSearch(i.value), 450); };
+  if (!pageQ && !('ontouchstart' in window)) i.focus();
+}
+function drawPageResults() {
+  const out = $('#pres'); if (!out) return;
+  $('#pund').innerHTML = pageChips.map(c => `<span>${esc(c)}</span>`).join('');
+  out.innerHTML = !pageQ ? `<p class="hint pad">${W.searchTip}</p>` : pageList.length ? pageList.slice(0, 150).map(resultRow).join('') : `<p class="hint pad">${W.noResults}</p>`;
+  if (peekId) markPeeked(peekId);
+}
+async function runPageSearch(q) {
+  q = q.trim(); const out = $('#pres'); if (!out) return;
+  if (q.length < 2) { pageQ = ''; pageList = []; pageChips = []; return drawPageResults(); }
+  out.innerHTML = `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`;
+  try { const r = await findCards(q); if ($('#pq')?.value.trim() !== q) return; pageQ = q; pageList = r.list; pageChips = r.chips; drawPageResults(); }
+  catch (e) { out.innerHTML = `<p class="hint pad">${W.offline}</p>`; }
+}
+
+/* ---------- Open a pack: add the cards, then see what you got ---------- */
+function packStart() { st.pack = { at: Date.now(), items: {} }; prefs(); if ($('#sheet').open) $('#sheet').close(); drawPackBar(); toast(W.packStarted); }
+const packN = p => Object.values(p.items || {}).reduce((a, b) => a + b, 0);
+function drawPackBar() {
+  let b = $('#packbar');
+  if (!st.pack) { if (b) b.hidden = true; document.body.classList.remove('packing'); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'packbar'; b.className = 'packbar'; document.body.appendChild(b); }
+  b.hidden = false; document.body.classList.add('packing');
+  b.innerHTML = `<span><b>${W.packOpen}</b> · ${W.count(packN(st.pack))}</span><span class="sp"></span><button class="lnk" data-act="packcancel">${W.cancel}</button><button class="pri" data-act="packdone">${W.done}</button>`;
+}
+function packDone() {
+  const p = st.pack, n = p ? packN(p) : 0;
+  if (n) st.pulls = [{ at: p.at, items: p.items }, ...(st.pulls || [])].slice(0, 40);
+  st.pack = null; prefs(); drawPackBar();
+  if (n) pullSheet(st.pulls[0]); else toast(W.packEmpty);
+}
+function pullSheet(pl) {
+  const items = Object.entries(pl.items).map(([id, n]) => ({ c: cardOf(id), n })).filter(x => x.c);
+  const score = c => priceOf(c) * 100 + (RARITY[c.rarity] ?? 0), best = items.slice().sort((a, b) => score(b.c) - score(a.c))[0];
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.youOpened(items.reduce((a, x) => a + x.n, 0))}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db"><p class="mute">${esc([...new Set(items.map(x => setOf(rootOf(x.c.set))?.name || x.c.setName))].join(', '))} · ${new Date(pl.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+   ${best && (priceOf(best.c) || (RARITY[best.c.rarity] ?? 0) >= 2) ? `<p>${W.bestCard(esc(best.c.name))} ${worthTag(best.c)}</p>` : ''}
+   <div class="grid g4" style="padding:0">${items.map(({ c, n }) => `<button class="tile" data-card="${esc(c.id)}">${face(c, { qty: true, n, heart: false })}</button>`).join('')}</div></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+}
+function pullsSheet() {
+  const ps = st.pulls || [];
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.yourPacks}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db">${ps.length ? '' : `<p>${W.noPacks}</p>`}<div class="opts"><button class="pri" data-act="packstart">${W.openPack}</button></div></div>
+   <div>${ps.map((pl, i) => `<button class="lr" data-pull="${i}" style="grid-template-columns:1fr auto"><div><h3>${new Date(pl.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</h3><span class="mono mute">${W.count(packN(pl))}</span></div><span class="r">›</span></button>`).join('')}</div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+}
+function randomCard() { const all = owned(); if (!all.length) return; const c = all[Math.floor(Math.random() * all.length)]; zoomList = [c.id]; zoomAt = 0; drawZoom(); }
+/* The short guide: shown once on first open, and from the ⋯ menu. */
+function helpSheet() {
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.helpTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">${W.help.map(([h, t]) => `<div><b>${h}</b><p class="mute" style="margin-top:2px">${t}</p></div>`).join('')}</div><div class="foot"><span class="sp"></span><button class="pri" data-act="close">${W.gotIt}</button></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
 }
 
 /* ---------- adding: search first, sets second, camera third ---------- */
@@ -608,7 +688,8 @@ function addSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db"><div class="opts">
    <button class="pri opt" data-act="search"><b>${W.addSearch}</b><span>${W.addSearchNote}</span></button>
    <button class="opt" data-act="browse"><b>${W.addSet}</b><span>${W.addSetNote}</span></button>
-   <button class="opt" data-act="scan"><b>${W.addScan}</b><span>${W.addScanNote}</span></button></div></div>`;
+   <button class="opt" data-act="scan"><b>${W.addScan}</b><span>${W.addScanNote}</span></button>
+   <button class="opt" data-act="packstart"><b>${W.openPack}</b><span>${W.openPackNote}</span></button></div></div>`;
   $('#sheet').showModal();
 }
 let sT = null, searchDeck = '';
@@ -633,9 +714,10 @@ async function runSearch(q) {
   } catch (e) { out.innerHTML = `<p class="hint pad">${W.offline}</p>`; }
 }
 function resultRow(c) {
-  const d = searchDeck && decks.get(searchDeck), e = d && d.list.find(x => x.c.o === c.o);
+  const d = $('#dlg').open && searchDeck && decks.get(searchDeck), e = d && d.list.find(x => x.c.o === c.o);
   const n = d ? (e ? e.n : 0) : total(cards.get(c.id));
-  return `<div class="lr" data-row="${esc(c.id)}" style="cursor:default"><button class="tile" data-card="${esc(c.id)}" style="width:42px">${face(c, { heart: false })}</button><button class="tile" data-card="${esc(c.id)}"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || '')} · ${esc(c.num || '')}</span></button>
+  const k = $('#dlg').open ? 'card' : 'peek';
+  return `<div class="lr" data-row="${esc(c.id)}" style="cursor:default"><button class="tile" data-${k}="${esc(c.id)}" style="width:42px">${face(c, { heart: false })}</button><button class="tile" data-${k}="${esc(c.id)}"><h3>${esc(c.name)}</h3><span class="mono mute">${esc(c.setName || '')} · ${esc(c.num || '')}</span></button>
     <span class="row">${n ? `<span class="own">${d ? '×' + n : W.have(n)}</span>` : ''}<button data-quick="${esc(c.id)}" aria-label="Add one" style="min-width:48px;font-size:20px">+</button></span></div>`;
 }
 
@@ -807,7 +889,21 @@ async function tick() {
   }
   if (!running) return;
   present = { read: key, name: norm(card.name), corner: corner ? corner.set + '/' + corner.num : '' };
-  const c = bump(card, 1); scanCount++; flash('hit'); buzz(true); showScanned(c);
+  scanFound(card);
+}
+/* Found a card. Add mode adds it. Check mode only says if you have it. */
+let scanMode = 'add';
+function scanFound(card) {
+  flash('hit'); buzz(true);
+  if (scanMode === 'check') return showCheck(card);
+  const c = bump(card, 1); scanCount++; showScanned(c);
+}
+function showCheck(card) {
+  const mine = cards.get(card.id), n = total(mine), any = haveOf(card.o);
+  const say = n ? W.chkHave(n) : any ? W.chkOther(any) : mine?.want ? W.chkWanted : W.chkNew;
+  const inD = [...decks.values()].filter(d => d.list.some(e => e.c.o === card.o)).map(d => d.name);
+  $('#scanfoot').innerHTML = `<div class="found">${face(card, { heart: false })}<div><span class="chk ${n || any ? 'have' : 'need'}">${say}</span><h3 style="margin-top:6px">${esc(card.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(card.setName || '')} · ${esc(card.num || '')}</p>${worthTag(card) ? `<p style="margin-top:6px">${worthTag(card)}</p>` : ''}${inD.length ? `<p class="hint" style="margin-top:6px">${esc(W.chkInDeck(inD.slice(0, 2).join(', ')))}</p>` : ''}</div>
+   <div class="acts"><button class="pri" data-act="chkadd" data-id="${esc(card.id)}">${W.addIt}</button></div></div>`;
 }
 function showScanned(c) {
   $('#scanfoot').innerHTML = `<div class="found">${face(c, { heart: false })}<div><h3>${esc(c.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(c.setName || '')} · ${esc(c.num || '')}</p><p style="margin-top:6px"><span class="own">${W.have(total(c))}</span></p></div>
@@ -869,7 +965,7 @@ async function capture(auto) {
     if (card) {
       if (auto && present && present.name === norm(card.name)) return;
       present = { read: norm(text), name: norm(card.name), corner: corner ? corner.set + '/' + corner.num : '' };
-      const c = bump(card, 1); scanCount++; flash('hit'); buzz(true); showScanned(c);
+      scanFound(card);
     } else { flash('unsure'); buzz(false); guessed = norm(text) || 'shot'; if (text) await showGuesses(text); else scanMsg(W.unsure); }
   } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.unsure); }
   finally { capturing = false; stuckAt = 0; const fr = $('#freeze'); if (fr) fr.hidden = true; }
@@ -884,14 +980,14 @@ function buzz(ok) {
 async function openScan() {
   scanSession++; scanCount = 0; present = null; lastKey = ''; lastKeys = []; stable = 0; gone = 0; lastCorner = ''; cornerStable = 0; guessed = ''; torch = false; capturing = false; stuckAt = 0; autoShot = false; seeing = false;
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div></div>
-   <div class="scantop"><span class="mono">${W.scanTitle}</span><button data-act="torch" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
+   <div class="scantop"><div class="seg scanmode">${[['add', W.modeAdd], ['check', W.modeCheck]].map(([k, l]) => `<button data-scanmode="${k}" aria-pressed="${scanMode === k}">${l}</button>`).join('')}</div><span class="sp"></span><button data-act="torch" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
    <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanbottom"><div class="scanfoot" id="scanfoot"></div><div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><i></i></button></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
     if (!TEST) { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); $('#video').srcObject = stream; await $('#video').play(); }
     try { const tr = stream && stream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; if (caps.torch) $('[data-act=torch]').hidden = false; if (caps.focusMode && caps.focusMode.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
-    await reader(); running = true; scanMsg(W.pointCard); loop(scanSession);
+    await reader(); running = true; scanMsg(scanMode === 'check' ? W.pointCheck : W.pointCard); loop(scanSession);
   } catch (e) { scanMsg(W.noCamera); }
 }
 function closeScan() { running = false; scanSession++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if ($('#scan').open) $('#scan').close(); render(); }
@@ -899,7 +995,7 @@ function closeScan() { running = false; scanSession++; if (stream) { stream.getT
 /* ---------- menu, backup ---------- */
 function menuSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
-   <p class="hint">${W.saveNote}</p><div class="opts"><button class="pri" data-act="backup">${W.saveCopy}</button><button data-act="restore">${W.restore}</button></div>
+   <p class="hint">${W.saveNote}</p><div class="opts"><button class="pri" data-act="backup">${W.saveCopy}</button><button data-act="restore">${W.restore}</button><button data-act="pulls">${W.yourPacks}</button><button data-act="help">${W.helpTitle}</button></div>
    <p class="hint">${W.install}</p><p class="hint">${W.fan}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
@@ -977,6 +1073,20 @@ document.addEventListener('click', async e => {
   if (d.act === 'addpic') return pickPic(d.id);
   if (d.act === 'pastepic') return pastePic(d.id);
   if (d.act === 'rmpic') { putPic(d.id, ''); return render(); }
+  if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); $('#scanfoot').innerHTML = ''; flash(''); present = null; scanMsg(scanMode === 'check' ? W.pointCheck : W.pointCard); return; }
+  if (d.act === 'chkadd') { const c = await cardById(d.id).catch(() => null); if (!c) return; const m = bump(c, 1); scanCount++; return showScanned(m); }
+  if (d.act === 'random') return randomCard();
+  if (d.tradetab) { st.tradeTab = d.tradetab; prefs(); closePeek(); return render(); }
+  if (d.act === 'tradeworth') { st.tradeWorth = !st.tradeWorth; prefs(); return wantsView(); }
+  if (d.act === 'sharewants') return shareText(W.myWants, wantList().map(c => c.name + ' (' + (c.setName || c.set) + ')'));
+  if (d.act === 'shareextras') return shareText(W.myExtras, extraList().map(c => extraOf(c) + ' ' + c.name + ' (' + (c.setName || c.set) + ')'));
+  if (d.act === 'sharemiss') { const dk = decks.get(d.id); if (dk) return shareText(W.needFor(dk.name), deckStats(dk).missing.map(m => m.need + ' ' + m.e.c.name)); return; }
+  if (d.act === 'packstart') return packStart();
+  if (d.act === 'packdone') return packDone();
+  if (d.act === 'packcancel') { st.pack = null; prefs(); return drawPackBar(); }
+  if (d.act === 'pulls') return pullsSheet();
+  if (d.pull !== undefined) { const pl = (st.pulls || [])[+d.pull]; if (pl) pullSheet(pl); return; }
+  if (d.act === 'help') return helpSheet();
   if (d.act === 'scantosets') { closeScan(); location.hash = 'sets'; return; }
   if (d.act === 'undo') { if (undoFn) { const f = undoFn; undoFn = null; f(); } $('#toast').hidden = true; return; }
   if (d.act === 'back') { history.length > 1 ? history.back() : (location.hash = lastTab()); return; }
@@ -987,13 +1097,13 @@ document.addEventListener('click', async e => {
   if (d.act === 'add') return addSheet();
   if (d.act === 'scan') { $('#sheet').open && $('#sheet').close(); return openScan(); }
   if (d.act === 'browse') { $('#sheet').open && $('#sheet').close(); location.hash = 'sets'; return; }
-  if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.deck || ''); }
+  if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if (d.deck) return searchSheet(d.deck); location.hash = 'search'; setTimeout(() => $('#pq')?.focus(), 80); return; }
   if (d.act === 'closescan') return closeScan();
-  if (d.act === 'typeit') { closeScan(); return searchSheet(); }
+  if (d.act === 'typeit') { closeScan(); location.hash = 'search'; setTimeout(() => $('#pq')?.focus(), 80); return; }
   if (d.act === 'torch') return toggleTorch();
   if (d.act === 'shutter') return capture(false);
   if (d.swap) { const from = cards.get(d.from), to = await cardById(d.swap).catch(() => null); if (!to) return; if (from) bump(from, -1); const c = bump(to, 1); present = present && Object.assign(present, { corner: '' }); return showScanned(c); }
-  if (d.guess) { const c = await cardByName(d.guess, true).catch(() => null); if (!c) return; present = { read: guessed, name: norm(c.name), corner: '' }; const m = bump(c, 1); scanCount++; flash('hit'); buzz(true); return showScanned(m); }
+  if (d.guess) { const c = await cardByName(d.guess, true).catch(() => null); if (!c) return; present = { read: guessed, name: norm(c.name), corner: '' }; return scanFound(c); }
   if (d.act === 'scanundo') { scanCount = Math.max(0, scanCount - 1); const c = cards.get(d.id); if (c) bump(c, -1); $('#scanfoot').innerHTML = ''; flash(''); return; }
   if (d.why) return explain(t, d.why, 'expl');
   if (d.why2) return explain(t, d.why2, 'expl2');
@@ -1007,7 +1117,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'putin') { const c = await cardById(d.id).catch(() => null), dk = decks.get(d.deck); if (c && dk) { deckAdd(dk, c, 1); toast(W.putDone(c.name, dk.name)); } $('#sheet').close(); return render(); }
   if (d.quick) {
     const c = await cardById(d.quick).catch(() => null); if (!c) return toast(W.offline);
-    const dk = searchDeck && decks.get(searchDeck);
+    const dk = $('#dlg').open && searchDeck && decks.get(searchDeck);
     if (dk) { const n = deckAdd(dk, c, 1); toastUndo(W.addedN(c.name, n), () => { deckAdd(dk, c, -1); render(); }); }
     else { const m = bump(c, 1); toastUndo(W.addedN(m.name, total(m)), () => { bump(c, -1); render(); }); }
     const r = t.closest('[data-row]'); if (r) r.outerHTML = resultRow(c); return;
@@ -1031,7 +1141,7 @@ document.addEventListener('click', async e => {
   if (d.play === 'hand') { playCard(+d.i); return playView(pl.id); }
   if (d.act === 'nextturn') { nextTurn(); return playView(pl.id); }
   if (d.act === 'newhand') { deal(pl.id); return playView(pl.id); }
-  if (d.card) { if ($('#dlg').open) $('#dlg').close(); location.hash = 'card/' + encodeURIComponent(d.card); return; }
+  if (d.card) { if ($('#dlg').open) $('#dlg').close(); if ($('#sheet').open) $('#sheet').close(); location.hash = 'card/' + encodeURIComponent(d.card); return; }
   if (d.look) { st.look = d.look; st.page = 0; prefs(); $$('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === st.look)); return drawCards(); }
   if (d.pg) { st.page = +d.pg; drawCards(); window.scrollTo(0, 0); return; }
   if (d.colf !== undefined) { st.colf = d.colf; st.page = 0; prefs(); $$('[data-colf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.colf === st.colf)); return drawCards(); }
@@ -1069,9 +1179,23 @@ window.addEventListener('hashchange', () => { if (route().v !== 'play') pl = nul
 /* ---------- start ---------- */
 (async () => {
   try { for (const o of await loadAll()) { const k = o.kind_; delete o.kind_; if (k === 'pic') PICS.set(o.id.slice(4), o.u); else if (k === 'deck') decks.set(o.id, o); else if (k === 'card') { cards.set(o.id, o); known.set(o.id, o); } } } catch (e) {}
-  render();
+  render(); drawPackBar();
+  if (!st.seen && !TEST) { st.seen = true; prefs(); helpSheet(); }
   allSets().catch(() => {});
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && !TEST && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 if (TEST) window.__test = { feed: src => new Promise(r => { const i = $('#feed'); feedImg = i; i.onload = () => r(); i.src = src; }), cards, decks, known, parseQuery, findCards, matchQ, foldSets, bump, slim, putDeck, deckAdd };
+
+/* Back to top: shows once you have scrolled a good way down. */
+(() => {
+  const b = document.getElementById('totop'); if (!b) return;
+  b.setAttribute('aria-label', W.toTop);
+  let on = false;
+  const check = () => { const v = window.scrollY > window.innerHeight * 1.2; if (v !== on) { on = v; b.classList.toggle('on', v); } };
+  window.addEventListener('scroll', check, { passive: true }); window.addEventListener('hashchange', () => setTimeout(check, 50));
+  b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+})();
+/* While the keyboard is up, the bottom bar steps aside. */
+document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]),textarea')) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('input,textarea')) document.body.classList.remove('typing'); }, 50));
