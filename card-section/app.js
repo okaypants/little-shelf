@@ -467,12 +467,6 @@ async function indexView() {
     <div class="chips" style="margin-top:12px">${[['all', W.fAll], ['found', W.fFound], ['looking', W.fLooking], ['heart', '♥']].map(([k, l]) => `<button class="chip" data-dexf="${k}" aria-pressed="${st.dexf === k}">${l}</button>`).join('')}</div>`;
   const regs = st.region ? REGIONS.filter(r => r[0] === st.region) : REGIONS.filter(r => r[1] <= total);
   let h = '';
-  // Just added: a small strip of the newest cards in your collection.
-  if (st.dexf === 'all') {
-    const at = c => Math.max(c.added || 0, ...(c.copies || []).map(k => k.added || 0));
-    const recent = owned().sort((a, b) => at(b) - at(a)).slice(0, 18);
-    if (recent.length) h += `<div class="band"><span class="mono">${W.justAdded}</span></div><div class="recent">${recent.map(c => `<button class="rc" data-card="${esc(c.id)}" aria-label="${esc(c.name)}">${cardFace(c, { heart: false })}</button>`).join('')}</div>`;
-  }
   for (const [name, a, b] of regs) {
     let cells = '', fr = 0;
     for (let n = a; n <= Math.min(b, total); n++) {
