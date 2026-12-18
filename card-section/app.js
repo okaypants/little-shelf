@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -440,7 +440,9 @@ function render() {
   const r = route();
   if (peekId && r.v !== peekRoute) closePeek();
   const key = r.v + '/' + r.arg;
-  const tab = { index: 'index', dex: 'index', binder: 'binder', card: lastTab(), set: lastTab() === 'binder' ? 'binder' : 'sets', sets: 'sets', trade: 'trade', artist: 'binder' }[r.v] || 'index';
+  if (r.v === 'cards') { location.replace('#' + (st.cardsSub === 'sets' ? 'sets' : 'binder')); return; }
+  if (r.v === 'binder' || r.v === 'sets') { if (st.cardsSub !== r.v) { st.cardsSub = r.v; prefs(); } }
+  const lt = lastTab(), tab = { index: 'index', dex: 'index', binder: 'cards', card: lt === 'binder' || lt === 'sets' ? 'cards' : lt, set: 'cards', sets: 'cards', trade: 'trade', artist: 'cards' }[r.v] || 'index';
   $$('nav.bar [data-go]').forEach(a => a.toggleAttribute('aria-current', a.id === 'n-' + tab));
   if (['index', 'binder', 'sets', 'trade'].includes(r.v)) sessionStorage.setItem('cs.tab', r.v);
   const fn = { index: indexView, dex: dexView, binder: binderView, card: cardView, sets: setsView, set: setView, trade: tradeView, artist: artistView }[r.v] || indexView;
@@ -564,16 +566,18 @@ function binderCards(b) {
     default: { const ids = new Set(b.ids || []); return all.filter(c => ids.has(c.id)); }
   }
 }
+const cardSeg = v => `<div class="seg cardseg" role="group">${[['binder', W.myCards], ['sets', W.sets]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
 const switcher = k => `<button class="switch" data-act="pickbinder"><span class="mono mute">${W.binderOpen}</span><b>${esc(binderName(k))}</b><span class="chev">▾</span></button>`;
 let picking = false;
 function binderView() {
   let k = st.binder || 'all';
+  if (k.startsWith('set:')) { k = st.binder = 'all'; prefs(); }
   if (k.startsWith('b:') && !binders.has(k.slice(2))) k = st.binder = 'all';
   if (k.startsWith('set:')) { setView(k.slice(4), true); return; }
   const b = k.startsWith('b:') ? binders.get(k.slice(2)) : null;
   const all = b ? binderCards(b) : owned();
   loadValues();
-  head(`<div class="hrow"><h1>${W.binder}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${(() => { const n = all.reduce((n, c) => n + c.copies.length, 0); return n ? `<div class="hsub"><span class="mute">${W.nCards(n)}</span>${worthLine(worthOf(all))}</div>` : ''; })()}
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${(() => { const n = all.reduce((n, c) => n + c.copies.length, 0); return n ? `${cardSeg('binder')}<div class="hsub"><span class="mute">${W.nCards(n)}</span>${worthLine(worthOf(all))}</div>` : cardSeg('binder'); })()}
     ${switcher(k)}
     <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
   drawBinder();
@@ -624,8 +628,7 @@ function binderPicker() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.binders}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
    <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length), owned())}
    <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => { const l = binderCards(b); return opt('b:' + b.id, b.name, W.nCards(l.length), l); }).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
-   <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div>
-   ${sets.length ? `<div class="band"><span class="mono">${W.setBinders}</span></div>${sets.map(s => opt('set:' + s.id, s.name, s.n + (s.of ? ' of ' + s.of : ''), owned().filter(c => c.setId === s.id))).join('')}` : ''}</div>`;
+   <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div></div>`;
   $('#sheet').showModal();
 }
 function binderSheet(id) {
@@ -846,7 +849,7 @@ function setRow(s) {
   return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.of ? ' / ' + s.of : ''}</span></button>`;
 }
 function setsView() {
-  head(`<div class="hrow"><h1>${W.sets}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('sets')}
     <label class="search"><span aria-hidden="true">⌕</span><input id="setq" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
   main('<div id="setlist"></div>');
   drawSets('');

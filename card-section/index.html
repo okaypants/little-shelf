@@ -81,7 +81,7 @@ header{padding:36px 18px 12px;border-bottom:1px solid var(--rule)}
 .hrow{display:flex;align-items:center;gap:10px}
 .hrow h1{flex:1;min-width:auto}
 .appname{font:600 12px var(--sans);letter-spacing:.02em;color:var(--acct);margin-bottom:4px}
-.hsub{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14px}.hsub .worth{margin-left:0}
+.hsub{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px}.hsub .worth{margin-left:0}
 .helpb{margin-left:auto;min-height:30px;padding:3px 10px;font-size:13px;font-weight:600;border-radius:999px;box-shadow:none;background:transparent;border:1px solid currentColor;color:var(--acct)}
 .helpb+.menu{margin-left:4px}
 .intro h2{margin:6px 0 10px}.intro p{margin:0 0 10px;line-height:1.45}.nointro{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.nointro input{width:20px;height:20px;accent-color:var(--acc);margin:0}.intro ul{margin:0 0 12px;padding-left:20px;line-height:1.5}
@@ -189,7 +189,7 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 
 /* nav */
 nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:var(--bw) solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
-nav.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+nav.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);align-items:end}
 nav.bar a,nav.bar button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;font:600 11px var(--sans);color:var(--mute);padding:4px 0;-webkit-tap-highlight-color:transparent}
 nav.bar [aria-current]{color:var(--acct)}
 nav.bar svg{width:24px;height:24px}
@@ -285,6 +285,7 @@ body.peeking main{padding-bottom:300px}
 body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
+.cardseg{display:flex;width:100%;margin-top:12px}.cardseg button{flex:1;min-height:40px;font-size:12px}
 .totop{position:fixed;right:16px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:19;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s}
 .totop.on{opacity:1;pointer-events:auto;transform:none}.totop svg{width:22px;height:22px}
 body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}
@@ -297,9 +298,8 @@ body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}
 <main><div class="wrap" id="main"></div></main>
 <nav class="bar" aria-label="Views"><div class="in">
  <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Pokédex</button>
- <button data-go="sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</button>
+ <button data-go="cards" id="n-cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Cards</button>
  <button class="scan" data-act="add" aria-label="Add cards"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
- <button data-go="binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</button>
  <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
 <button id="totop" class="totop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
