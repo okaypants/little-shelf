@@ -305,6 +305,8 @@ body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));b
 .qbar.float>b,.qbar.float>.lnk{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qbar.float .lnk b{white-space:nowrap}.qbar.float .mono{white-space:nowrap}.qbar.float .sp{display:none}
 .qbar .qx{min-height:36px;width:40px;padding:0;font-size:15px;box-shadow:none;border-color:transparent;background:transparent}
 body.qfloat .totop,body.qfloat:has(.peek:not([hidden])) .qbar.float{display:none}
+body.typing nav.bar,body.typing .totop{display:none}
+body.typing .qbar.float{bottom:calc(10px + env(safe-area-inset-bottom))}
 .totop{position:fixed;right:16px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:19;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s}
 .totop.on{opacity:1;pointer-events:auto;transform:none}.totop svg{width:22px;height:22px}
 body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}

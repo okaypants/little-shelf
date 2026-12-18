@@ -1936,3 +1936,6 @@ if (TEST) window.__test = { feed: src => new Promise(r => { const i = $('#feed')
   window.addEventListener('scroll', check, { passive: true }); window.addEventListener('hashchange', () => setTimeout(check, 50));
   b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 })();
+/* While the keyboard is up, the bottom bar steps aside so it doesn't float above the keys. */
+document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]),textarea')) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('input,textarea')) document.body.classList.remove('typing'); }, 50));
