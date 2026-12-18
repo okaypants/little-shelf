@@ -1107,14 +1107,36 @@ async function tradePictures(list) {
 async function shareTradePic() {
   const list = tradeShown(); if (!list.length) return;
   const m = $('#sharemsg'), btns = $$('#sheet .opts button'); btns.forEach(b => b.disabled = true);
-  try {
-    const cvs = await tradePictures(list), day = today();
-    const files = await Promise.all(cvs.map((cv, i) => new Promise(ok => cv.toBlob(b => ok(new File([b], `trades-${day}${cvs.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' })), 'image/png'))));
-    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: tradeTitle() }); } catch (e) {} }
-    else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); }
-    if (m) m.textContent = W.picReady;
-  } catch (e) { if (m) m.textContent = W.picFailed; }
-  btns.forEach(b => b.disabled = false);
+  try { await photoReady(await tradePictures(list), 'trades', tradeTitle()); }
+  catch (e) { if (m) m.textContent = W.picFailed; btns.forEach(b => b.disabled = false); }
+}
+/* Pictures to keep: small JPEGs (900 px wide). The phone only lets a page open Save to Photos right after a tap,
+   so the pictures are made first, then one tap on "Save to Photos" opens the share sheet. */
+let photoFiles = [];
+async function photoReady(cvs, base, title) {
+  const day = today();
+  photoFiles = await Promise.all(cvs.map((cv, i) => new Promise(ok => {
+    const k = Math.min(1, 900 / cv.width), sm = document.createElement('canvas'); sm.width = Math.round(cv.width * k); sm.height = Math.round(cv.height * k);
+    const g = sm.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, sm.width, sm.height);
+    sm.toBlob(b => ok(new File([b], `${base}-${day}${cvs.length > 1 ? '-' + (i + 1) : ''}.jpg`, { type: 'image/jpeg' })), 'image/jpeg', 0.8);
+  })));
+  const kb = Math.round(photoFiles.reduce((a, f) => a + f.size, 0) / 1024);
+  const urls = photoFiles.map(f => URL.createObjectURL(f));
+  $('#sheet').innerHTML = `<div class="dh"><h2>${esc(title)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db"><div class="photoprev">${urls.map(u => `<img src="${u}" alt="">`).join('')}</div>
+   <p class="hint">${W.photoInfo(photoFiles.length, kb)}</p>
+   <div class="opts"><button class="pri" data-act="savephoto">${W.saveToPhotos}</button></div><p class="hint" id="sharemsg">${W.photoHow}</p></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+  photoReady.title = title;
+}
+function savePhoto() {
+  const files = photoFiles, m = $('#sharemsg'); if (!files.length) return;
+  if (navigator.canShare && navigator.canShare({ files })) {
+    navigator.share({ files }).then(() => { if (m) m.textContent = W.photoSaved; }).catch(e => { if (m && e?.name !== 'AbortError') m.textContent = W.photoHold; });
+  } else {
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); }
+    if (m) m.textContent = W.photoHold;
+  }
 }
 /* A printable page of the same list. Print, then pick "Save as PDF" (on iPhone: Share, then Print, then pinch out). */
 function shareTradePdf() {
@@ -1942,6 +1964,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'upsok') { priceSeen(tradeLists().avail); $('#ups').innerHTML = ''; drawTradeList(); return; }
   if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); resumeScan(); return; }
   if (d.act === 'chkadd') { const c = await quickAdd(d.id); if (c) { buzz(true); toast(W.added(c.name)); } resumeScan(); return; }
+  if (d.act === 'savephoto') return savePhoto();
   if (d.act === 'sharetrades') return shareTradesSheet();
   if (d.act === 'tradepic') return shareTradePic();
   if (d.act === 'tradepdf') return shareTradePdf();
@@ -2041,8 +2064,7 @@ async function shareMissingPic() {
       });
       cvs.push(cv);
     }
-    await shareFiles(cvs, 'still-need', title);
-    if (m) m.textContent = W.picReady;
+    await photoReady(cvs, 'still-need', title); return;
   } catch (e) { if (m) m.textContent = W.picFailed2; }
   btns.forEach(b => b.disabled = false);
 }

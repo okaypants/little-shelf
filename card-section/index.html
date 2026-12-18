@@ -306,6 +306,8 @@ body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));b
 .qbar .qx{min-height:36px;width:40px;padding:0;font-size:15px;box-shadow:none;border-color:transparent;background:transparent}
 body.qfloat .totop,body.qfloat:has(.peek:not([hidden])) .qbar.float{display:none}
 body.typing nav.bar,body.typing .totop{display:none}
+.photoprev{display:grid;gap:8px;max-height:46dvh;overflow:auto;border:1px solid var(--rule);background:var(--soft);padding:8px}
+.photoprev img{width:100%;display:block;pointer-events:auto;-webkit-touch-callout:default}
 .regbars{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:14px}
 .regbar{all:unset;cursor:pointer;display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;font-size:12px;min-height:24px}
 .regbar i{height:5px;background:var(--soft);display:block;overflow:hidden;border-radius:3px}.regbar b{display:block;height:100%;background:var(--acc)}
