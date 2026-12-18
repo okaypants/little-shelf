@@ -92,7 +92,7 @@ html[data-skin=modern] h2{font-weight:800;letter-spacing:-.04em}
 html[data-skin=modern] .mono,html[data-skin=modern] .seg button,html[data-skin=modern] .chip,html[data-skin=modern] .picks span{letter-spacing:.04em}
 html[data-skin=modern] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button){background:#dcdcd7}
 html[data-skin=modern] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button):active{transform:translateY(1px);background:#cfcfca}
-html[data-skin=modern] button.pri{background:#ff4f00;color:#121212}
+html[data-skin=modern] :is(button,.btn).pri:not(.x,.bar button){background:#ff4f00;color:#121212}
 html[data-skin=modern] button.chip,html[data-skin=modern] label.chip,html[data-skin=modern] .picks span{border-radius:999px;background:transparent}
 html[data-skin=modern] button.chip[aria-pressed=true],html[data-skin=modern] .picks input:checked+span{background:#121212;color:#f4f4f1}
 html[data-skin=modern] .seg{border-radius:10px;overflow:hidden}
@@ -130,7 +130,7 @@ html[data-skin=desk] .mono{font-weight:700;letter-spacing:.02em;text-transform:n
 html[data-skin=desk] .seg button,html[data-skin=desk] .chip,html[data-skin=desk] .picks span,html[data-skin=desk] .tile .n,html[data-skin=desk] .jword{text-transform:none;letter-spacing:0}
 html[data-skin=desk] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button){background:#d4d0c8;border:0;box-shadow:var(--sh)}
 html[data-skin=desk] :is(button,.btn):not(.tx,.lnk,.plain,.switch,.back,.tile,.lr,.jdot,.jword,.x,.zoom-x,.pk-heart,.pk-face,.rc,.helpb,.menu,.bar button,.zoom-foot button,.seg button):active{transform:none;box-shadow:inset 1px 1px #0a0a0a,inset -1px -1px #fff,inset 2px 2px #808080,inset -2px -2px #dfdfdf}
-html[data-skin=desk] button.pri{background:#24317e;color:#fff}
+html[data-skin=desk] :is(button,.btn).pri:not(.x,.bar button){background:#24317e;color:#fff}
 html[data-skin=desk] button.chip[aria-pressed=true],html[data-skin=desk] .picks input:checked+span{background:#24317e;color:#fff}
 html[data-skin=desk] .seg{border:0;box-shadow:var(--sh);padding:2px;background:#d4d0c8}
 html[data-skin=desk] .seg button{box-shadow:none;background:transparent}
