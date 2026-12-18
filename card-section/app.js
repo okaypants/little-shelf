@@ -442,10 +442,10 @@ function render() {
   const key = r.v + '/' + r.arg;
   if (r.v === 'cards') { location.replace('#' + (st.cardsSub === 'sets' ? 'sets' : 'binder')); return; }
   if (r.v === 'binder' || r.v === 'sets') { if (st.cardsSub !== r.v) { st.cardsSub = r.v; prefs(); } }
-  const lt = lastTab(), tab = { index: 'index', dex: 'index', binder: 'cards', card: lt === 'binder' || lt === 'sets' ? 'cards' : lt, set: 'cards', sets: 'cards', trade: 'trade', artist: 'cards' }[r.v] || 'index';
+  const lt = lastTab(), tab = { find: 'find', index: 'index', dex: 'index', binder: 'cards', card: lt === 'binder' || lt === 'sets' ? 'cards' : lt, set: 'cards', sets: 'cards', trade: 'trade', artist: 'cards' }[r.v] || 'index';
   $$('nav.bar [data-go]').forEach(a => a.toggleAttribute('aria-current', a.id === 'n-' + tab));
-  if (['index', 'binder', 'sets', 'trade'].includes(r.v)) sessionStorage.setItem('cs.tab', r.v);
-  const fn = { index: indexView, dex: dexView, binder: binderView, card: cardView, sets: setsView, set: setView, trade: tradeView, artist: artistView }[r.v] || indexView;
+  if (['index', 'binder', 'sets', 'trade', 'find'].includes(r.v)) sessionStorage.setItem('cs.tab', r.v);
+  const fn = { find: findView, index: indexView, dex: dexView, binder: binderView, card: cardView, sets: setsView, set: setView, trade: tradeView, artist: artistView }[r.v] || indexView;
   fn(r.arg);
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
 }
@@ -1056,7 +1056,17 @@ function sealedSheet(id) {
 }
 
 /* ---------- search every card ---------- */
-let sT = null;
+let sT = null, findQ = '';
+/* Search tab: the same search as the Add sheet, always one tap away. */
+function findView() {
+  head(`<div class="hrow"><h1>${W.searchTab}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.searchHint}" value="${esc(findQ)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>`);
+  main(`<p class="hint pad" id="shint"${findQ.trim() ? ' hidden' : ''}>${W.searchNum}</p><div id="sres"></div>`);
+  const i = $('#sq');
+  i.oninput = () => { findQ = i.value; $('#shint').hidden = !!findQ.trim(); clearTimeout(sT); sT = setTimeout(() => runSearch(i.value), 400); };
+  i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); clearTimeout(sT); runSearch(i.value); } };
+  if (findQ.trim()) runSearch(findQ); else if (!('ontouchstart' in window)) i.focus();
+}
 function searchSheet(q = '') {
   $('#dlg').innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
    <div class="pad"><div class="addgo"><button class="pri" data-act="scan">${W.scanOne}</button><button data-act="fillset">${W.fillSet}</button></div>
@@ -1743,7 +1753,7 @@ document.addEventListener('click', async e => {
     again(); toastUndo(W.tookOut(c.name), () => { const m = cards.get(c.id) || c; m.copies.push(k); putCard(m); cards.set(m.id, m); again(); });
     return;
   }
-  if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); return searchSheet(d.q || ''); }
+  if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if ($('#dlg').open) $('#dlg').close(); findQ = d.q || ''; if (route().v === 'find') findView(); else location.hash = 'find'; return; }
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'scantosets') { closeScan(); location.hash = 'sets'; return; }
   if (d.act === 'light') { const on = t.getAttribute('aria-pressed') !== 'true'; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); t.setAttribute('aria-pressed', on); } catch (e) {} return; }
