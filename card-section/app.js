@@ -623,12 +623,12 @@ function drawBinder() {
     return;
   }
   if (!all.length) { main(edit + (b ? `<div class="empty"><p>${b.rule.k === 'pick' ? W.emptyPick : W.emptyRule}</p></div>` : `<div class="empty"><p>${W.emptyBinder}</p><div class="row"><button class="pri" data-act="add">${W.addTitle}</button></div></div>`)); return; }
-  const res = all;
+  // The search box filters: only cards that fit what you typed stay on the page.
+  const q = (st.q || '').trim(), res = q ? all.filter(c => matchQ(c, q)) : all;
+  const qb = $('#qbar'); if (qb) { qb.classList.remove('float'); qb.innerHTML = q ? (res.length ? `<span class="mono mute">${W.nCards(res.length)} · ${esc(W.filteredBy(q))}</span>` : `<span class="mute">${W.noneHere(esc(q))}</span><span class="sp"></span><button class="lnk" data-act="search" data-q="${esc(q)}">${W.searchAll}</button>`) : ''; }
   const tools = binderTools(`<select id="group" aria-label="Order">${W.groups.map(([g, l]) => `<option value="${g}" ${st.group === g ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
   main(edit + tools + layout(res, st.group, 'binder:' + k));
-  const order = st.look === 'pages' ? sortCards(res, st.group) : grouped(res, st.group).flatMap(gr => gr.items);
-  drawBinder.jump = () => typeJump({ q: st.q, list: order, match: matchQ, within: 'main', attr: 'data-card', pageKey: 'binder:' + k, redraw: drawBinder });
-  drawBinder.jump();
+  drawBinder.jump = null;
 }
 function binderPicker() {
   const sets = setStats().sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -1898,7 +1898,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.i
 document.addEventListener('input', e => {
   if (e.target.id === 'tq') { tq = e.target.value; drawTradeList(); }
   if (e.target.id === 'dexq') { dq = e.target.value; indexView.jump?.(); }
-  if (e.target.id === 'q') { st.q = e.target.value; if (picking) drawBinder(); else drawBinder.jump?.(); }
+  if (e.target.id === 'q') { st.q = e.target.value; drawBinder(); }
   if (e.target.id === 'setq') drawSets(e.target.value);
 });
 document.addEventListener('change', e => {
