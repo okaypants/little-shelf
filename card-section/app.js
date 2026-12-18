@@ -98,7 +98,7 @@ async function openPeek(id) {
   shown = c; drawPeek(c);
 }
 // Which of your cards stands for a Pokémon in your Pokédex.
-const favId = n => { const mine = owned().filter(c => (c.dex || []).includes(n)); return mine.length ? favOf(n, mine).id : ''; };
+const favId = n => { const mine = owned().filter(c => dexCard(c) && (c.dex || []).includes(n)); return mine.length ? favOf(n, mine).id : ''; };
 function drawPeek(c) {
   const e = $('#peek'); if (!e || !c || peekId !== c.id) return;
   const known = SDC[c.setId]?.prints?.[verKey({ id: c.id, localId: c.num })];
@@ -111,7 +111,7 @@ function drawPeek(c) {
       : `<button class="pri bigadd" data-act="pkplus">${W.addToCollection}</button>`}</div>
     ${prints.length > 1 ? `<div class="pk-row"><span class="mono mute">${W.print}</span><div class="chips">${prints.map(p => `<button class="chip" data-pkprint="${p}" aria-pressed="${o.print === p}">${W.printNames[p]}</button>`).join('')}</div></div>` : ''}
     <div class="pk-row"><span class="mono mute">${W.condition}</span><div class="chips">${W.conds.map(([v, l]) => `<button class="chip" data-pkcond="${v}" aria-pressed="${o.cond === v}" aria-label="${l}">${v}</button>`).join('')}</div></div>
-    ${n && c.dex?.[0] ? `<div class="pk-row"><button class="chip ${favId(c.dex[0]) === c.id ? 'on' : ''}" data-act="pkface" aria-pressed="${favId(c.dex[0]) === c.id}">${favId(c.dex[0]) === c.id ? W.isFace : W.makeFace}</button></div>` : ''}
+    ${n && c.dex?.[0] && dexCard(c) ? `<div class="pk-row"><button class="chip ${favId(c.dex[0]) === c.id ? 'on' : ''}" data-act="pkface" aria-pressed="${favId(c.dex[0]) === c.id}">${favId(c.dex[0]) === c.id ? W.isFace : W.makeFace}</button></div>` : ''}
     ${!n && c.heart && wantsOf(c).length ? `<p class="hint" style="margin:0 0 8px">${W.onWishList}</p>` : ''}
     <div class="pk-foot"><span class="hint">${n ? W.peekAppliesLast : W.peekAppliesNext}</span><span class="sp"></span><button class="lnk acc" data-card="${esc(c.id)}">${W.openCard}</button></div>`;
 }
@@ -345,7 +345,10 @@ async function dexList() {
 }
 const regionOf = n => REGIONS.find(r => n >= r[1] && n <= r[2])?.[0] || '';
 const owned = () => [...cards.values()].filter(c => c.copies.length);
-function foundMap() { const m = new Map(); for (const c of owned()) for (const n of c.dex || []) { if (!m.has(n)) m.set(n, []); m.get(n).push(c); } return m; }
+/* Only regular cards fill a Pokédex spot: illustration rares and full arts don't. Shiny, gold and holo cards do. */
+const ART_RARE = /illustration|ultra|full art|trainer gallery|galarian gallery|character (super )?rare|rainbow/i;
+const dexCard = c => !ART_RARE.test(c.rarity || '') && !/\b(full art|alternate art|alt art)\b/i.test(c.name || '');
+function foundMap() { const m = new Map(); for (const c of owned().filter(dexCard)) for (const n of c.dex || []) { if (!m.has(n)) m.set(n, []); m.get(n).push(c); } return m; }
 function favOf(n, list) {
   if (st.fav[n]) { const f = list.find(c => c.id === st.fav[n]); if (f) return f; }
   return list.find(c => c.heart) || list.slice().sort((a, b) => (a.added || 0) - (b.added || 0))[0];
@@ -497,7 +500,7 @@ async function dexView(arg) {
   try { dex = await dexList(); } catch (e) {}
   const name = dex[n - 1] || 'No. ' + pad3(n);
   const mine = sortCards(owned().filter(c => (c.dex || []).includes(n)), 'set');
-  const fav = mine.length && favOf(n, mine);
+  const dexMine = mine.filter(dexCard), fav = dexMine.length && favOf(n, dexMine);
   head(`<div class="hrow">${backBtn('‹ ' + W.dexTitle(st.owner))}<span class="sp"></span><span class="mono mute">No. ${pad3(n)} · ${regionOf(n)}</span></div>
     <div class="monhead"><img class="monart" src="${artOf(n)}" alt="" onerror="this.remove()"><div><h1 style="font-size:34px">${esc(name)}</h1>
     <p class="mute" style="margin-top:6px">${mine.length ? [firstGot(mine) ? W.foundOn(fd(firstGot(mine))) : '', mine.length + (mine.length === 1 ? ' card' : ' cards'), (k => k + (k === 1 ? ' set' : ' sets'))(new Set(mine.map(c => c.setId)).size)].filter(Boolean).join(' · ') : W.noCardsYet}</p></div></div>`);
