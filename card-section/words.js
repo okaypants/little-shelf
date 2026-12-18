@@ -216,6 +216,7 @@ const W = {
   availNote: 'Your doubles and any copy you marked "For trade."',
   filterHint: 'Filter by name, set, color, or rarity', sortBy: 'Sort by', noFilterMatch: 'No cards match this filter.', filteredBy: q => `matching “${q}”`,
   tradeSorts: [['dex', 'National order'], ['name', 'Name'], ['set', 'By set'], ['type', 'By color'], ['era', 'By series'], ['value', 'Value, high to low'], ['added', 'Newest added']],
+  over1: 'Worth $1 or more', specialOnly: 'Special rarities',
   shareTrades: 'Share my trades', sharePic: 'Save or share a picture', sharePdf: 'Save as PDF',
   shareNote: (n, q) => `Makes a list of the ${n === 1 ? 'card' : n + ' cards'} shown${q ? ` (matching “${q}”)` : ''}, with pictures, names, sets, and how many you have to trade.`,
   ownersTrades: n => `${n}’s trades`, myTrades: 'My trades', partOf: (a, b) => `Part ${a} of ${b}`,

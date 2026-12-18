@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -1011,6 +1011,8 @@ async function setView(id, inBinder) {
 const availOf = c => Math.max(c.copies.filter(k => k.spare).length, c.copies.length - 1);
 const unitVal = c => { const k = c.copies.find(k => !k.slab); return k ? priceFor(c, k.print) : c.want ? priceFor(c, wantsOf(c)[0]) : null; };
 let tq = '';
+/* "Special" = anything past a plain common, uncommon, rare or holo: illustration rares, gold, full art, shiny, ex and so on. */
+const specialCard = c => !/^(common|uncommon|rare|rare holo|holo rare|none|promo|)$/i.test(String(c.rarity || '').trim());
 function tradeSort(list, k) {
   if (k === 'name') return list.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)) || dexKey(a) - dexKey(b));
   if (k === 'value') return list.slice().sort((a, b) => (unitVal(b) ?? -1) - (unitVal(a) ?? -1));
@@ -1022,7 +1024,8 @@ function tradeLists() {
 }
 function tradeShown() {
   const { avail, wants } = tradeLists(), list = st.tradeTab === 'wants' ? wants : avail;
-  return tradeSort(list.filter(c => !tq.trim() || matchQ(c, tq)), st.tsort || 'dex');
+  const f = st.tf || {};
+  return tradeSort(list.filter(c => (!tq.trim() || matchQ(c, tq)) && (!f.over1 || (unitVal(c) ?? 0) >= 1) && (!f.special || specialCard(c))), st.tsort || 'dex');
 }
 function tradeView() {
   if (st.tradeTab === 'spares') st.tradeTab = 'avail';
@@ -1036,6 +1039,7 @@ function tradeView() {
   if (!list.length) { main(`<div class="empty"><p>${t === 'wants' ? W.noWants : W.noSpares}</p></div>`); return; }
   main(`<p class="hint pad" style="padding-bottom:4px">${t === 'wants' ? W.wantsNote : W.availNote}</p>
     <div class="tools"><label class="search tfilter"><span aria-hidden="true">⌕</span><input id="tq" type="search" placeholder="${W.filterHint}" value="${esc(tq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label></div>
+    <div class="chips" style="padding:8px 18px 0">${[['over1', W.over1], ['special', W.specialOnly]].map(([k, l]) => `<button class="chip" data-tf="${k}" aria-pressed="${!!(st.tf || {})[k]}">${l}</button>`).join('')}</div>
     <div class="tools" style="padding-top:6px"><select id="tsort" aria-label="${W.sortBy}">${W.tradeSorts.map(([k, l]) => `<option value="${k}" ${(st.tsort || 'dex') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${t === 'avail' ? `<button class="pri" data-act="sharetrades">${W.shareTrades}</button>` : ''}</div>
     <div id="tlist"></div>`);
   drawTradeList();
@@ -1890,6 +1894,7 @@ document.addEventListener('click', async e => {
   if (d.pg) { st.page[d.pg] = +d.to; prefs(); if (d.pg.startsWith('set:')) setView.redraw?.(); else drawBinder(); const n = $('.page'); if (n) window.scrollTo(0, Math.max(0, n.getBoundingClientRect().top + window.scrollY - 8)); return; }
   if (d.dexf) { st.dexf = d.dexf; prefs(); indexView(); return; }
   if (d.trade) { st.tradeTab = d.trade; tq = ''; prefs(); tradeView(); return; }
+  if (d.tf) { st.tf = Object.assign({}, st.tf, { [d.tf]: !(st.tf || {})[d.tf] }); prefs(); t.setAttribute('aria-pressed', !!st.tf[d.tf]); drawTradeList(); return; }
   if (d.act === 'sharetrades') return shareTradesSheet();
   if (d.act === 'tradepic') return shareTradePic();
   if (d.act === 'tradepdf') return shareTradePdf();
