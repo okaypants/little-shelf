@@ -115,10 +115,14 @@ function drawPeek(c) {
     ${!n && c.heart && wantsOf(c).length ? `<p class="hint" style="margin:0 0 8px">${W.onWishList}</p>` : ''}
     <div class="pk-foot"><span class="hint">${n ? W.peekAppliesLast : W.peekAppliesNext}</span><span class="sp"></span><button class="lnk acc" data-card="${esc(c.id)}">${W.openCard}</button></div>`;
 }
+/* Redraw without the page moving: hold its height, put the scroll back at once. */
+function keepScroll(fn) {
+  const y = window.scrollY, m = $('main'); m.style.minHeight = m.offsetHeight + 'px';
+  fn(); window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y));
+  clearTimeout(keepScroll.t); keepScroll.t = setTimeout(() => { m.style.minHeight = ''; }, 800);
+}
 function peekRedraw(c) {
-  const y = window.scrollY;
-  if (setView.redraw && (route().v === 'set' || route().v === 'binder')) setView.redraw(); else render();
-  setTimeout(() => window.scrollTo(0, y), 60);
+  keepScroll(() => { if (setView.redraw && (route().v === 'set' || route().v === 'binder')) setView.redraw(); else render(); });
   if (c) { peekId = c.id; $$(`[data-peek="${CSS.escape(c.id)}"]`).forEach(x => x.classList.add('peeked')); drawPeek(c); }
 }
 
@@ -590,16 +594,19 @@ function binderView() {
 const tj = { q: '', at: 0, hits: [], go: null };
 function typeJump(o) {
   const q = (o.q || '').trim(), bar = $('#qbar');
+  if (bar) bar.classList.remove('float'); document.body.classList.remove('qfloat');
   if (!q) { tj.q = ''; tj.hits = []; if (bar) bar.innerHTML = ''; return; }
   const w = norm(q), rank = c => { const nm = norm(c.name || ''); return nm.startsWith(w) ? 0 : (' ' + nm).includes(' ' + w) ? 1 : 2; };
-  const hits = o.list.map((c, i) => [c, i]).filter(([c]) => o.match(c, q));
-  if (q !== tj.q) { tj.q = q; let best = 0; hits.forEach((h, j) => { if (rank(h[0]) < rank(hits[best][0])) best = j; }); tj.at = best; }
+  // Names that start with what you typed come first, then names with a word that does, then everything else; page order within each.
+  const hits = o.list.map((c, i) => [c, i]).filter(([c]) => o.match(c, q)).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]);
+  if (q !== tj.q) { tj.q = q; tj.at = 0; }
   tj.hits = hits; tj.go = o;
   if (!bar) return;
   if (!hits.length) { bar.innerHTML = `<span class="mute">${W.noneHere(esc(q))}</span><span class="sp"></span><button class="lnk" data-act="search" data-q="${esc(q)}">${W.searchAll}</button>`; return; }
   tj.at = (tj.at + hits.length) % hits.length;
   const [c, i] = hits[tj.at];
-  bar.innerHTML = `${o.open ? `<button class="lnk" data-dex="${esc(c.id)}"><b>${esc(c.name)}</b></button>` : `<b>${esc(c.name)}</b>`}<span class="mono mute">${tj.at + 1} of ${hits.length}</span><span class="sp"></span>${hits.length > 1 ? `<button data-act="tjprev" aria-label="${W.prev}">‹</button><button data-act="tjnext" aria-label="${W.next}">›</button>` : ''}`;
+  bar.innerHTML = `${o.open ? `<button class="lnk" data-dex="${esc(c.id)}"><b>${esc(c.name)}</b></button>` : `<b>${esc(c.name)}</b>`}<span class="mono mute">${tj.at + 1} of ${hits.length}</span><span class="sp"></span>${hits.length > 1 ? `<button data-act="tjprev" aria-label="${W.prev}">‹</button><button data-act="tjnext" aria-label="${W.next}">›</button>` : ''}<button class="qx" data-act="tjclear" aria-label="${W.close}">✕</button>`;
+  if (hits.length > 1) { bar.classList.add('float'); document.body.classList.add('qfloat'); }
   if (st.look === 'pages' && o.pageKey) { const p = Math.floor(i / 6); if ((st.page[o.pageKey] || 0) !== p) { st.page[o.pageKey] = p; o.redraw(); return; } }
   const t = $(`${o.within} [${o.attr}="${CSS.escape(c.id)}"]`); if (!t) return;
   window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.35, behavior: 'smooth' });
@@ -1835,7 +1842,7 @@ document.addEventListener('click', async e => {
     t.style.opacity = '.5';
     const c = await quickAdd(d.fadd).catch(() => null); t.style.opacity = '';
     if (!c) return toast(W.offline);
-    const again = () => { const y = window.scrollY; if (route().v === 'set' || route().v === 'binder') setView.redraw?.(); else render(); setTimeout(() => window.scrollTo(0, y), 60); };
+    const again = () => keepScroll(() => { if (route().v === 'set' || route().v === 'binder') setView.redraw?.(); else render(); });
     buzz(true); again();
     addLog.push({ id: c.id, kid: c.copies[c.copies.length - 1].id, name: c.name });
     undoAdds(W.fillAdded(c.name, c.copies.length), again, c.id);
@@ -1844,7 +1851,7 @@ document.addEventListener('click', async e => {
   if (d.fminus) {
     const c = cards.get(d.fminus); if (!c?.copies?.length) return;
     const k = c.copies.pop(); tidy(c); addLog = addLog.filter(x => x.kid !== k.id);
-    const again = () => { const y = window.scrollY; setView.redraw?.(); setTimeout(() => window.scrollTo(0, y), 60); };
+    const again = () => keepScroll(() => setView.redraw?.());
     again(); toastUndo(W.tookOut(c.name), () => { const m = cards.get(c.id) || c; m.copies.push(k); putCard(m); cards.set(m.id, m); again(); });
     return;
   }
@@ -1863,6 +1870,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'picrm') { putPic(d.id, ''); render(); return; }
   if (d.act === 'pkface') { const c = cards.get(peekId); if (c?.dex?.[0]) { st.fav[c.dex[0]] = c.id; prefs(); toast(W.faceSet); peekRedraw(c); } return; }
   if (d.act === 'tjprev') { tjStep(-1); return; }
+  if (d.act === 'tjclear') { const i = $('#q') || $('#insetq') || $('#dexq'); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } const b = $('#qbar'); if (b) { b.innerHTML = ''; b.classList.remove('float'); } document.body.classList.remove('qfloat'); tj.q = ''; tj.hits = []; return; }
   if (d.act === 'tjnext') { tjStep(1); return; }
   if (d.act === 'heart') { const c = await ensureCard(d.id); if (!c) return; toggleHeart(c); if (c.heart && c.wantByHeart) toast(W.addedToWishList); shown = cards.has(c.id) ? null : c; render(); return; }
   if (d.act === 'addcopy') return copySheet(d.id);
