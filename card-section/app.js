@@ -1065,13 +1065,27 @@ function drawTradeList() {
     return row(c, right);
   }).join('') : `<p class="hint pad">${W.noFilterMatch}</p>`;
 }
-function shareTradesSheet() {
+/* Share: every card shown starts picked. Tap a card to leave it out (or back in). */
+let tpick = null;
+const tradePicked = () => { const l = tradeShown(); return tpick ? l.filter(c => tpick.has(c.id)) : l; };
+let tpq = '';
+function shareTradesSheet(keep) {
   const list = tradeShown();
+  if (!keep || !tpick) { tpick = new Set(list.map(c => c.id)); tpq = ''; }
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.shareTrades}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
-   <div class="db"><p>${W.shareNote(list.length, tq.trim())}</p>
-   <div class="opts"><button class="pri" data-act="tradepic">${W.sharePic}</button><button data-act="tradepdf">${W.sharePdf}</button></div>
-   <p class="hint" id="sharemsg"></p></div>`;
-  $('#sheet').showModal();
+   <div class="db"><p>${W.pickNote2}</p>
+   <label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="tpq" type="search" placeholder="${W.pickFind}" value="${esc(tpq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+   <div id="tpgrid"></div></div>
+   <div class="foot"><button data-act="tradepdf">${W.sharePdf}</button><button class="pri" data-act="tradepic">${W.sharePic}</button></div><p class="hint" id="sharemsg" style="padding:0 18px"></p>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+  $('#tpq').oninput = e => { tpq = e.target.value; drawPickGrid(); };
+  drawPickGrid();
+}
+function drawPickGrid() {
+  const list = tradeShown(), shown = tpq.trim() ? list.filter(c => matchQ(c, tpq)) : list, n = list.filter(c => tpick.has(c.id)).length;
+  $('#tpgrid').innerHTML = `<div class="row" style="margin:4px 0 10px;flex-wrap:wrap;gap:6px 14px"><span class="mono mute">${W.nPicked(n, list.length)}</span><span class="sp"></span><button class="lnk" data-act="tpickall">${tpq.trim() ? W.pickThese : W.pickAll}</button><button class="lnk" data-act="tpicknone">${tpq.trim() ? W.leaveThese : W.pickNone}</button></div>
+   <div class="grid g4" style="padding:0">${shown.map(c => `<button class="tile ${tpick.has(c.id) ? '' : 'off'}" data-tpick="${esc(c.id)}">${cardFace(c, { heart: false })}${tpick.has(c.id) ? '<span class="tick">✓</span>' : ''}<div class="t">${esc(c.name)}</div><div class="n">${esc(pad3(c.num))} · ×${availOf(c)}</div></button>`).join('') || `<p class="hint">${W.noFilterMatch}</p>`}</div>`;
+  $$('#sheet .foot button').forEach(b => b.disabled = !n);
 }
 const tradeTitle = () => (st.owner ? W.ownersTrades(st.owner) : W.myTrades);
 /* A picture of every card you can trade: a grid of cards with name, set, number and how many. */
@@ -1105,8 +1119,8 @@ async function tradePictures(list) {
   return out;
 }
 async function shareTradePic() {
-  const list = tradeShown(); if (!list.length) return;
-  const m = $('#sharemsg'), btns = $$('#sheet .opts button'); btns.forEach(b => b.disabled = true);
+  const list = tradePicked(); if (!list.length) return;
+  const m = $('#sharemsg'), btns = $$('#sheet .opts button, #sheet .foot button'); btns.forEach(b => b.disabled = true);
   try { await photoReady(await tradePictures(list), 'trades', tradeTitle()); }
   catch (e) { if (m) m.textContent = W.picFailed; btns.forEach(b => b.disabled = false); }
 }
@@ -1140,7 +1154,7 @@ function savePhoto() {
 }
 /* A printable page of the same list. Print, then pick "Save as PDF" (on iPhone: Share, then Print, then pinch out). */
 function shareTradePdf() {
-  const list = tradeShown(); let pr = $('#print'); if (!pr) { pr = document.createElement('div'); pr.id = 'print'; document.body.appendChild(pr); }
+  const list = tradePicked(); let pr = $('#print'); if (!pr) { pr = document.createElement('div'); pr.id = 'print'; document.body.appendChild(pr); }
   pr.innerHTML = `<h1>${esc(tradeTitle())}</h1><p>${W.nCards(list.reduce((n, c) => n + availOf(c), 0))} · ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="pgrid">${list.map(c => `<div class="pc"><img src="${esc(imgOf(picOf(c), 'low'))}" alt="">${availOf(c) > 1 ? `<b class="pq">×${availOf(c)}</b>` : ''}<div class="pn">${esc(c.name)}</div><div class="ps">${esc((c.setName || setName(c.setId)) + ' · ' + pad3(c.num))}</div></div>`).join('')}</div>`;
   $('#sheet').close();
   document.body.classList.add('printing');
@@ -1965,6 +1979,8 @@ document.addEventListener('click', async e => {
   if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); resumeScan(); return; }
   if (d.act === 'chkadd') { const c = await quickAdd(d.id); if (c) { buzz(true); toast(W.added(c.name)); } resumeScan(); return; }
   if (d.act === 'savephoto') return savePhoto();
+  if (d.tpick) { tpick.has(d.tpick) ? tpick.delete(d.tpick) : tpick.add(d.tpick); return drawPickGrid(); }
+  if (d.act === 'tpickall' || d.act === 'tpicknone') { const l = tradeShown().filter(c => !tpq.trim() || matchQ(c, tpq)); for (const c of l) d.act === 'tpickall' ? tpick.add(c.id) : tpick.delete(c.id); return drawPickGrid(); }
   if (d.act === 'sharetrades') return shareTradesSheet();
   if (d.act === 'tradepic') return shareTradePic();
   if (d.act === 'tradepdf') return shareTradePdf();

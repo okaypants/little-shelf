@@ -236,6 +236,7 @@ const W = {
   saveToPhotos: 'Save to Photos', photoInfo: (n, kb) => `${n === 1 ? 'One picture' : n + ' pictures'}, ${kb < 1024 ? kb + ' KB' : (kb / 1024).toFixed(1) + ' MB'}.`,
   photoHow: 'Tap Save to Photos, then choose Save Image. You can also send it straight to Discord or Messages from there.',
   photoSaved: 'Done. Look for it in your Photos app.', photoHold: 'If nothing opened, press and hold the picture above, then tap Save to Photos.',
+  pickNote2: 'Tap a card to leave it out. Tap it again to put it back. Search to find cards fast, like every Pikachu.', pickFind: 'Find cards, like pikachu or base set', pickThese: 'Pick these', leaveThese: 'Leave these out', nPicked: (a, b) => `${a} of ${b} picked`, pickAll: 'Pick all', pickNone: 'Pick none',
   shareTrades: 'Share my trades', sharePic: 'Make a picture', sharePdf: 'Save as PDF',
   shareNote: (n, q) => `Makes a list of the ${n === 1 ? 'card' : n + ' cards'} shown${q ? ` (matching “${q}”)` : ''}, with pictures, names, sets, and how many you have to trade.`,
   ownersTrades: n => `${n}’s trades`, myTrades: 'My trades', partOf: (a, b) => `Part ${a} of ${b}`,
