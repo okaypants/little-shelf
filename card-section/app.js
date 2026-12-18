@@ -57,7 +57,7 @@ let zoomList = [], zoomAt = 0;
 const hiRes = src => String(src || '').replace(/\/low\.webp$/, '/high.webp').replace(/_200w\.jpg$/, '_in_1000x1000.jpg').replace(/(images\.pokemontcg\.io\/.+)(?<!_hires)\.png$/, '$1_hires.png');
 function tileInfo(id) {
   const t = $(`[data-peek="${CSS.escape(id)}"]`), c = cards.get(id) || EXTRA.get(id);
-  const im = t?.querySelector('img')?.getAttribute('src') || (t?.querySelector('.cd')?.getAttribute('style') || '').match(/url\(([^)]+)\)/)?.[1] || (c ? imgOf(picOf(c), 'low') : '');
+  const im = t?.querySelector('img:not(.art)')?.getAttribute('src') || (t?.querySelector('.cd')?.getAttribute('style') || '').match(/url\(([^)]+)\)/)?.[1] || (c ? imgOf(picOf(c), 'low') : '');
   return { id, name: c?.name || t?.querySelector('.t, h3')?.textContent || '', lo: im || '', heart: !!cards.get(id)?.heart };
 }
 function zoomCard(c) {
