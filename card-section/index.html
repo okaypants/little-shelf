@@ -287,6 +287,20 @@ body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));b
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
 .cardseg{display:flex;width:100%;margin-top:12px}.cardseg button{flex:1;min-height:40px;font-size:12px}
+.tfilter{flex:1;margin-top:0}
+#tsort{flex:1}
+#print{display:none}
+@media print{
+ body.printing>*:not(#print){display:none!important}
+ body.printing{background:#fff;padding:0}
+ body.printing #print{display:block;color:#000;font-family:system-ui,sans-serif}
+ #print h1{font-size:22px;margin:0 0 4px}#print>p{font-size:12px;margin:0 0 12px;color:#555}
+ #print .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+ #print .pc{position:relative;break-inside:avoid;font-size:10px;line-height:1.25}
+ #print .pc img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4px;display:block;background:#eee}
+ #print .pq{position:absolute;top:4px;right:4px;background:#5b49c4;color:#fff;padding:1px 5px;font-size:11px}
+ #print .pn{font-weight:600;margin-top:3px}#print .ps{color:#555}
+}
 .totop{position:fixed;right:16px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:19;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s}
 .totop.on{opacity:1;pointer-events:auto;transform:none}.totop svg{width:22px;height:22px}
 body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}

@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -999,19 +999,111 @@ async function setView(id, inBinder) {
 }
 
 /* ---------- Trade: spares, wants, and the only place money shows ---------- */
+/* Trade: what you can trade (marked "For trade", plus any doubles), what you want, and what it's worth.
+   Both lists can be filtered and sorted, and the trade list can be shared as a picture or a PDF. */
+const availOf = c => Math.max(c.copies.filter(k => k.spare).length, c.copies.length - 1);
+const unitVal = c => { const k = c.copies.find(k => !k.slab); return k ? priceFor(c, k.print) : c.want ? priceFor(c, wantsOf(c)[0]) : null; };
+let tq = '';
+function tradeSort(list, k) {
+  if (k === 'name') return list.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)) || dexKey(a) - dexKey(b));
+  if (k === 'value') return list.slice().sort((a, b) => (unitVal(b) ?? -1) - (unitVal(a) ?? -1));
+  return sortCards(list, k || 'dex');
+}
+function tradeLists() {
+  const avail = owned().filter(c => availOf(c) > 0), wants = [...cards.values()].filter(c => c.want);
+  return { avail, wants };
+}
+function tradeShown() {
+  const { avail, wants } = tradeLists(), list = st.tradeTab === 'wants' ? wants : avail;
+  return tradeSort(list.filter(c => !tq.trim() || matchQ(c, tq)), st.tsort || 'dex');
+}
 function tradeView() {
-  const t = st.tradeTab;
-  const spares = [], extras = [];
-  for (const c of owned()) { if (c.copies.some(k => k.spare)) spares.push(c); else if (c.copies.length > 1) extras.push(c); }
-  const wants = [...cards.values()].filter(c => c.want);
+  if (st.tradeTab === 'spares') st.tradeTab = 'avail';
+  const t = st.tradeTab || 'avail';
+  const { avail, wants } = tradeLists();
+  loadValues();
   head(`<div class="hrow"><h1>${W.trade}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
-    <div class="seg" style="margin-top:14px;display:flex">${[['spares', W.spares, spares.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
-  if (t === 'spares') {
-    main((spares.length ? `<p class="hint pad">${W.sparesNote}</p><div>${sortCards(spares, 'dex').map(c => row(c, `<span class="mono">${c.copies.filter(k => k.spare).map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>`)).join('')}</div>` : `<div class="empty"><p>${W.noSpares}</p></div>`)
-      + (extras.length ? `<div class="band"><span class="mono">${W.doubles}</span></div><p class="hint" style="padding:0 18px 6px">${W.extrasNote}</p><div>${sortCards(extras, 'dex').map(c => row(c, `<span class="mono">×${c.copies.length}</span>`)).join('')}</div>` : ''));
-  } else if (t === 'wants') {
-    main(wants.length ? `<p class="hint pad">${W.wantsNote}</p>${grouped(wants, 'set').map(g => `<div class="band"><span class="mono">${esc(g.label)}<b>${g.items.length}</b></span></div><div>${g.items.map(c => row(c, `<span class="mono">${wantsOf(c).map(p => W.printNames[p]).join(' · ')}</span>`)).join('')}</div>`).join('')}` : `<div class="empty"><p>${W.noWants}</p></div>`);
-  } else valueTab();
+    <div class="seg" style="margin-top:14px;display:flex">${[['avail', W.forTradeTab, avail.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
+  if (t === 'value') return valueTab();
+  const list = t === 'wants' ? wants : avail;
+  if (!list.length) { main(`<div class="empty"><p>${t === 'wants' ? W.noWants : W.noSpares}</p></div>`); return; }
+  main(`<p class="hint pad" style="padding-bottom:4px">${t === 'wants' ? W.wantsNote : W.availNote}</p>
+    <div class="tools"><label class="search tfilter"><span aria-hidden="true">⌕</span><input id="tq" type="search" placeholder="${W.filterHint}" value="${esc(tq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label></div>
+    <div class="tools" style="padding-top:6px"><select id="tsort" aria-label="${W.sortBy}">${W.tradeSorts.map(([k, l]) => `<option value="${k}" ${(st.tsort || 'dex') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${t === 'avail' ? `<button class="pri" data-act="sharetrades">${W.shareTrades}</button>` : ''}</div>
+    <div id="tlist"></div>`);
+  drawTradeList();
+}
+function drawTradeList() {
+  const box = $('#tlist'); if (!box) return;
+  const t = st.tradeTab, list = tradeShown();
+  box.innerHTML = list.length ? `<p class="mono mute" style="padding:4px 18px 6px">${W.nCards(list.length)}${tq.trim() ? ' · ' + esc(W.filteredBy(tq.trim())) : ''}</p>` + list.map(c => {
+    const v = unitVal(c);
+    const right = t === 'wants' ? `<span class="mono">${wantsOf(c).map(p => W.printNames[p]).join(' · ')}</span>${v != null ? `<br><span class="price">${money(v)}</span>` : ''}`
+      : `<b class="price">×${availOf(c)}</b>${v != null ? `<br><span class="price mute">${money(v)}</span>` : ''}`;
+    return row(c, right);
+  }).join('') : `<p class="hint pad">${W.noFilterMatch}</p>`;
+}
+function shareTradesSheet() {
+  const list = tradeShown();
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.shareTrades}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db"><p>${W.shareNote(list.length, tq.trim())}</p>
+   <div class="opts"><button class="pri" data-act="tradepic">${W.sharePic}</button><button data-act="tradepdf">${W.sharePdf}</button></div>
+   <p class="hint" id="sharemsg"></p></div>`;
+  $('#sheet').showModal();
+}
+const tradeTitle = () => (st.owner ? W.ownersTrades(st.owner) : W.myTrades);
+/* A picture of every card you can trade: a grid of cards with name, set, number and how many. */
+const loadImg = src => new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src + (src.includes('?') ? '&' : '?') + 'share=1'; setTimeout(() => ok(null), 15000); });
+async function tradePictures(list) {
+  const W0 = 1200, cols = 5, gap = 18, pad = 36, cw = Math.floor((W0 - pad * 2 - gap * (cols - 1)) / cols), ch = Math.round(cw * 88 / 63), rowH = ch + 78;
+  const perImg = cols * 26, out = [];
+  const css = getComputedStyle(document.documentElement), bg = css.getPropertyValue('--bg').trim() || '#eceff1', ink = css.getPropertyValue('--ink').trim() || '#14171a', mute = css.getPropertyValue('--mute').trim() || '#666d73', acc = css.getPropertyValue('--acct').trim() || '#5b49c4';
+  const imgs = [];
+  for (let i = 0; i < list.length; i += 8) { imgs.push(...await Promise.all(list.slice(i, i + 8).map(async c => (await loadImg(imgOf(picOf(c), 'low'))) || (monOf(c) ? Object.assign((await loadImg(artOf(monOf(c)))) || {}, { art: true }) : null)))); const m = $('#sharemsg'); if (m) m.textContent = W.makingPic(Math.min(i + 8, list.length), list.length); }
+  for (let p = 0; p < list.length; p += perImg) {
+    const part = list.slice(p, p + perImg), rows = Math.ceil(part.length / cols), top = p ? 70 : 140;
+    const cv = document.createElement('canvas'); cv.width = W0; cv.height = top + rows * rowH + 60;
+    const g = cv.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = ink; g.textBaseline = 'top';
+    if (!p) { g.font = '700 46px system-ui, sans-serif'; g.fillText(tradeTitle(), pad, 40); g.font = '400 24px system-ui, sans-serif'; g.fillStyle = mute; g.fillText(`${W.nCards(list.reduce((n, c) => n + availOf(c), 0))} · ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`, pad, 96); }
+    else { g.font = '400 24px system-ui, sans-serif'; g.fillStyle = mute; g.fillText(`${tradeTitle()} · ${W.partOf(p / perImg + 1, Math.ceil(list.length / perImg))}`, pad, 28); }
+    part.forEach((c, i) => {
+      const x = pad + (i % cols) * (cw + gap), y = top + Math.floor(i / cols) * rowH, im = imgs[p + i];
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, y, cw, ch, 10) : g.rect(x, y, cw, ch); g.clip();
+      if (im && !im.art) g.drawImage(im, x, y, cw, ch); else if (im && im.width) { g.fillStyle = '#dfe3e6'; g.fillRect(x, y, cw, ch); g.drawImage(im, x + cw * .1, y + (ch - cw * .8) / 2, cw * .8, cw * .8); } else { g.fillStyle = '#d9dde1'; g.fillRect(x, y, cw, ch); g.fillStyle = mute; g.font = '600 20px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(c.name.slice(0, 18), x + cw / 2, y + ch / 2 - 10); g.textAlign = 'left'; }
+      g.restore();
+      const n = availOf(c);
+      if (n > 1) { g.fillStyle = acc; g.fillRect(x + cw - 62, y + 8, 54, 34); g.fillStyle = '#fff'; g.font = '700 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('×' + n, x + cw - 35, y + 14); g.textAlign = 'left'; }
+      const fit = (t, w) => { while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -2) + '…'; return t; };
+      g.fillStyle = ink; g.font = '600 21px system-ui, sans-serif'; g.fillText(fit(c.name, cw), x, y + ch + 10);
+      g.fillStyle = mute; g.font = '400 17px system-ui, sans-serif'; g.fillText(fit(`${c.setName || setName(c.setId)} · ${pad3(c.num)}`, cw), x, y + ch + 38);
+    });
+    out.push(cv);
+  }
+  return out;
+}
+async function shareTradePic() {
+  const list = tradeShown(); if (!list.length) return;
+  const m = $('#sharemsg'), btns = $$('#sheet .opts button'); btns.forEach(b => b.disabled = true);
+  try {
+    const cvs = await tradePictures(list), day = today();
+    const files = await Promise.all(cvs.map((cv, i) => new Promise(ok => cv.toBlob(b => ok(new File([b], `trades-${day}${cvs.length > 1 ? '-' + (i + 1) : ''}.png`, { type: 'image/png' })), 'image/png'))));
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: tradeTitle() }); } catch (e) {} }
+    else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); }
+    if (m) m.textContent = W.picReady;
+  } catch (e) { if (m) m.textContent = W.picFailed; }
+  btns.forEach(b => b.disabled = false);
+}
+/* A printable page of the same list. Print, then pick "Save as PDF" (on iPhone: Share, then Print, then pinch out). */
+function shareTradePdf() {
+  const list = tradeShown(); let pr = $('#print'); if (!pr) { pr = document.createElement('div'); pr.id = 'print'; document.body.appendChild(pr); }
+  pr.innerHTML = `<h1>${esc(tradeTitle())}</h1><p>${W.nCards(list.reduce((n, c) => n + availOf(c), 0))} · ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="pgrid">${list.map(c => `<div class="pc"><img src="${esc(imgOf(picOf(c), 'low'))}" alt="">${availOf(c) > 1 ? `<b class="pq">×${availOf(c)}</b>` : ''}<div class="pn">${esc(c.name)}</div><div class="ps">${esc((c.setName || setName(c.setId)) + ' · ' + pad3(c.num))}</div></div>`).join('')}</div>`;
+  $('#sheet').close();
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  const imgs = [...pr.querySelectorAll('img')];
+  Promise.race([Promise.all(imgs.map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))), new Promise(r => setTimeout(r, 8000))]).then(() => window.print());
 }
 const copyValue = (c, k) => k.slab ? null : priceFor(c, k.print);
 function valueTab() {
@@ -1789,16 +1881,21 @@ document.addEventListener('click', async e => {
   if (d.look) { st.look = d.look; prefs(); if (route().v === 'set' || (st.binder || '').startsWith('set:') && route().v === 'binder') { $$('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === st.look)); setView.redraw?.(); } else drawBinder(); return; }
   if (d.pg) { st.page[d.pg] = +d.to; prefs(); if (d.pg.startsWith('set:')) setView.redraw?.(); else drawBinder(); const n = $('.page'); if (n) window.scrollTo(0, Math.max(0, n.getBoundingClientRect().top + window.scrollY - 8)); return; }
   if (d.dexf) { st.dexf = d.dexf; prefs(); indexView(); return; }
-  if (d.trade) { st.tradeTab = d.trade; prefs(); tradeView(); return; }
+  if (d.trade) { st.tradeTab = d.trade; tq = ''; prefs(); tradeView(); return; }
+  if (d.act === 'sharetrades') return shareTradesSheet();
+  if (d.act === 'tradepic') return shareTradePic();
+  if (d.act === 'tradepdf') return shareTradePdf();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'q' || e.target.id === 'insetq' || e.target.id === 'dexq')) { e.preventDefault(); e.target.blur(); tjStep(0); } });
 document.addEventListener('input', e => {
+  if (e.target.id === 'tq') { tq = e.target.value; drawTradeList(); }
   if (e.target.id === 'dexq') { dq = e.target.value; indexView.jump?.(); }
   if (e.target.id === 'q') { st.q = e.target.value; if (picking) drawBinder(); else drawBinder.jump?.(); }
   if (e.target.id === 'setq') drawSets(e.target.value);
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.reprint && lastScan) { const c = cards.get(lastScan.id), k = c?.copies.find(x => x.id === lastScan.kid); if (k) { k.print = e.target.value; putCard(c); } }
+  if (e.target.id === 'tsort') { st.tsort = e.target.value; prefs(); drawTradeList(); }
   if (e.target.id === 'group') { st.group = e.target.value; prefs(); drawBinder(); }
   if (e.target.id === 'region') { st.region = e.target.value; prefs(); indexView(); }
 });
