@@ -455,7 +455,7 @@ const backBtn = (label = '‹ Back') => `<button class="back" data-act="back">${
 /* ---------- Index: every creature, found or not ---------- */
 async function indexView() {
   const fm = foundMap();
-  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div>`);
+  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div><label class="search"><span aria-hidden="true">⌕</span><input id="dexq" type="search" placeholder="${W.findMon}" value="${esc(dq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
   let dex;
   try { dex = await dexList(); } catch (e) { main(`<div class="empty"><p>${W.dexOffline}</p></div>`); return; }
   if (route().v !== 'index') return;
@@ -489,7 +489,11 @@ async function indexView() {
     h += `<div class="band"><span class="mono">${name}<b>${fr} of ${Math.min(b, total) - a + 1}</b></span></div><div class="grid g4 dex">${cells}</div>`;
   }
   main(h + `<p class="hint" style="padding:6px 18px 20px">${W.dexNote}</p>`);
+  const mons = dex.map((nm, i) => ({ id: String(i + 1), name: nm }));
+  indexView.jump = () => typeJump({ q: dq, list: mons, open: true, match: (c, q) => { const t = q.trim().replace(/^(no\.?|#)\s*/i, ''); return /^\d+$/.test(t) ? +t === +c.id : norm(c.name).includes(norm(t)); }, within: 'main', attr: 'data-dex' });
+  if (dq) indexView.jump();
 }
+let dq = '';
 
 /* ---------- one creature ---------- */
 async function dexView(arg) {
@@ -594,7 +598,7 @@ function typeJump(o) {
   if (!hits.length) { bar.innerHTML = `<span class="mute">${W.noneHere(esc(q))}</span><span class="sp"></span><button class="lnk" data-act="search" data-q="${esc(q)}">${W.searchAll}</button>`; return; }
   tj.at = (tj.at + hits.length) % hits.length;
   const [c, i] = hits[tj.at];
-  bar.innerHTML = `<b>${esc(c.name)}</b><span class="mono mute">${tj.at + 1} of ${hits.length}</span><span class="sp"></span>${hits.length > 1 ? `<button data-act="tjprev" aria-label="${W.prev}">‹</button><button data-act="tjnext" aria-label="${W.next}">›</button>` : ''}`;
+  bar.innerHTML = `${o.open ? `<button class="lnk" data-dex="${esc(c.id)}"><b>${esc(c.name)}</b></button>` : `<b>${esc(c.name)}</b>`}<span class="mono mute">${tj.at + 1} of ${hits.length}</span><span class="sp"></span>${hits.length > 1 ? `<button data-act="tjprev" aria-label="${W.prev}">‹</button><button data-act="tjnext" aria-label="${W.next}">›</button>` : ''}`;
   if (st.look === 'pages' && o.pageKey) { const p = Math.floor(i / 6); if ((st.page[o.pageKey] || 0) !== p) { st.page[o.pageKey] = p; o.redraw(); return; } }
   const t = $(`${o.within} [${o.attr}="${CSS.escape(c.id)}"]`); if (!t) return;
   window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.35, behavior: 'smooth' });
@@ -1777,8 +1781,9 @@ document.addEventListener('click', async e => {
   if (d.dexf) { st.dexf = d.dexf; prefs(); indexView(); return; }
   if (d.trade) { st.tradeTab = d.trade; prefs(); tradeView(); return; }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'q' || e.target.id === 'insetq')) { e.preventDefault(); e.target.blur(); tjStep(0); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'q' || e.target.id === 'insetq' || e.target.id === 'dexq')) { e.preventDefault(); e.target.blur(); tjStep(0); } });
 document.addEventListener('input', e => {
+  if (e.target.id === 'dexq') { dq = e.target.value; indexView.jump?.(); }
   if (e.target.id === 'q') { st.q = e.target.value; if (picking) drawBinder(); else drawBinder.jump?.(); }
   if (e.target.id === 'setq') drawSets(e.target.value);
 });
@@ -1801,3 +1806,13 @@ window.addEventListener('hashchange', render);
   if ('serviceWorker' in navigator && !TEST && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 if (TEST) window.__test = { feed: src => new Promise(r => { const i = $('#feed'); feedImg = i; i.onload = () => r(); i.src = src; }), cards, identify, readNumber, nameScore };
+
+/* Back to top: shows once you have scrolled a good way down. */
+(() => {
+  const b = document.getElementById('totop'); if (!b) return;
+  b.setAttribute('aria-label', W.toTop);
+  let on = false;
+  const check = () => { const v = window.scrollY > window.innerHeight * 1.2; if (v !== on) { on = v; b.classList.toggle('on', v); } };
+  window.addEventListener('scroll', check, { passive: true }); window.addEventListener('hashchange', () => setTimeout(check, 50));
+  b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+})();

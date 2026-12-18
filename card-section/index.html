@@ -285,6 +285,9 @@ body.peeking main{padding-bottom:300px}
 body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
+.totop{position:fixed;right:16px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:19;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s}
+.totop.on{opacity:1;pointer-events:auto;transform:none}.totop svg{width:22px;height:22px}
+body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -299,6 +302,7 @@ body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));b
  <button data-go="binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</button>
  <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
+<button id="totop" class="totop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="peek" class="peek" hidden></div>
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>

@@ -172,3 +172,4 @@ html[data-skin=desk] header .hrow{margin:0 0 12px;padding:6px 6px 6px 10px;backg
 html[data-skin=desk] main{padding-top:4px}
 html[data-skin=desk] header .hrow .menu{color:#fff;font-size:20px}
 html[data-skin=desk] header .hrow .helpb{background:#d4d0c8;border:0;box-shadow:var(--sh)}
+html[data-skin=desk] .totop{border-radius:0}

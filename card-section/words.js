@@ -32,7 +32,7 @@ const W = {
   look: 'Change the look', lookTitle: 'Choose a look', lookHint: 'Change it anytime. Your cards stay the same.',
   skins: [['classic', 'Classic', ['#eceff1', '#14171a', '#7c6ad6']], ['candy', 'Candy Neon', ['#170b2e', '#ff5fa2', '#c6ff3d']], ['archive', 'Archive', ['#f1f0ec', '#1c1c1a', '#b13a2c']], ['terminal', 'Terminal', ['#0c0c0c', '#c8c8c8', '#ffd54a']], ['modern', 'Modern', ['#e6e6e2', '#121212', '#ff4f00']], ['desk', 'Desktop', ['#d4d0c8', '#24317e', '#377f7c']]],
   help: [
-    ['Pokédex', 'Shows your card for each Pokémon you have. Tap a Pokémon to see all its cards.'],
+    ['Pokédex', 'Shows your card for each Pokémon you have. Tap a Pokémon to see all its cards. Type a name or number in the search box to jump to a Pokémon.'],
     ['Add cards', 'Tap + at the bottom. Scan a card, search, or pick from a set. Search works with a name, HP, set, number, or attack.'],
     ['Tap a card', 'Use + and − to change how many you have. Choose the print and condition below. Tap the magnifier for a larger view.'],
     ['Favorites', 'Tap ♥ to save a favorite. If you don’t own the card, it’s added to Trade > Wants.'],
@@ -49,7 +49,7 @@ const W = {
   notFoundNote: n => `${n} more cards. Tap one to view or add it.`,
   noCardsYet: "You don't have this Pokémon yet.",
   foundOn: d => 'Found ' + d,
-  doIHave: 'Search your cards',
+  doIHave: 'Search your cards', findMon: 'Find a Pokémon by name or number', toTop: 'Back to top',
   noneHere: q => `No results for “${q}”.`, searchAll: 'Search every card ›',
   show: 'Show',
   looks: [['grid', 'Scroll'], ['pages', 'Pages'], ['list', 'List']],
