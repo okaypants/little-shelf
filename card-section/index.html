@@ -21,7 +21,7 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
-body{overscroll-behavior-y:none}
+html,body{overscroll-behavior:none}
 button.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9aa1a7}
 button.lnk.acc{color:var(--acct);text-decoration-color:currentColor}
 .switch{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;margin-top:12px;padding:10px 12px;border:var(--bw) solid var(--line);background:var(--card);box-shadow:var(--sh)}
@@ -58,7 +58,8 @@ p{margin:0}
 .mute{color:var(--mute)}
 .wrap{max-width:760px;margin:0 auto}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-dialog [autofocus]:focus-visible,.nointro input:focus-visible{outline:none}
+dialog [autofocus]:focus-visible,.nointro input:focus-visible,.search input:focus-visible{outline:none}
+.search:focus-within{border-color:var(--acc)}
 button,.btn{font:600 14px var(--sans);color:var(--ink);background:var(--card);border:var(--bw) solid var(--line);box-shadow:var(--sh);padding:8px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--rad);white-space:nowrap;text-decoration:none;transition:transform .06s,box-shadow .06s;-webkit-tap-highlight-color:transparent}
 button:active,.btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 button.dark{background:var(--ink);color:var(--onink)}
@@ -77,9 +78,11 @@ label.f{display:grid;gap:2px;font:600 14px var(--sans)}
 .svgh{position:absolute;width:0;height:0}
 
 /* header */
-header{padding:22px 18px 12px;border-bottom:1px solid var(--rule)}
+header{padding:36px 18px 12px;border-bottom:1px solid var(--rule)}
 .hrow{display:flex;align-items:center;gap:10px}
-.hrow h1{flex:1}
+.hrow h1{flex:1;min-width:auto}
+.appname{font:600 12px var(--sans);letter-spacing:.02em;color:var(--acct);margin-bottom:4px}
+.hsub{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px}.hsub .worth{margin-left:0}
 .helpb{margin-left:auto;min-height:30px;padding:3px 10px;font-size:13px;font-weight:600;border-radius:999px;box-shadow:none;background:transparent;border:1px solid currentColor;color:var(--acct)}
 .helpb+.menu{margin-left:4px}
 .intro h2{margin:6px 0 10px}.intro p{margin:0 0 10px;line-height:1.45}.nointro{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px}.nointro input{width:20px;height:20px;accent-color:var(--acc);margin:0}.intro ul{margin:0 0 12px;padding-left:20px;line-height:1.5}
@@ -283,6 +286,53 @@ body.peeking main{padding-bottom:300px}
 body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
 .toast[hidden]{display:none}
 .toast button{min-height:32px;padding:2px 10px;background:transparent;color:#fff;border-color:#fff;box-shadow:none}
+.cardseg{display:flex;width:100%;margin-top:12px}.cardseg button{flex:1;min-height:40px;font-size:12px}
+.tfilter{flex:1;margin-top:0}
+#tsort{flex:1}
+#print{display:none}
+@media print{
+ body.printing>*:not(#print){display:none!important}
+ body.printing{background:#fff;padding:0}
+ body.printing #print{display:block;color:#000;font-family:system-ui,sans-serif}
+ #print h1{font-size:22px;margin:0 0 4px}#print>p{font-size:12px;margin:0 0 12px;color:#555}
+ #print .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+ #print .pc{position:relative;break-inside:avoid;font-size:10px;line-height:1.25}
+ #print .pc img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4px;display:block;background:#eee}
+ #print .pq{position:absolute;top:4px;right:4px;background:#5b49c4;color:#fff;padding:1px 5px;font-size:11px}
+ #print .pn{font-weight:600;margin-top:3px}#print .ps{color:#555}
+}
+.qbar.float{position:fixed;left:10px;right:10px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));z-index:21;max-width:740px;margin:0 auto;background:var(--card);border:var(--bw) solid var(--line);box-shadow:var(--sh);border-radius:var(--rad);padding:6px 8px 6px 14px}
+.qbar.float>b,.qbar.float>.lnk{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qbar.float .lnk b{white-space:nowrap}.qbar.float .mono{white-space:nowrap}.qbar.float .sp{display:none}
+.qbar .qx{min-height:36px;width:40px;padding:0;font-size:15px;box-shadow:none;border-color:transparent;background:transparent}
+body.qfloat .totop,body.qfloat:has(.peek:not([hidden])) .qbar.float{display:none}
+body.typing nav.bar,body.typing .totop{display:none}
+.photoprev{display:grid;gap:8px;max-height:46dvh;overflow:auto;border:1px solid var(--rule);background:var(--soft);padding:8px}
+.photoprev img{width:100%;display:block;pointer-events:auto;-webkit-touch-callout:default}
+.regbars{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:14px}
+.regbar{all:unset;cursor:pointer;display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;font-size:12px;min-height:24px}
+.regbar i{height:5px;background:var(--soft);display:block;overflow:hidden;border-radius:3px}.regbar b{display:block;height:100%;background:var(--acc)}
+.regbar em{font:500 10.5px var(--mono);color:var(--mute);font-style:normal}
+.dexacts{margin-top:12px;font-size:14px}
+.packbar{position:fixed;left:10px;right:10px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));z-index:22;max-width:740px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;background:var(--acc);color:var(--onacc);box-shadow:var(--sh);font-size:14px}
+.packbar button.pri{background:var(--card);color:var(--ink);min-height:36px}.packbar .lnk{color:inherit}
+body.packing .totop,body.packing .qbar.float{display:none}
+body.typing .packbar{display:none}
+.tnsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.tnsum div{display:grid;gap:2px}.tnsum b{font:600 20px var(--mono)}.tnsum b.up{color:#2d8a4e}.tnsum b.down{color:var(--coralt)}
+.tnrow{display:grid;grid-template-columns:38px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+.tnrow b{display:block;font-size:14px}.tnrow .tnpic .cd{width:38px}
+.tnx{min-height:32px;width:32px;padding:0;box-shadow:none;border-color:transparent;background:transparent}
+#tnres .lr{padding-left:0;padding-right:0}
+.upnote{margin:4px 18px 8px;padding:10px 12px;border-left:3px solid var(--coral);background:var(--card);display:grid;gap:4px;font-size:13.5px}
+.upchip{font:500 11px var(--mono);color:#2d8a4e}
+.scanmode{background:#fff;border-color:#fff}
+.scanmode button{min-height:32px;padding:2px 14px;color:var(--ink)}
+.chk{display:inline-block;font:600 13px var(--sans);padding:3px 8px;background:var(--soft)}
+.chk.have{background:#e3f3e6;color:#1f6b3a}.chk.dbl{background:#efe9ff;color:var(--acct)}.chk.need{background:#fdeeec;color:var(--coralt)}
+body.typing .qbar.float{bottom:calc(10px + env(safe-area-inset-bottom))}
+.totop{position:fixed;right:16px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));z-index:19;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s}
+.totop.on{opacity:1;pointer-events:auto;transform:none}.totop svg{width:22px;height:22px}
+body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -292,11 +342,12 @@ body:has(.peek:not([hidden])) .toast{top:calc(14px + env(safe-area-inset-top));b
 <main><div class="wrap" id="main"></div></main>
 <nav class="bar" aria-label="Views"><div class="in">
  <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Pokédex</button>
- <button data-go="sets" id="n-sets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h9M4 12h13M4 18h5" stroke-width="3"/></svg>Sets</button>
+ <button data-go="cards" id="n-cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Cards</button>
  <button class="scan" data-act="add" aria-label="Add cards"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
- <button data-go="binder" id="n-binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Binder</button>
+ <button data-go="find" id="n-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>Search</button>
  <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
 </div></nav>
+<button id="totop" class="totop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div id="peek" class="peek" hidden></div>
 <dialog id="dlg" aria-label="Card"></dialog>
 <dialog id="sheet" class="sheet" aria-label="Options"></dialog>
