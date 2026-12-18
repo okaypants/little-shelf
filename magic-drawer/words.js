@@ -2,7 +2,23 @@
 const W = {
   app: 'All the Magic',
   cards: 'Collection', decks: 'Decks', sets: 'Sets', wants: 'Wants', add: 'Add',
-  doIHave: 'Do I have…',
+  doIHave: 'Do I have…', myCards: 'My cards', searchTab: 'Search', trade: 'Trade', random: 'Show me a random card', toTop: 'Back to top',
+  // trade
+  extras: 'Extras', extrasNote: 'You can play 4 of a card. Any copies past 4 are extras you can trade.', noExtras: 'No extras yet. A card shows up here when you have more than 4.',
+  nExtra: n => n + ' extra', worth1: 'Worth $1 or more', shareList: 'Share list', copied: 'Copied.', nothingToShare: 'Nothing to share yet.',
+  myWants: 'Cards I want', myExtras: 'Cards I can trade', needFor: d => 'Cards I need for ' + d,
+  // packs
+  openPack: 'Open a pack', openPackNote: 'Add the cards from a pack, then see what you got.', packStarted: 'Pack started. Add the cards.', packOpen: 'Pack', packEmpty: 'No cards were added.',
+  youOpened: n => 'You opened ' + (n === 1 ? '1 card' : n + ' cards'), bestCard: n => 'Best card: ' + n + '.', yourPacks: 'Packs I opened', noPacks: 'No packs yet.',
+  // help
+  helpTitle: 'How it works', gotIt: 'Got it',
+  help: [
+    ['Add your cards', 'Tap Add. You can search, pick cards from a set, or use the camera.'],
+    ['Tap any card', 'A panel opens. You can add the card, put it in a deck, or see it big.'],
+    ['Build a deck', 'Go to Decks and make one. The app shows what the deck needs. Try a hand to practice.'],
+    ['Keep it on your phone', 'In Safari, tap Share, then Add to Home Screen.'],
+    ['Save a copy', 'Your cards are saved on this phone only. Tap ⋯ and Save a copy now and then.'],
+  ],
   count: n => n === 1 ? '1 card' : n.toLocaleString() + ' cards',
   looks: [['grid', 'Scroll'], ['pages', 'Pages'], ['list', 'List']],
   sorts: [['added', 'Newest added'], ['set', 'By set'], ['color', 'By color'], ['type', 'By type'], ['cost', 'By cost'], ['name', 'Name A–Z'], ['rarity', 'By rarity'], ['qty', 'Most copies'], ['worth', 'Worth']],
@@ -92,7 +108,7 @@ const W = {
   hEmpty: 'The deck ran out.',
   hSmall: 'Add some cards to the deck first.',
   // wants
-  wantsNote: 'Cards you are looking for.', noWants: 'No wants yet. Open a card and tap “+ Want”.', got: 'Got it',
+  wantsNote: 'Cards you are looking for.', noWants: 'No wants yet. Tap the heart on a card you don’t have.', got: 'Got it',
   // scan
   scanTitle: 'Scan', pointCard: 'Hold a card in the frame. It reads by itself, or tap the round button.', starting: 'Starting the camera…', reading: 'Reading…',
   noCamera: "The camera didn't start. Search by name instead.", typeInstead: 'Type it instead',
@@ -100,6 +116,8 @@ const W = {
   scanCount: n => n + ' added', otherVersion: 'Different version? Tap the right one.', maybe: 'Is it one of these?', light: 'Light', shutter: 'Take the picture',
   scanAdded: (name, n) => `${name} · you have ${n}`,
   protoTitle: 'Still learning.', protoNote: 'The camera misses some cards. Adding from a set page is quicker.', protoSets: 'Go to Sets',
+  modeAdd: 'Add', modeCheck: 'Check', pointCheck: 'Hold a card in the frame to see if you have it. Nothing is added.',
+  chkHave: n => n === 1 ? 'You have this' : 'You have ' + n, chkOther: n => 'You have ' + n + ' from another set', chkWanted: 'On your Wants', chkNew: "You don't have this", chkInDeck: d => 'In your deck: ' + d, addIt: 'Add it',
   // menu
   menuTitle: 'All the Magic',
   saveCopy: 'Save a copy of my cards', restore: 'Bring back a copy',
