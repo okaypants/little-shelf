@@ -232,6 +232,7 @@ const W = {
   upsTitle: n => n === 1 ? '1 trade card went up in price.' : `${n} trade cards went up in price.`, upFrom: v => `from ${v}`,
   modeAdd: 'Add', modeCheck: 'Check', chkHave: 'You have this', chkDouble: n => `You have ${n}. It’s a double.`, chkNeed: 'You need this', chkNewDex: 'New for your Pokédex', chkWanted: 'On your Wants',
   addAnyway: 'Add it', nextCard: 'Next card', added: n => `Added ${n}.`,
+  setSorts: [['master', 'Master set order'], ['value', 'Value, high to low'], ['rarity', 'Rarity, rarest first'], ['color', 'Color'], ['name', 'Name'], ['mine', 'Ones I have first'], ['missing', 'Ones I need first']],
   over1: 'Worth $1 or more', specialOnly: 'Special rarities', fullArtOnly: 'Full art', priceFilter: 'Price', minPrices: [[0, 'Any price'], [1, '$1 and up'], [5, '$5 and up'], [10, '$10 and up'], [20, '$20 and up']], showPrices: 'Show prices',
   forTradeOff: 'Mark for trade', forTradeOn: 'For trade ✓', markedForTrade: 'Marked for trade.', unmarkedForTrade: 'No longer for trade.',
   holdFor: 'Hold for someone', heldFor: n => `Held for ${n}`, heldChip: 'Held', holdTitle: 'Hold this card',

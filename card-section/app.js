@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, holdNames: st.holdNames, tprice: st.tprice })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -956,6 +956,21 @@ function masterSort(a) {
   const k = c => String(c.localId ?? c.num ?? '');
   return a.sort((x, y) => (x.sub ? 1 : 0) - (y.sub ? 1 : 0) || (/^\d/.test(k(x)) ? 0 : 1) - (/^\d/.test(k(y)) ? 0 : 1) || k(x).localeCompare(k(y), 'en', { numeric: true }) || (String(x.id).length - String(y.id).length));
 }
+/* Set page order: master set order (default), or by value, name, rarity, color, or the ones you have first. */
+const topPrice = c => { const sid = setIdOf(c.id), m = cards.get(c.id) || EXTRA.get(c.id); const o = (!m?.promo && SDC[sid]?.value?.[verKey({ id: c.id, localId: c.localId ?? c.num })]) || m?.price; return o ? Math.max(...Object.values(o).filter(v => typeof v === 'number')) : -1; };
+function setSorted(list, sd) {
+  const k = st.setSort || 'master'; if (k === 'master') return list;
+  const by = cardSort(sd), pos = new Map(list.map((c, i) => [c.id, i])), tie = (a, b) => pos.get(a.id) - pos.get(b.id);
+  const f = {
+    value: (a, b) => topPrice(b) - topPrice(a) || tie(a, b),
+    name: (a, b) => String(a.name).localeCompare(String(b.name)) || tie(a, b),
+    rarity: (a, b) => groupOrder('rarity', by.rarity(a)) - groupOrder('rarity', by.rarity(b)) || tie(a, b),
+    color: (a, b) => groupOrder('type', by.type(a)) - groupOrder('type', by.type(b)) || tie(a, b),
+    mine: (a, b) => (cards.get(b.id)?.copies?.length ? 1 : 0) - (cards.get(a.id)?.copies?.length ? 1 : 0) || tie(a, b),
+    missing: (a, b) => (cards.get(a.id)?.copies?.length ? 1 : 0) - (cards.get(b.id)?.copies?.length ? 1 : 0) || tie(a, b)
+  }[k];
+  return f ? list.slice().sort(f) : list;
+}
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
   head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
@@ -986,7 +1001,7 @@ async function setView(id, inBinder) {
   let full, list;
   if (setQ.id !== id) setQ = { id, q: '' };
   if (setGroup.id !== id) setGroup = { id, by: '', to: '' };
-  const lists = () => { full = mainCards.concat(...extra.map(x => x.cards)); list = inBinder || st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full; };
+  const lists = () => { full = mainCards.concat(...extra.map(x => x.cards)); list = inBinder || st.setMine ? full.filter(c => cards.get(c.id)?.copies?.length) : full; list = setSorted(list, sd); };
   lists();
   const off = s.cardCount?.official || mainCards.length;
   const count = () => {
@@ -1003,7 +1018,7 @@ async function setView(id, inBinder) {
   const act = c => `data-peek="${esc(c.id)}"`;
   const pocket = c => {
     const mine = cards.get(c.id), have = mine?.copies?.length;
-    return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: c.dexId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}</div></button>`;
+    return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(mine, { qty: true, stk: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: c.dexId }, { miss: true, wanted: !!mine?.want })}<div class="t ${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</div><div class="n">${pad3(c.localId)}${!have && mine?.want ? ' · want' : ''}${st.setSort === 'value' && topPrice(c) >= 0 ? ' · ' + money(topPrice(c)) : ''}</div></button>`;
   };
   const per = 6, key = 'set:' + id;
   const by = cardSort(sd);
@@ -1030,7 +1045,7 @@ async function setView(id, inBinder) {
     if (!list.length && inBinder && !setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setBinderEmpty}</p><button data-go="set/${esc(encodeURIComponent(id))}">${W.openSetPage} ›</button></div>`;
     typeJump({ q: setQ.q, list, match: inSetMatch, within: '#setbody', attr: 'data-peek', pageKey: key, redraw: draw });
   };
-  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div id="jump" class="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div><div id="setbody"></div>`);
+  main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div class="tools" style="padding-top:0"><select id="setsort" aria-label="${W.sortBy}">${W.setSorts.map(([k, l]) => `<option value="${k}" ${(st.setSort || 'master') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div id="jump" class="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div><div id="setbody"></div>`);
   // Like a link to an anchor: the page stays in number order and scrolls to the first matching card.
   setView.jump = v => {
     const [b, k] = String(v || '').split('|'); if (!k) return;
@@ -2155,6 +2170,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.reprint && lastScan) { const c = cards.get(lastScan.id), k = c?.copies.find(x => x.id === lastScan.kid); if (k) { k.print = e.target.value; putCard(c); } }
+  if (e.target.id === 'setsort') { st.setSort = e.target.value; prefs(); if (setView.redraw) keepScroll(() => setView.redraw()); return; }
   if (e.target.id === 'tsort') { st.tsort = e.target.value; prefs(); drawTradeList(); }
   if (e.target.id === 'tmin') { st.tf = Object.assign({}, st.tf, { min: +e.target.value, over1: false }); prefs(); drawTradeList(); }
   if (e.target.id === 'group') { st.group = e.target.value; prefs(); drawBinder(); }
