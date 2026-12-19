@@ -492,7 +492,7 @@ function render() {
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
 }
 const lastTab = () => sessionStorage.getItem('cs.tab') || 'index';
-const head = h => { $('#head').innerHTML = (h.startsWith('<div class="hrow"><h1') ? `<div class="appname">${W.app}</div>` : '') + h; };
+const head = h => { $('#head').innerHTML = `<div class="appname">${W.app}</div>` + h; };
 const main = h => { $('#main').innerHTML = h; };
 const backBtn = (label = '‹ Back') => `<button class="back" data-act="back">${esc(label)}</button>`;
 
