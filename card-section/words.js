@@ -263,6 +263,7 @@ const W = {
   menuTitle: 'All the Poké',
   saveCopy: 'Save a copy of my collection',
   restore: 'Restore from a copy',
+  settings: 'Settings', lookRow: 'Look', notSet: 'Not set', restoreHint: 'Restoring replaces the cards on this phone with the ones in the copy.',
   restored: n => `Restored ${n} cards.`,
   badFile: "That file isn't an All the Poké backup.",
   saveNote: 'Your cards are saved only on this phone. Back them up regularly.',

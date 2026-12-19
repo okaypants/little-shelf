@@ -1945,9 +1945,20 @@ function lookSheet() {
 function menuSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
    <p class="hint">${W.saveNote}${st.lastBackup ? ' Last copy: ' + fd(new Date(st.lastBackup).toISOString().slice(0, 10)) + '.' : ''}</p>
-   <div class="opts"><button data-act="help">${W.helpTitle}</button><button data-act="packs">${W.yourPacks}</button><button data-act="looks">${W.look}</button><button data-act="owner">${W.yourName}</button><button data-act="backup">${W.saveCopy}</button><button data-act="restore">${W.restore}</button><button data-act="search">${W.searchOne}</button></div>
+   <div class="opts"><button data-act="backup">${W.saveCopy}</button><button data-act="settings">${W.settings}</button><button data-act="packs">${W.yourPacks}</button><button data-act="help">${W.helpTitle}</button></div>
    <p class="hint">${W.install}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   $('#sheet').showModal();
+  $('#rf').onchange = e => restore(e.target.files[0]);
+}
+/* Settings: the things you set once (your name, the look) and restoring a saved copy. */
+function settingsSheet() {
+  const skin = (W.skins.find(x => x[0] === (st.skin || 'classic')) || [])[1] || '';
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.settings}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
+   <button class="setrow" data-act="owner"><span>${W.yourName}</span><span class="mute">${esc(st.owner || W.notSet)} ›</span></button>
+   <button class="setrow" data-act="looks"><span>${W.lookRow}</span><span class="mute">${esc(skin)} ›</span></button>
+   <button class="setrow" data-act="restore"><span>${W.restore}</span><span class="mute">›</span></button>
+   <p class="hint">${W.restoreHint}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
 }
 function backup() {
@@ -2020,6 +2031,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'back') { history.length > 1 ? history.back() : (location.hash = lastTab()); return; }
   if (d.act === 'close') { t.closest('dialog')?.close(); return; }
   if (d.act === 'menu') return menuSheet();
+  if (d.act === 'settings') return settingsSheet();
   if (d.act === 'looks') return lookSheet();
   if (d.act === 'backup') return backup();
   if (d.act === 'restore') return $('#rf').click();
