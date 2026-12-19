@@ -195,7 +195,7 @@ const W = {
   added: (n, t) => `Added. You have ${n}.` + (t ? ` ${t} this session.` : ''),
   youHave: n => n ? `You have ${n}` : "You don't have this one yet",
   unsure: "Card not recognized. Try more light, or search instead.",
-  pickOne: 'Which one is it?',
+  pickOne: 'Which one is it?', pickNum: n => `Cards numbered ${n}. Tap the one you have.`,
   shutter: 'Read this card',
   readingSlow: 'Reading…',
   unsureStill: "Couldn't read the card. Move closer, add light, or search instead.",

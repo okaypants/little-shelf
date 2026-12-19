@@ -951,6 +951,11 @@ function cardSort(sd) {
   };
 }
 const groupOrder = (by, k) => by === 'type' ? ((i => i < 0 ? 50 : i)([...TYPES, 'Trainer', 'Energy'].indexOf(k))) : ((i => i < 0 ? 15.5 : i)(RAR_ORDER.indexOf(k)));
+/* Master set order: by card number; a card's other versions (stamps, errors) right after it; numbered subsets after the main run. */
+function masterSort(a) {
+  const k = c => String(c.localId ?? c.num ?? '');
+  return a.sort((x, y) => (x.sub ? 1 : 0) - (y.sub ? 1 : 0) || (/^\d/.test(k(x)) ? 0 : 1) - (/^\d/.test(k(y)) ? 0 : 1) || k(x).localeCompare(k(y), 'en', { numeric: true }) || (String(x.id).length - String(y.id).length));
+}
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
   head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
@@ -968,14 +973,16 @@ async function setView(id, inBinder) {
   const sd = await setData(id);
   if (setParent(id) !== id && !(setParent(id) in SDC)) await setData(setParent(id));
   const promos = await relatedOf(id).catch(() => []);
-  if (st.master && promos.length) extra.push({ name: W.promosFor, cards: promos });
-  if (st.master && partners.length) for (const x of partners) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: (d.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))) }); }
+  // Master set order: the main set (with its secret cards), then its subsets (gallery, classic collection), then promos.
+  if (st.master && partners.length) for (const x of partners.sort((a, b) => String(a.releaseDate || '').localeCompare(String(b.releaseDate || '')))) { const d = await setDetail(x.id).catch(() => null); if (d) extra.push({ name: d.name, cards: masterSort((d.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id)))) }); }
+  if (st.master && promos.length) extra.push({ name: W.promosFor, cards: masterSort(promos) });
   if (!here()) return;
   // Every card shows, even ones the card list has no picture for (TCGplayer's picture is used when there is one).
   const tcgImg = (c, sid) => c.image || tcgPic(sid, c.localId);
   const mainCards = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgImg(c, id) }));
   const mine0 = new Set(mainCards.map(c => c.id));
   for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img });
+  masterSort(mainCards);
   let full, list;
   if (setQ.id !== id) setQ = { id, q: '' };
   if (setGroup.id !== id) setGroup = { id, by: '', to: '' };
@@ -1039,7 +1046,7 @@ async function setView(id, inBinder) {
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
   const fresh = gaps.filter(g => !mainCards.some(c => c.id === g.id));
-  if (fresh.length && here()) { mainCards.push(...fresh); mainCards.sort((a, b) => (a.sub ? 1 : 0) - (b.sub ? 1 : 0) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }) || (a.id.length - b.id.length)); setView.redraw(); }
+  if (fresh.length && here()) { mainCards.push(...fresh); masterSort(mainCards); setView.redraw(); }
 }
 
 /* ---------- Trade: spares, wants, and the only place money shows ---------- */
@@ -1534,7 +1541,16 @@ async function byPicture(list, box) {
   return { list: scored.map(x => x.c), clear: scored[0].d < 0.75 && scored[0].d < scored[1].d * 0.88 };
 }
 
-async function identify(nameText, numText, box) {
+/* Regional forms print the region before the name: "Alolan Meowth", "Galarian Meowth". */
+const FORMS = ['alolan', 'galarian', 'hisuian', 'paldean'];
+const regionRead = t => { const ws = norm(t).split(' '); return FORMS.find(r => ws.some(w => w.length >= 5 && sim(w, r) >= 0.72)) || ''; };
+const regionOfName = n => FORMS.find(r => norm(n).split(' ').includes(r)) || '';
+function byRegion(list, reg) {
+  const keep = list.filter(c => regionOfName(c.name) === reg);
+  return keep.length ? keep : list;
+}
+async function identify(nameText, numText, box, numOnly) {
+  const reg = regionRead(nameText);
   const n = readNumber(numText), hp = readHP(nameText + ' ' + numText), illus = readIllus(numText);
   const sets = await allSets();
   let cands = [];
@@ -1546,8 +1562,14 @@ async function identify(nameText, numText, box) {
     const d = await api(`sets/${PROMO[n.promo]}/${n.promo}${pad3(n.num)}`).catch(() => null);
     if (d) cands = [d];
   }
-  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) + (hp && d.hp === hp ? 0.15 : 0) })).sort((a, b) => b.s - a.s);
+  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) + (hp && d.hp === hp ? 0.15 : 0) + (regionOfName(d.name) === reg ? 0 : -0.3) })).sort((a, b) => b.s - a.s);
   if (cands.length && (cands[0].s >= 0.7 || (cands.length === 1 && cands[0].s >= 0.45))) return { best: cands[0].d, others: cands.slice(1).filter(x => x.s >= 0.5).map(x => x.d) };
+  // Only the number was read (say, the camera was close on the corner): one match is it, a few are choices.
+  if (numOnly && cands.length) {
+    const ds = cands.map(x => x.d).filter(holdable);
+    if (ds.length === 1) return { best: ds[0], others: [] };
+    if (ds.length) return { pick: ds.slice(0, 24), name: '', hp, total: ds.length, num: n.num + (n.total ? '/' + n.total : '') };
+  }
   // No clear number: find the name, then narrow by HP, illustrator, number and the picture itself.
   const dex = DEX || await dexList().catch(() => []);
   let bestName = '', bs = 0;
@@ -1571,7 +1593,7 @@ async function identify(nameText, numText, box) {
   for (const p of tries) {
     let list = await api(p).catch(() => null);
     if (!Array.isArray(list)) continue;
-    list = (await withPictures(list)).filter(holdable).reverse().concat(gapC);
+    list = byRegion((await withPictures(list)).filter(holdable).reverse().concat(gapC), reg);
     if (!list.length) continue;
     const pic = await byPicture(list, box);
     if (pic.list[0]?.gap) return { pick: pic.list.slice(0, 24), name: bestName, hp, total: list.length };
@@ -1607,6 +1629,17 @@ async function readBottom(box, careful) {
   }
   return bot;
 }
+/* Read everything in the frame as scattered text, for when the card is held close or only part of it shows. */
+async function readWhole(box) {
+  const w = await reader();
+  await w.setParameters({ tessedit_pageseg_mode: '11' });
+  // The whole picture, not just the frame: the number may sit just outside it.
+  const [VW, VH] = srcSize(box.src), all = VW && VH ? { src: box.src, x: 0, y: 0, w: VW, h: VH } : box, H = Math.min(1600, Math.max(900, all.h));
+  let t = (await w.recognize(strip(all, 0, 0, 1, 1, H))).data.text;
+  if (!readNumber(t)) t += '\n' + (await w.recognize(strip(box, 0, 0, 1, 1, 1000))).data.text;
+  if (!readNumber(t)) t += '\n' + (await w.recognize(strip(all, 0, 0, 1, 1, H, true))).data.text;
+  return t;
+}
 // Name + HP + picture first. Only if that leaves more than one card, read the bottom corners too.
 async function readAndFind(box, careful, top) {
   const nameText = top || await readTop(box, careful);
@@ -1614,9 +1647,13 @@ async function readAndFind(box, careful, top) {
   if (first?.best) return first;
   const bot = await readBottom(box, careful);
   const second = await identify(nameText, bot, box);
-  return second?.best ? second : second || first;
+  if (second?.best || second?.pick || !careful) return second?.best ? second : second || first;
+  // Nothing yet: read the whole frame for a number like 4/102.
+  const whole = await readWhole(box);
+  if (readNumber(whole)) { const third = await identify(nameText + '\n' + whole, whole, box, true); if (third) return third; }
+  return first;
 }
-let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0;
+let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0, lastCareful = 0, carefulId = '';
 const nameKey = t => norm(String(t).split('\n').filter(l => /[a-z]{3}/i.test(l)).slice(0, 2).join(' ')).replace(/\b\w{1,2}\b/g, '').trim();
 async function tick() {
   if (busy) return;
@@ -1624,10 +1661,21 @@ async function tick() {
   if (!box.w || (!feedImg && !$('#video').videoWidth)) return;
   const w = await reader();
   await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const top = await w.recognize(strip(box, -0.04, -0.04, 1.08, 0.22, 230));
+  const top = await w.recognize(strip(box, -0.04, -0.04, 1.08, 0.22, 280));
   const key = nameKey(top.data.text);
-  if (key.length < 3) { if (++misses >= 3) { present = ''; lastKey = ''; stable = 0; flash(''); } return; }
-  misses = 0;
+  if (key.length < 3) {
+    if (++misses >= 3) { present = ''; lastKey = ''; stable = 0; flash(''); }
+    // A card is in view (or something fills the frame) but the name won't read: try the slow, careful read every few seconds.
+    if (misses >= 6 && Date.now() - lastCareful > 5000) {
+      lastCareful = Date.now(); scanMsg(W.reading);
+      const res = await readAndFind(box, true);
+      if (!running || busy || scanPaused) return;
+      if (res?.best) { if (res.best.id === carefulId) return; carefulId = res.best.id; await foundIt(res.best, res.others); }
+      else if (res?.pick) { present = 'careful'; misses = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
+    }
+    return;
+  }
+  misses = 0; carefulId = '';
   if (present && sim(key, present) >= 0.65) return; // the same card is still in view
   stable = sim(key, lastKey) >= 0.65 ? stable + 1 : 1; lastKey = key;
   if (stable < 2) return;
@@ -1636,7 +1684,15 @@ async function tick() {
   if (!running || busy) return;
   if (res?.best) { present = key; pickTries = 0; await foundIt(res.best, res.others); }
   else if (res?.pick && ++pickTries >= 3) { present = key; pickTries = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
-  else if (!res && stable >= 5) { scanMsg(W.unsure); }
+  else if (!res && stable >= 3 && Date.now() - lastCareful > 5000) {
+    // The quick read keeps failing on the same thing: try the slow, careful read (it also looks for the number anywhere).
+    lastCareful = Date.now();
+    const r2 = await readAndFind(box, true);
+    if (!running || busy || scanPaused) return;
+    if (r2?.best) { if (r2.best.id === carefulId) return; carefulId = r2.best.id; present = key; await foundIt(r2.best, r2.others); }
+    else if (r2?.pick) { present = key; flash('unsure'); buzz(false); showPick(r2.pick, r2.name, r2); }
+    else scanMsg(W.unsure);
+  }
 }
 async function loop(sess) {
   while (running && sess === scanSession) {
@@ -1836,9 +1892,9 @@ function pickLabel(c, name) {
 }
 function showPick(list, name, extra = {}) {
   scanPaused = true; scanMsg('');
-  $('#scanfoot').innerHTML = `<div class="found" style="grid-template-columns:1fr;max-height:52dvh;overflow:auto"><div class="row"><h3>${W.pickOne}</h3><span class="sp"></span><button data-act="scannext">${W.tryAgain}</button></div><p class="hint">${esc(W.pickNote(name, extra.hp, extra.total))}</p><div class="grid g4" style="padding:0">${list.map(c => `<button class="tile" data-scanpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(pickLabel(c, name))}</div><div class="n">${esc(setName(setIdOf(c.id)) || setIdOf(c.id))} · ${esc(c.localId ?? c.num ?? '')}</div></button>`).join('')}</div></div>`;
+  $('#scanfoot').innerHTML = `<div class="found" style="grid-template-columns:1fr;max-height:52dvh;overflow:auto"><div class="row"><h3>${W.pickOne}</h3><span class="sp"></span><button data-act="scannext">${W.tryAgain}</button></div><p class="hint">${esc(name ? W.pickNote(name, extra.hp, extra.total || list.length) : W.pickNum(extra.num || ''))}</p><div class="grid g4" style="padding:0">${list.map(c => `<button class="tile" data-scanpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(pickLabel(c, name))}</div><div class="n">${esc(setName(setIdOf(c.id)) || setIdOf(c.id))} · ${esc(c.localId ?? c.num ?? '')}</div></button>`).join('')}</div></div>`;
 }
-function resumeScan() { $('#scanfoot').innerHTML = ''; flash(''); present = ''; stable = 0; scanPaused = false; scanMsg(W.pointCard); }
+function resumeScan() { $('#scanfoot').innerHTML = ''; flash(''); present = ''; carefulId = ''; stable = 0; scanPaused = false; scanMsg(W.pointCard); }
 
 /* ---------- menu, backup ---------- */
 function ownerSheet() {
