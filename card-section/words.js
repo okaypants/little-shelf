@@ -183,7 +183,7 @@ const W = {
   have: n => `Have ${n}`,
   // scanning
   scanTitle: 'Scan',
-  pointCard: 'Hold the card flat in the frame, close to the camera. Or tap the button to capture it.',
+  pointCard: 'Fill the frame with the card. It doesn\'t have to line up exactly. Or tap the button to capture it.',
   starting: 'Starting the camera…',
   reading: 'Reading…',
   noCamera: "Camera unavailable. Try searching instead.",
