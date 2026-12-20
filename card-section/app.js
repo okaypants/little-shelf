@@ -1383,7 +1383,7 @@ function searchSheet(q = '') {
    <label class="search" style="margin:12px 0 0"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.addSearch}" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
    <div id="addmore"${q ? ' hidden' : ''}>
     <p class="mono mute addhd">${W.packsHead}</p>
-    ${st.pack ? row('close', st.pack.solo ? W.packOpen1 : W.packOpen, W.packOpenHint) : row('packstart1', W.newPack1, W.newPackHint) + row('packstart', W.newHaul2, W.newHaulHint3)}
+    ${st.pack ? row('close', st.pack.solo ? W.packOpen1 : W.packOpen, W.packOpenHint) : row('openany', W.openAny, W.openAnyHint) + `<div id="openpick" class="openpick" hidden><p class="hint">${W.openWhat}</p>${row('packstart1', W.openKindPack, W.newPackHint)}${row('packblister', W.openKindBlister, W.openKindBlisterHint)}${row('packstart', W.openKindBox, W.newHaulHint3)}</div>`}
     <p class="mono mute addhd">${W.setsHead}</p>
     <div class="chips">${[...seen].map(([id, n]) => `<button class="chip" data-fill="${esc(id)}">${esc(n)}</button>`).join('')}<button class="chip" data-act="fillset">${W.everySet}</button></div>
    </div></div><div id="sres"></div>`;
@@ -2379,6 +2379,8 @@ document.addEventListener('click', async e => {
   if (d.act === 'sharemissing') return shareMissingSheet();
   if (d.act === 'missingpic') return shareMissingPic();
   if (d.act === 'missingtext') return shareMissingText();
+  if (d.act === 'openany') { const o = $('#openpick'); if (o) { o.hidden = !o.hidden; t.hidden = !o.hidden; } return; }
+  if (d.act === 'packblister') { packStart(); st.pack.kind = 'blister'; prefs(); return; }
   if (d.act === 'packstart') { return packStart(); }
   if (d.act === 'tohaul') { if (pullSheet.cur) toHaulSheet(pullSheet.cur); return; }
   if (d.act === 'pkback0') { if (pullSheet.cur) pullSheet(pullSheet.cur, false); return; }
@@ -2637,6 +2639,7 @@ function packDone() {
   if (h) { if ((h.n || 1) === 1 && pk > 1) h.items.forEach(x => { x.pk = x.pk || 1; }); h.items.push(...items); if (items.length) h.n = Math.max(h.n || 1, pk); st.pack = null; savePulls(); drawPackBar(); pullSheet(h, false); return; }
   const solo = !!st.pack.solo, pl = { at: st.pack.at, at0: st.pack.at, end: Date.now(), items, n: 1 };
   if (solo) pl.solo = true;
+  if (st.pack.kind === 'blister') pl.name = W.blisterName;
   st.pulls = [pl, ...(st.pulls || [])].slice(0, 400);
   st.pack = null; prefs(); drawPackBar();
   if (solo && got.length) { pullSheet(pl, false); return; }
