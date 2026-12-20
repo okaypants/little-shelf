@@ -2331,9 +2331,14 @@ document.addEventListener('click', async e => {
   if (d.pbox != null) { const pl = pullSheet.cur; if (pl) { pl.box = d.pbox || ''; savePulls(); pullSheet(pl, true); } return; }
   if (d.pboxkind) { if (pullSheet.cur) addBox(pullSheet.cur, d.pboxkind); return; }
   if (d.act === 'pboxadd') { if (pullSheet.cur) addBox(pullSheet.cur); return; }
-  if (d.boxedit) { boxSheet(d.boxedit); return; }
-  if (d.act === 'boxdone') { const b = boxOf(d.id), v = ($('#boxname')?.value || '').trim(); if (b && v) { b.name = v; prefs(); } $('#sheet').close(); return; }
-  if (d.act === 'boxrm') { const was = (st.boxes || []).slice(), lp = (st.pulls || []).filter(pl => pl.box === d.id); st.boxes = was.filter(b => b.id !== d.id); lp.forEach(pl => { pl.box = ''; }); prefs(); $('#sheet').close(); toastUndo(W.boxRemoved, () => { st.boxes = was; lp.forEach(pl => { pl.box = d.id; }); prefs(); if (route().v === 'packs') keepScroll(render); }); return; }
+  if (d.boxedit) { boxSheet(d.boxedit, null); return; }
+  if (d.act === 'boxdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const back = boxSheet.back; boxSheet.back = null; if (back) pullSheet(back, true); else { $('#sheet').close(); } return; }
+  if (d.boxoff != null) { const b = boxSheet.cur; if (b) { b.off = d.boxoff === '1'; prefs(); boxSheet(b.id); } return; }
+  if (d.boxwhere != null) { const b = boxSheet.cur; if (b) { b.where = b.where === d.boxwhere ? '' : d.boxwhere; prefs(); boxSheet(b.id); } return; }
+  if (d.boxprod) { const b = boxSheet.cur; if (b) { const o = SEALED?.[d.sid]; const it = o?.l.find(x => String(x[0]) === d.boxprod); b.p = +d.boxprod; b.pname = it?.[1] || ''; b.pset = o?.n || ''; b.psid = d.sid; b.off = true; if (/^(blister|checklane blister|3-pack blister|elite trainer box|booster bundle|booster box|collection box|tin|mystery box|other)( \d+)?$/i.test(b.name)) b.name = b.pname || b.name; prefs(); boxSheet(b.id); } return; }
+  if (d.act === 'boxprodrm') { const b = boxSheet.cur; if (b) { delete b.p; delete b.pname; delete b.pset; delete b.psid; prefs(); boxSheet(b.id); } return; }
+  if (d.act === 'boxedit2') { const pl = pullSheet.cur; if (pl && boxOf(pl.box)) boxSheet(pl.box, pl); return; }
+  if (d.act === 'boxrm') { const was = (st.boxes || []).slice(), lp = (st.pulls || []).filter(pl => pl.box === d.id); st.boxes = was.filter(b => b.id !== d.id); lp.forEach(pl => { pl.box = ''; }); prefs(); { const back = boxSheet.back; boxSheet.back = null; if (back) pullSheet(back, true); else $('#sheet').close(); } toastUndo(W.boxRemoved, () => { st.boxes = was; lp.forEach(pl => { pl.box = d.id; }); prefs(); if (route().v === 'packs') keepScroll(render); }); return; }
   if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { pl.n = Math.max(1, Math.min(99, (pl.n || 1) + +d.n)); savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id }))); savePulls(); toast(W.packAddedN(add.length)); pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
@@ -2557,6 +2562,7 @@ function boxRow(pl) {
   const bx = st.boxes || [];
   return `<div class="pk-row" style="display:block"><span class="mono mute">${W.cameIn}</span><p class="hint" style="margin:4px 0 0">${W.cameInHint}</p>
    <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-pbox="" aria-pressed="${!boxOf(pl.box)}">${W.noBox}</button>${bx.map(b => `<button class="chip" data-pbox="${esc(b.id)}" aria-pressed="${pl.box === b.id}">${esc(b.name)}</button>`).join('')}</div>
+   ${boxOf(pl.box) ? `<p class="picrow" style="margin-top:8px"><button class="lnk" data-act="boxedit2">${W.boxDetails(boxOf(pl.box).name)}</button></p>` : ''}
    <div class="mono mute" style="margin-top:14px;font-size:11px;display:block;width:100%">${W.newBox}</div>
    <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.boxKinds.map(k => `<button class="chip" data-pboxkind="${esc(k)}">+ ${esc(k)}</button>`).join('')}</div>
    <div class="row" style="gap:8px;margin-top:8px"><label class="search" style="margin:0;flex:1"><input id="pboxnew" type="text" placeholder="${W.newBoxHint}" autocomplete="off" enterkeyhint="done"></label><button data-act="pboxadd">${W.add}</button></div></div>`;
@@ -2565,15 +2571,45 @@ function addBox(pl, kind) {
   const i = $('#pboxnew'), note = (i?.value || '').trim(); if (!kind && !note) { i?.focus(); return; }
   const name = kind ? (note ? kind + ' · ' + note : W.boxNameOf(kind, (st.boxes || []).filter(b => b.kind === kind).length)) : note;
   const b = { id: 'b' + Date.now().toString(36), name, kind: kind || '', at: Date.now() };
-  st.boxes = [...(st.boxes || []), b]; pl.box = b.id; savePulls(); pullSheet(pl, true);
+  st.boxes = [...(st.boxes || []), b]; pl.box = b.id; savePulls(); boxSheet(b.id, pl);
 }
-function boxSheet(id) {
+let SEALED = null;
+const sealedP = () => SEALED ? Promise.resolve(SEALED) : getJSON(new URL('data/sealed.json', location.href).href, 15000).then(j => (SEALED = j || {})).catch(() => (SEALED = {}));
+function boxSheet(id, back) {
   const b = boxOf(id); if (!b) return;
-  $('#sheet').innerHTML = `<div class="dh"><h2>${W.editBox}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+  if (back !== undefined) boxSheet.back = back;
+  const places = (st.places || []).slice(0, 6);
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.editBox}</h2><button class="menu" data-act="boxdone" aria-label="${W.close}">✕</button></div>
    <div class="db"><label class="f">${W.boxName}<input id="boxname" type="text" value="${esc(b.name)}" autocomplete="off" enterkeyhint="done"></label>
+   <div><span class="mono mute">${W.boxProduct}</span>
+   ${b.p ? `<div class="boxprod"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+b.p}_200w.jpg" alt="" onerror="this.remove()"><div><b>${esc(b.pname || '')}</b><span class="mono mute">${esc(b.pset || '')}</span><button class="lnk" data-act="boxprodrm">${W.boxProdRm}</button></div></div>`
+   : `<p class="hint" style="margin:4px 0 8px">${W.boxProductHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="boxpq" type="search" placeholder="${W.boxProductFind}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="boxpres"></div>`}</div>
+   <div><span class="mono mute">${W.boxMaker}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-boxoff="1" aria-pressed="${b.off !== false}">${W.makerOfficial}</button><button class="chip" data-boxoff="0" aria-pressed="${b.off === false}">${W.makerOther}</button></div>
+   ${b.off === false ? `<label class="search" style="margin:8px 0 0"><input id="boxmaker" type="text" placeholder="${W.makerHint}" value="${esc(b.maker || '')}" autocomplete="off" enterkeyhint="done"></label>` : ''}</div>
+   <label class="f">${W.boxGot}<input id="boxgot" type="date" value="${esc(b.got || '')}" max="${today()}"></label>
+   <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="boxwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(b.where || '')}" autocomplete="off" enterkeyhint="done"></label>
+   ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-boxwhere="${esc(w)}" aria-pressed="${b.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
+   <label class="f">${W.boxNote}<textarea id="boxnote" rows="2" placeholder="${W.boxNoteHint}">${esc(b.note || '')}</textarea></label>
    <p class="hint">${W.boxRmHint}</p><button class="plain" data-act="boxrm" data-id="${esc(b.id)}">${W.boxRemove}</button></div>
-   <div class="foot"><span></span><button class="pri" data-act="boxdone" data-id="${esc(b.id)}">${W.done}</button></div>`;
+   <div class="foot"><span></span><button class="pri" data-act="boxdone">${W.done}</button></div>`;
+  boxSheet.cur = b;
   if (!$('#sheet').open) $('#sheet').showModal();
+  const save = () => { prefs(); };
+  const on = (sel, f) => { const e = $(sel); if (e) { e.onchange = () => { f(e.value); save(); }; if (e.tagName === 'INPUT') e.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); e.blur(); } }; } };
+  on('#boxname', v => { if (v.trim()) b.name = v.trim(); });
+  on('#boxmaker', v => { b.maker = v.trim(); });
+  on('#boxgot', v => { b.got = /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; });
+  on('#boxwhere', v => { b.where = v.trim(); if (b.where) st.places = [b.where, ...(st.places || []).filter(x => x.toLowerCase() !== b.where.toLowerCase())].slice(0, 12); });
+  on('#boxnote', v => { b.note = v.trim(); });
+  const q = $('#boxpq');
+  if (q) {
+    const draw = () => {
+      const ws = norm(q.value).split(' ').filter(Boolean), out = [];
+      if (ws.length && SEALED) for (const [sid, o] of Object.entries(SEALED)) for (const [pid, nm] of o.l) { const t = ' ' + norm(nm + ' ' + o.n) + ' '; if (ws.every(w => t.includes(' ' + w) || t.includes(w))) out.push([pid, nm, o.n, sid]); if (out.length > 40) break; }
+      $('#boxpres').innerHTML = !ws.length ? '' : SEALED ? (out.length ? out.slice(0, 30).map(([pid, nm, sn, sid]) => `<button class="boxprod pick" data-boxprod="${pid}" data-sid="${esc(sid)}"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+pid}_200w.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(nm)}</b><span class="mono mute">${esc(sn)}</span></div></button>`).join('') : `<p class="hint">${W.boxProdNone}</p>`) : `<p class="hint"><span class="spin"></span> ${W.searching}</p>`;
+    };
+    q.oninput = draw; sealedP().then(draw);
+  }
 }
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
 /* Add a card you forgot to a pack: your cards, newest first, with a search box. */
@@ -2633,7 +2669,8 @@ function packsView() {
   const val = l => l.reduce((a, pl) => a + pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).reduce((t, x) => t + (unitVal(cards.get(x.id)) || 0), 0), 0);
   const groups = (st.boxes || []).map(b => [b, ps.filter(pl => pl.box === b.id)]).filter(g => g[1].length).sort((a, b) => Math.max(...b[1].map(p => p.at)) - Math.max(...a[1].map(p => p.at)));
   const loose = ps.filter(pl => !boxOf(pl.box));
-  let h = groups.map(([b, l]) => { const v = val(l); return `<div class="band boxband"><button class="tx" data-boxedit="${esc(b.id)}"><span class="mono">${esc(b.name)}<b>${[W.packsN(l.reduce((a, pl) => a + (pl.n || 1), 0)), v ? '≈ ' + money(v) : ''].filter(Boolean).join(' · ')}</b></span></button></div>${packGrid(l, ps)}`; }).join('');
+  let h = groups.map(([b, l]) => { const v = val(l); const sub = [b.off === false ? (b.maker || W.makerOther) : b.p ? W.officialShort : '', b.got ? W.boughtOn(fd(b.got)) : '', b.where].filter(Boolean).map(esc).join(' · ');
+    return `<div class="band boxband"><button class="tx" data-boxedit="${esc(b.id)}"><span class="mono">${esc(b.name)}<b>${[W.packsN(l.reduce((a, pl) => a + (pl.n || 1), 0)), v ? '≈ ' + money(v) : ''].filter(Boolean).join(' · ')}</b></span></button></div>${sub ? `<p class="boxsub mono mute">${sub}</p>` : ''}${packGrid(l, ps)}`; }).join('');
   if (loose.length) h += (groups.length ? `<div class="band"><span class="mono">${W.loosePacks}</span></div>` : '') + packGrid(loose, ps);
   main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button><button data-act="packfrom">${W.packFrom}</button></div>${h}`);
 }

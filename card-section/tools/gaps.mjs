@@ -140,6 +140,11 @@ export async function findGaps(io = { get, log: console.log }) {
       let full = String(p.name || '').trim(); const tags = [];
       if (!printed) {
         // The plain booster pack's picture, for the app's pack log (the shortest "… Booster Pack" name wins).
+        // Sealed products (collections, tins, blisters, boxes…), so a purchase can be linked to the real release.
+        if (/collection|\bbox\b|\btin\b|blister|bundle|premium|elite trainer|build & battle|\bdeck\b|booster pack|\bkit\b|binder|portfolio|stacking|pin|figure|mini tin|poster|chest|calendar|pack/i.test(full) && !/\bcase\b|display|code card|lot of|\bset of\b|\d+\s*x\b/i.test(full)) {
+          const SE = (globalThis.__sealed = globalThis.__sealed || {}), o = (SE[d.id] = SE[d.id] || { n: d.name, l: [] });
+          if (!o.l.some(x => x[0] === p.productId)) o.l.push([p.productId, full]);
+        }
         // Every pack art the set has (plain and sleeved boosters), plain first, so the app can offer a choice.
         if (/\bbooster pack\b/i.test(full) && !/art bundle|code|case|display|blister|\bbox\b|bundle|\d+\s*x\b|lot|set of/i.test(full)) {
           const PI = (globalThis.__packimg = globalThis.__packimg || {}), L = (PI[d.id] = PI[d.id] || []);
@@ -309,6 +314,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
   await writeFile(new URL('../data/folded.json', import.meta.url), JSON.stringify(folded) + '\n');
+  await writeFile(new URL('../data/sealed.json', import.meta.url), JSON.stringify(globalThis.__sealed || {}) + '\n');
   await writeFile(new URL('../data/packimg.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.entries(globalThis.__packimg || {}).map(([k, v]) => [k, v.sort((a, b) => a.k - b.k).slice(0, 8).map(x => x.p)]))) + '\n');
   await writeFile(new URL('../data/setinfo.json', import.meta.url), JSON.stringify(globalThis.__setinfo || {}) + '\n');
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
