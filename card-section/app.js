@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic, haulV: st.haulV, pullsGone: st.pullsGone })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -683,7 +683,7 @@ function binderView() {
   loadValues();
   head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${(() => { const n = all.reduce((n, c) => n + c.copies.length, 0); return n ? `${cardSeg('binder')}<div class="hsub"><span class="mute">${W.nCards(n)}</span>${worthLine(worthOf(all))}</div>` : cardSeg('binder'); })()}
     ${switcher(k)}
-    <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
+    <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>${repeatBar()}`);
   drawBinder();
 }
 /* Type a few letters, land on the card. Names that start with what you typed come first, then any card that fits
@@ -1871,7 +1871,7 @@ async function tick() {
       lastCareful = Date.now(); scanMsg(W.reading);
       const res = await readAndFind(box, true);
       if (!running || busy || scanPaused) return;
-      if (res?.best) { if (res.best.id === carefulId) return; carefulId = res.best.id; await foundIt(res.best, res.others); }
+      if (res?.best) { if (res.best.id === carefulId) return; carefulId = res.best.id; await foundIt(res.best, res.others, true); }
       else if (res?.pick) { present = 'careful'; misses = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
     }
     return;
@@ -1883,14 +1883,14 @@ async function tick() {
   scanMsg(W.reading);
   const res = await readAndFind(box, pickTries > 0, pickTries > 0 ? '' : top.data.text);
   if (!running || busy) return;
-  if (res?.best) { present = key; pickTries = 0; await foundIt(res.best, res.others); }
+  if (res?.best) { present = key; pickTries = 0; await foundIt(res.best, res.others, true); }
   else if (res?.pick && ++pickTries >= 2) { present = key; pickTries = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
   else if (!res && stable >= 2 && Date.now() - lastCareful > 3500) {
     // The quick read keeps failing on the same thing: try the slow, careful read (it also looks for the number anywhere).
     lastCareful = Date.now();
     const r2 = await readAndFind(box, true);
     if (!running || busy || scanPaused) return;
-    if (r2?.best) { if (r2.best.id === carefulId) return; carefulId = r2.best.id; present = key; await foundIt(r2.best, r2.others); }
+    if (r2?.best) { if (r2.best.id === carefulId) return; carefulId = r2.best.id; present = key; await foundIt(r2.best, r2.others, true); }
     else if (r2?.pick) { present = key; flash('unsure'); buzz(false); showPick(r2.pick, r2.name, r2); }
     else scanMsg(W.unsure);
   }
@@ -2069,12 +2069,19 @@ function closeScan() { running = false; busy = false; scanSession++; if (stream)
 /* Found: add it straight away, with Undo, the print to change, and other versions to swap to. */
 let lastScan = null;
 let scanMode = 'add';
-async function foundIt(d, others) {
+let lastAddAt = 0;
+async function foundIt(d, others, auto) {
   if (scanMode === 'check') return checkIt(d);
+  // The same card read again soon after it was added is the same card still in view, not a second copy.
+  if (auto && lastScan && lastScan.id === d.id && Date.now() - lastAddAt < 20000) {
+    lastAddAt = Date.now(); flash('hit'); scanMsg(W.scanSame);
+    const a = $('#scanfoot .found .acts'); if (a && !a.querySelector('[data-act=scanagain]')) a.insertAdjacentHTML('afterbegin', `<button data-act="scanagain" data-id="${esc(d.id)}">${W.addAnother}</button>`);
+    return;
+  }
   const prev = cards.get(d.id) ? clone(cards.get(d.id)) : null;
   const c = await quickAdd(d.id); if (!c) return;
   lastScan = { id: c.id, prev, kid: c.copies[c.copies.length - 1].id };
-  scanCount++; flash('hit'); buzz(true); scanMsg(''); gotSign();
+  lastAddAt = Date.now(); scanCount++; flash('hit'); buzz(true); scanMsg(''); gotSign();
   const prints = printsOf(c).length ? printsOf(c) : ['normal'];
   const k = c.copies[c.copies.length - 1];
   $('#scanfoot').innerHTML = `<div class="found">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(c.setName)} · ${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}</p><p style="margin-top:6px"><span class="own">${W.addedHave(c.copies.length)}</span> <span class="mono mute">${W.scanCount(scanCount)}</span></p></div>
@@ -2312,6 +2319,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'shutter') return shutter();
   if (d.act === 'scanundo') { undoScan(); $('#scanfoot').innerHTML = ''; flash(''); scanMsg(W.undone); return; }
   if (d.act === 'showothers') { const o = $('#scanfoot .others'); if (o) { o.hidden = !o.hidden; t.setAttribute('aria-expanded', !o.hidden); } return; }
+  if (d.act === 'scanagain') { await foundIt({ id: d.id }, []); return; }
   if (d.act === 'scanhide') { $('#scanfoot').innerHTML = ''; scanMsg(W.pointCard); return; }
   if (d.swap) { undoScan(); const x = await api('cards/' + encodeURIComponent(d.swap)).catch(() => null); if (x) await foundIt(x, []); return; }
   if (d.scanpick) {
@@ -2385,14 +2393,27 @@ document.addEventListener('click', async e => {
   if (d.boxprod) { const pl = pullSheet.cur; if (pl) { const o = SEALED?.[d.sid], it = o?.l.find(x => String(x[0]) === d.boxprod); pl.p = +d.boxprod; pl.pname = it?.[1] || ''; pl.pset = o?.n || ''; pl.psid = d.sid; pl.off = true; savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'boxprodrm') { const pl = pullSheet.cur; if (pl) { delete pl.p; delete pl.pname; delete pl.pset; delete pl.psid; savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { const was = pl.n || 1; pl.n = Math.max(1, Math.min(99, was + +d.n)); if (was === 1 && pl.n > 1) pl.items.forEach(x => { x.pk = x.pk || 1; }); savePulls(); pullSheet(pl, true); } return; }
+  if (d.act === 'repeats') { repeatsSheet.back = pullSheet.cur && $('#sheet').open ? pullSheet.cur : null; repeatsSheet(); return; }
+  if (d.act === 'repclose') { const b = repeatsSheet.back; repeatsSheet.back = null; if (b && (st.pulls || []).includes(b)) pullSheet(b, false); else { $('#sheet').close(); keepScroll(render); } return; }
+  if (d.reprm || d.act === 'reprmall') {
+    const l = d.reprm ? repeatCopies().filter(x => x.c.id === d.reprm && x.k.id === d.kid) : repeatCopies();
+    const undo = removeCopies(l); repeatsSheet();
+    toastUndo(l.length === 1 ? W.repeatRemoved : W.repeatsRemoved(l.length), () => { undo(); if ($('#sheet').open) repeatsSheet(); else keepScroll(render); });
+    return;
+  }
+  if (d.repok) { const c = cards.get(d.repok), k = c?.copies.find(x => x.id === d.kid); if (k) { k.real = true; putCard(c); } repeatsSheet(); return; }
   if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }))); savePulls(); toast(W.packAddedN(add.length)); pullAddSheet.redraw = null; pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.act === 'pkeditdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const pl = pullSheet.cur; if (pl) { if (!liveItems(pl).length && !pl.opened) { if (!pl.items.length) { st.pulls = (st.pulls || []).filter(x => x !== pl); prefs(); } pullSheet.cur = null; $('#sheet').close(); if (route().v === 'packs') render(); } else pullSheet(pl, false); } return; }
   if (d.pkrm != null) { const pl = pullSheet.cur; if (pl && (pl.n || 1) > 1 && pl.items[+d.pkrm]?.pk) { const x = pl.items[+d.pkrm], was = x.pk; x.pk = 0; savePulls(); pullSheet(pl, true); toastUndo(W.packOut, () => { x.pk = was; savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); return; } if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); if (x) toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
   if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur, +d.pk || 1); return; }
   if (d.act === 'pkback') { pullAddSheet.redraw = null; if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
-  if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }); savePulls(); toast(W.packAdded(c.name)); } if (pullAddSheet.redraw) pullAddSheet.redraw(); else pullSheet(pl, true); } return; }
-  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.haulDeleted, () => { st.pulls = was; prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
+  if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = (d.kid && c.copies.find(k => k.id === d.kid && !used.has(k.id))) || c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }); savePulls(); toast(W.packAdded(c.name)); } if (pullAddSheet.redraw) pullAddSheet.redraw(); else pullSheet(pl, true); } return; }
+  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) t.closest('.delzone').innerHTML = `<p><b>${esc(W.delSure(haulName(pl)))}</b></p><p class="hint">${W.delSureHint}</p><div class="row" style="gap:8px"><button data-act="pkdelno">${W.keepIt}</button><button class="danger" data-act="pkdelyes">${W.delYes}</button></div>`; return; }
+  if (d.act === 'pkdelno') { t.closest('.delzone').innerHTML = `<button class="plain" data-act="pkdel">${pullSheet.cur?.solo ? W.packDelete1 : W.haulDelete}</button>`; return; }
+  if (d.act === 'pullback') { const g = st.pullsGone || [], pl = g[+d.i]; if (pl) { g.splice(+d.i, 1); delete pl.gone; st.pulls = [...(st.pulls || []), pl].sort((a, b) => b.at - a.at); savePulls(); toast(W.haulBack(haulName(pl))); if (g.length) goneSheet(); else $('#sheet').close(); keepScroll(render); } return; }
+  if (d.act === 'gone') { goneSheet(); return; }
+  if (d.act === 'pkdelyes') { const pl = pullSheet.cur; if (pl) { const g = { ...pl, gone: Date.now() }; st.pullsGone = [g, ...(st.pullsGone || [])].slice(0, 30); const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.haulDeleted, () => { st.pulls = was; st.pullsGone = (st.pullsGone || []).filter(x => x !== g); prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
   if (d.pull !== undefined) { return pullSheet(haulOf(d.pull)); }
   if (d.act === 'topack') { const c = cards.get(d.id); if (c) toPackSheet(c); return; }
   if (d.topack) { const c = cards.get(d.id); if (c) putInPack(c, d.topack); return; }
@@ -2646,13 +2667,13 @@ function pullSheet(pl, edit) {
   const row = (l, v) => v ? `<div class="hrowf"><span class="mono mute">${l}</span><span>${v}</span></div>` : '';
   const vsPaid = pl.paid ? (total >= pl.paid ? 'up' : 'dn') : '';
   $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? (pl.solo ? W.editPack1 : W.editHaul) : esc(haulName(pl))}</h2><button class="menu" data-act="${edit ? 'pkeditdone' : 'close'}" aria-label="${W.close}">✕</button></div>
-   <div class="db">${edit ? haulForm(pl) + `<div><span class="mono mute">${W.packCardsEdit}</span>${packs}</div>
-   <button class="plain" data-act="pkdel">${pl.solo ? W.packDelete1 : W.haulDelete}</button>`
+   <div class="db">${edit ? haulForm(pl) + `<div><span class="mono mute">${W.packCardsEdit}</span>${repeatBar(new Set(pl.items.map(x => x.kid)))}${packs}</div>
+   <div class="delzone"><button class="plain" data-act="pkdel">${pl.solo ? W.packDelete1 : W.haulDelete}</button></div>`
    : `${row(W.haulWhat, esc([pl.pname && pl.pname !== haulName(pl) ? pl.pname : '', maker, N > 1 ? W.packsN(N) : ''].filter(Boolean).join(' · ')))}
    ${row(W.haulBought, esc([pl.got ? fd(pl.got) : '', pl.where].filter(Boolean).join(' · ')))}
    ${row(W.haulOpened, esc(fd(opened)))}
    ${pl.note ? row(W.boxNote, esc(pl.note)) : ''}
-   <div class="hstats" style="margin:12px 0 6px"><div class="hstat"><span class="mono mute">${W.haulPaid}</span>${pl.paid ? `<b>${money(pl.paid)}</b>` : `<button class="lnk" data-act="pkedit">${W.addPaid}</button>`}</div><div class="hstat"><span class="mono mute">${W.cardsWorth(items.length)}</span><b class="${vsPaid}">${total ? '≈ ' + money(total) : W.noPrice}</b></div>${pl.paid && total ? `<div class="hstat"><span class="mono mute">${total >= pl.paid ? W.ahead : W.behind}</span><b class="${vsPaid}">${(total >= pl.paid ? '+' : '−') + money(Math.abs(total - pl.paid))}</b></div>` : ''}</div>
+   ${repeatBar(new Set(pl.items.map(x => x.kid)))}<div class="hstats" style="margin:12px 0 6px"><div class="hstat"><span class="mono mute">${W.haulPaid}</span>${pl.paid ? `<b>${money(pl.paid)}</b>` : `<button class="lnk" data-act="pkedit">${W.addPaid}</button>`}</div><div class="hstat"><span class="mono mute">${W.cardsWorth(items.length)}</span><b class="${vsPaid}">${total ? '≈ ' + money(total) : W.noPrice}</b></div>${pl.paid && total ? `<div class="hstat"><span class="mono mute">${total >= pl.paid ? W.ahead : W.behind}</span><b class="${vsPaid}">${(total >= pl.paid ? '+' : '−') + money(Math.abs(total - pl.paid))}</b></div>` : ''}</div>
    ${best && best.v ? `<p>${W.bestPull(esc(best.c.name), money(best.v))}</p>` : ''}
    ${!pl.got && !pl.where && !pl.paid && !pl.name ? `<p class="hint">${W.haulAddDetails}</p>` : ''}${packs}`}</div>
    <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : pl.solo ? `<button data-act="tohaul">${W.addToHaul}</button><button class="pri" data-act="pkedit">${W.edit}</button>` : `<button data-act="haulmore">${W.openAnother}</button><button class="pri" data-act="pkedit">${W.edit}</button>`}</div>`;
@@ -2736,8 +2757,11 @@ function pullAddSheet(pl, pk) {
   let q = '';
   const inPack = new Set(pl.items.map(x => x.kid));
   const draw = () => {
-    const list = sortCards(owned(), 'added').filter(c => (!q.trim() || matchQ(c, q)) && c.copies.some(k => !inPack.has(k.id))).slice(0, 60);
-    $('#pkaddgrid').innerHTML = list.length ? `<div class="grid" style="padding:0">${list.map(c => `<button class="tile" data-pkpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(capOf(c))}</div></button>`).join('')}</div>` : `<p class="hint">${W.noFilterMatch}</p>`;
+    const used = usedKids(), list = [];
+    for (const c of owned()) if (!q.trim() || matchQ(c, q)) for (const k of c.copies) if (!inPack.has(k.id) && !used.has(k.id)) list.push({ c, k });
+    list.sort((a, b) => (b.k.added || 0) - (a.k.added || 0));
+    let day = '';
+    $('#pkaddgrid').innerHTML = list.length ? list.slice(0, 120).map(({ c, k }) => { const d = k.added ? new Date(k.added) : null, dl = d ? d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : W.noDate; const h = dl !== day ? `${day ? '</div>' : ''}<p class="mono mute" style="margin:12px 0 6px">${esc(dl)}</p><div class="grid" style="padding:0">` : ''; day = dl; return h + `<button class="tile" data-pkpick="${esc(c.id)}" data-kid="${esc(k.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${d ? esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : ''}</div></button>`; }).join('') + '</div>' : `<p class="hint">${W.noFilterMatch}</p>`;
   };
   const day = dayCopies(pl);
   $('#sheet').innerHTML = `<div class="dh"><h2>${(pl.n || 1) > 1 ? W.packAddTo(pk) : W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>
@@ -2746,6 +2770,36 @@ function pullAddSheet(pl, pk) {
   $('#pkq').oninput = e => { q = e.target.value; draw(); };
   pullAddSheet.redraw = () => { inPack.clear(); pl.items.forEach(x => inPack.add(x.kid)); draw(); };
   draw();
+}
+/* Likely repeat scans: another copy of the same card added within 20 seconds of the one before it. */
+function repeatCopies(only) {
+  const out = [];
+  for (const c of owned()) {
+    const ks = c.copies.filter(k => k.added && !k.slab).sort((a, b) => a.added - b.added);
+    for (let i = 1; i < ks.length; i++) if (!ks[i].real && ks[i].added - ks[i - 1].added < 20000 && (!only || only.has(ks[i].id))) out.push({ c, k: ks[i], gap: ks[i].added - ks[i - 1].added });
+  }
+  return out.sort((a, b) => b.k.added - a.k.added);
+}
+const repeatBar = only => { const n = repeatCopies(only).length; return n ? `<button class="repbar" data-act="repeats">${W.repeatsBar(n)}</button>` : ''; };
+function repeatsSheet() {
+  const l = repeatCopies();
+  const back = repeatsSheet.back;
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.repeatsTitle}</h2><button class="menu" data-act="repclose" aria-label="${W.close}">✕</button></div><div class="db">
+   ${l.length ? `<p class="hint">${W.repeatsHint}</p><button class="pri" data-act="reprmall">${W.repeatsRmAll(l.length)}</button>
+   ${l.map(({ c, k, gap }) => `<div class="reprow">${cardFace(c, { heart: false })}<div><b>${esc(c.name)}</b><span class="mono mute">${esc(capOf(c))}</span><span class="mono mute">${W.repeatsWhen(Math.max(1, Math.round(gap / 1000)), new Date(k.added).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))} · ${W.youHaveN(c.copies.length)}</span><div class="row" style="gap:8px;margin-top:8px"><button class="pri" data-reprm="${esc(c.id)}" data-kid="${esc(k.id)}">${W.repeatRm}</button><button data-repok="${esc(c.id)}" data-kid="${esc(k.id)}">${W.repeatKeep}</button></div></div></div>`).join('')}`
+   : `<p>${W.repeatsNone}</p>`}</div>
+   <div class="foot"><span></span><button class="pri" data-act="repclose">${W.done}</button></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+  repeatsSheet.back = back;
+}
+/* Take copies out of the collection and out of any haul, with one Undo for all of them. */
+function removeCopies(list) {
+  const before = new Map(), pulls = JSON.stringify(st.pulls || []);
+  for (const { c, k } of list) { const cur = cards.get(c.id); if (!cur) continue; if (!before.has(c.id)) before.set(c.id, clone(cur)); cur.copies = cur.copies.filter(x => x.id !== k.id); tidy(cur); }
+  const gone = new Set(list.map(x => x.k.id));
+  for (const pl of st.pulls || []) pl.items = pl.items.filter(x => !gone.has(x.kid));
+  savePulls();
+  return () => { for (const c of before.values()) putCard(c); st.pulls = JSON.parse(pulls); savePulls(); };
 }
 /* Cards added the same day as a haul and not in any haul yet: for packs opened before they were logged. */
 function dayCopies(pl) {
@@ -2773,6 +2827,13 @@ function packPic(sid, items, pl) {
 const keepHaul = pl => pl.opened || pl === pullSheet.cur || (st.pack && st.pack.haul === haulId(pl));
 const livePulls = () => (st.pulls || []).filter(pl => liveItems(pl).length || pl.opened);
 /* Hauls: the third part of the Cards tab. One list, newest first, by month. */
+/* Deleted boxes and packs stay here so you can bring them back. */
+function goneSheet() {
+  const g = st.pullsGone || [];
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.goneTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db"><p class="hint">${W.goneHint}</p>
+   ${g.map((pl, i) => `<div class="reprow" style="grid-template-columns:1fr auto"><div><b>${esc(haulName(pl))}</b><span class="mono mute">${esc(W.deletedOn(fd(new Date(pl.gone).toISOString().slice(0, 10))))} · ${W.nCards(liveItems(pl).length)}</span></div><button class="pri" data-act="pullback" data-i="${i}">${W.putBack}</button></div>`).join('')}</div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+}
 function packsView() {
   if (sealed.size && !SEALED) sealedP().then(() => { if (route().v === 'packs') keepScroll(render); });
   if ((st.pulls || []).some(pl => !pl.items.length && !keepHaul(pl))) { st.pulls = st.pulls.filter(pl => pl.items.length || keepHaul(pl)); prefs(); }
@@ -2792,7 +2853,7 @@ function packsView() {
     const cls = pl.paid ? (v >= pl.paid ? 'up' : 'dn') : '';
     h += `<button class="haulrow" data-pull="${esc(String(haulId(pl)))}">${packPic(sid, items, pl)}<div><b>${esc(haulName(pl))}</b><span class="mono mute">${esc([pl.solo ? W.pack1 : '', fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)), pl.where, pl.off === false ? (pl.maker || W.makerOther) : '', pl.paid ? money(pl.paid) : ''].filter(Boolean).join(' · '))}</span><span class="mono mute">${esc([pl.n > 1 ? W.packsN(pl.n) : '', W.nCards(items.length)].filter(Boolean).join(' · '))}${v ? ` · <em class="${cls}">≈ ${money(v)}</em>` : ''}</span></div></button>`;
   }
-  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length || sealed.size ? '' : `<p>${W.noHauls}</p>`}<div class="row" style="gap:10px"><button class="pri" style="flex:1" data-act="packstart1">${W.newPack1}</button><button style="flex:1" data-act="packstart">${W.newHaul}</button></div><div class="row" style="margin-top:10px"><button class="lnk" data-act="packfrom">${W.packFrom}</button><span class="sp"></span><button class="lnk" data-act="addsealed">${W.addSealed}</button></div></div>${h}<div style="height:24px"></div>`);
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length || sealed.size ? '' : `<p>${W.noHauls}</p>`}<div class="row" style="gap:10px"><button class="pri" style="flex:1" data-act="packstart1">${W.newPack1}</button><button style="flex:1" data-act="packstart">${W.newHaul}</button></div><div class="row" style="margin-top:10px"><button class="lnk" data-act="packfrom">${W.packFrom}</button><span class="sp"></span><button class="lnk" data-act="addsealed">${W.addSealed}</button></div>${repeatBar()}</div>${h}${(st.pullsGone || []).length ? `<div class="opts" style="padding:18px"><button class="lnk" data-act="gone">${W.goneLink((st.pullsGone || []).length)}</button></div>` : ''}<div style="height:24px"></div>`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */
