@@ -2321,6 +2321,8 @@ document.addEventListener('click', async e => {
   if (d.act === 'missingtext') return shareMissingText();
   if (d.act === 'packstart') { return packStart(); }
   if (d.act === 'haulmore') { if (pullSheet.cur) packStart(pullSheet.cur); return; }
+  if (d.pkimg2) { const pl = pullSheet.cur; if (pl) { pl.imgs = Object.assign({}, pl.imgs, { [d.pk]: +d.pkimg2 }); savePulls(); pullSheet(pl, true); } return; }
+  if (d.pkmove != null) { const pl = pullSheet.cur, x = pl && pl.items[+d.pkmove]; if (x) { x.pk = (x.pk || 0) % (pl.n || 1) + 1; savePulls(); pullSheet(pl, true); toast(W.movedTo(x.pk)); } return; }
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
   if (d.pkimg) { const pl = pullSheet.cur; if (pl) { pl.img = +d.pkimg; if (pl.at0) putPic(packPicId(pl), ''); savePulls(); pullSheet(pl, true); } return; }
@@ -2330,14 +2332,14 @@ document.addEventListener('click', async e => {
   if (d.hwhere != null) { const pl = pullSheet.cur; if (pl) { pl.where = pl.where === d.hwhere ? '' : d.hwhere; savePulls(); pullSheet(pl, true); } return; }
   if (d.boxprod) { const pl = pullSheet.cur; if (pl) { const o = SEALED?.[d.sid], it = o?.l.find(x => String(x[0]) === d.boxprod); pl.p = +d.boxprod; pl.pname = it?.[1] || ''; pl.pset = o?.n || ''; pl.psid = d.sid; pl.off = true; savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'boxprodrm') { const pl = pullSheet.cur; if (pl) { delete pl.p; delete pl.pname; delete pl.pset; delete pl.psid; savePulls(); pullSheet(pl, true); } return; }
-  if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { pl.n = Math.max(1, Math.min(99, (pl.n || 1) + +d.n)); savePulls(); pullSheet(pl, true); } return; }
-  if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id }))); savePulls(); toast(W.packAddedN(add.length)); pullAddSheet.redraw = null; pullSheet(pl, true); } return; }
+  if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { const was = pl.n || 1; pl.n = Math.max(1, Math.min(99, was + +d.n)); if (was === 1 && pl.n > 1) pl.items.forEach(x => { x.pk = x.pk || 1; }); savePulls(); pullSheet(pl, true); } return; }
+  if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }))); savePulls(); toast(W.packAddedN(add.length)); pullAddSheet.redraw = null; pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.act === 'pkeditdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const pl = pullSheet.cur; if (pl) { if (!liveItems(pl).length) { if (!pl.items.length) { st.pulls = (st.pulls || []).filter(x => x !== pl); prefs(); } pullSheet.cur = null; $('#sheet').close(); if (route().v === 'packs') render(); } else pullSheet(pl, false); } return; }
-  if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); if (x) toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
-  if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur); return; }
+  if (d.pkrm != null) { const pl = pullSheet.cur; if (pl && (pl.n || 1) > 1 && pl.items[+d.pkrm]?.pk) { const x = pl.items[+d.pkrm], was = x.pk; x.pk = 0; savePulls(); pullSheet(pl, true); toastUndo(W.packOut, () => { x.pk = was; savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); return; } if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); if (x) toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
+  if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur, +d.pk || 1); return; }
   if (d.act === 'pkback') { pullAddSheet.redraw = null; if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
-  if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id }); savePulls(); toast(W.packAdded(c.name)); } if (pullAddSheet.redraw) pullAddSheet.redraw(); else pullSheet(pl, true); } return; }
+  if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }); savePulls(); toast(W.packAdded(c.name)); } if (pullAddSheet.redraw) pullAddSheet.redraw(); else pullSheet(pl, true); } return; }
   if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.haulDeleted, () => { st.pulls = was; prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
   if (d.pull !== undefined) { return pullSheet(haulOf(d.pull)); }
   if (d.act === 'topack') { const c = cards.get(d.id); if (c) toPackSheet(c); return; }
@@ -2502,21 +2504,36 @@ const haulPlaces = () => [...new Set((st.pulls || []).map(x => (x.where || '').t
 const usedKids = () => new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid)));
 /* Older packs and boxes become hauls: each box with its packs turns into one haul. */
 function migrateHauls() {
-  if (st.haulV === 1) return;
-  const boxes = st.boxes || [], ps = (st.pulls || []).slice();
-  for (const b of boxes) {
-    const mine = ps.filter(pl => pl.box === b.id).sort((a, c) => a.at - c.at); if (!mine.length) continue;
-    const h = mine[0];
-    for (const o of mine.slice(1)) { h.items.push(...o.items); h.n = (h.n || 1) + (o.n || 1); ps.splice(ps.indexOf(o), 1); }
-    if (mine.length > 1) h.n = mine.reduce((a, o) => a + (o.n || 1), 0);
-    Object.assign(h, { name: b.name, got: b.got || h.got, where: h.where || b.where || '', note: [h.note, b.note].filter(Boolean).join(' · ') });
-    for (const k of ['p', 'pname', 'pset', 'psid', 'off', 'maker']) if (b[k] != null) h[k] = b[k];
+  if (!st.haulV) {
+    const boxes = st.boxes || [], ps = (st.pulls || []).slice();
+    for (const b of boxes) {
+      const mine = ps.filter(pl => pl.box === b.id).sort((a, c) => a.at - c.at); if (!mine.length) continue;
+      const h = mine[0]; h.items.forEach(x => { x.pk = 1; });
+      mine.slice(1).forEach((o, i) => { o.items.forEach(x => { x.pk = i + 2; }); h.items.push(...o.items); ps.splice(ps.indexOf(o), 1); });
+      h.n = Math.max(mine.length, h.n || 1);
+      Object.assign(h, { name: b.name, got: b.got || h.got, where: h.where || b.where || '', note: [h.note, b.note].filter(Boolean).join(' · ') });
+      for (const k of ['p', 'pname', 'pset', 'psid', 'off', 'maker']) if (b[k] != null) h[k] = b[k];
+    }
+    for (const pl of ps) { delete pl.box; if (!pl.at0) pl.at0 = pl.at; }
+    st.pulls = ps.sort((a, b) => b.at - a.at); st.haulV = 2; prefs(); return;
   }
-  for (const pl of ps) { delete pl.box; if (!pl.at0) pl.at0 = pl.at; }
-  st.pulls = ps.sort((a, b) => b.at - a.at); st.haulV = 1; prefs();
+  if (st.haulV === 1 && cards.size) {
+    // Hauls made from several packs lost which card was in which pack: split them again where there's a clear break between adds.
+    for (const pl of st.pulls || []) {
+      const n = pl.n || 1; if (n < 2 || pl.items.some(x => x.pk)) continue;
+      const t = x => cards.get(x.id)?.copies.find(k => k.id === x.kid)?.added || 0;
+      const its = pl.items.slice().sort((a, b) => t(a) - t(b));
+      if (its.some(x => !t(x))) continue;
+      const gaps = its.slice(1).map((x, i) => [t(x) - t(its[i]), i + 1]).filter(g => g[0] > 120000).sort((a, b) => b[0] - a[0]).slice(0, n - 1).map(g => g[1]).sort((a, b) => a - b);
+      if (gaps.length !== n - 1) continue;
+      let pk = 1; its.forEach((x, i) => { if (gaps.includes(i)) pk++; x.pk = pk; });
+      pl.items = its;
+    }
+    st.haulV = 2; prefs();
+  }
 }
 function packStart(haul) {
-  st.pack = { at: Date.now() }; if (haul) st.pack.haul = haulId(haul);
+  st.pack = { at: Date.now() }; if (haul) { st.pack.haul = haulId(haul); st.pack.pk = (haul.n || 1) + (haul.items.length ? 1 : 0); }
   prefs(); if ($('#dlg').open) $('#dlg').close(); if ($('#sheet').open) $('#sheet').close(); drawPackBar(); toast(haul ? W.haulAdding(haulName(haul)) : W.packStarted);
 }
 function packCards() {
@@ -2534,43 +2551,62 @@ function drawPackBar() {
   b.innerHTML = `<span><b>${h ? esc(W.addingTo(haulName(h))) : W.packOpen}</b> · ${W.nCards(n)}</span><span class="sp"></span><button class="lnk" data-act="packcancel">${W.cancel}</button><button class="pri" data-act="packdone">${W.done}</button>`;
 }
 function packDone() {
-  const got = packCards(), items = got.map(({ c, k }) => ({ id: c.id, kid: k.id }));
-  const h = st.pack.haul && haulOf(st.pack.haul);
-  if (h) { h.items.push(...items); st.pack = null; savePulls(); drawPackBar(); pullSheet(h, false); return; }
-  const pl = { at: st.pack.at, at0: st.pack.at, end: Date.now(), items };
+  const got = packCards(), h = st.pack.haul && haulOf(st.pack.haul), pk = st.pack.pk || 1;
+  const items = got.map(({ c, k }) => ({ id: c.id, kid: k.id, pk }));
+  if (h) { if ((h.n || 1) === 1 && pk > 1) h.items.forEach(x => { x.pk = x.pk || 1; }); h.items.push(...items); if (items.length) h.n = Math.max(h.n || 1, pk); st.pack = null; savePulls(); drawPackBar(); pullSheet(h, false); return; }
+  const pl = { at: st.pack.at, at0: st.pack.at, end: Date.now(), items, n: 1 };
   st.pulls = [pl, ...(st.pulls || [])].slice(0, 400);
   st.pack = null; prefs(); drawPackBar();
   // A new haul opens ready to fill in. Nothing added yet (opened before logging): pick the cards you already added.
-  pullSheet(pl, true); if (!got.length) pullAddSheet(pl);
+  pullSheet(pl, true); if (!got.length) pullAddSheet(pl, 1);
 }
+/* Which pack of a haul a card is in: 1, 2, 3… or 0 for "not in a pack" (only when a haul has several packs). */
+const pkOf = (pl, x) => (pl.n || 1) <= 1 ? 1 : Math.min(x.pk || 0, pl.n || 1);
 function pullSheet(pl, edit) {
   if (!pl) return;
   if (edit === undefined) edit = pullSheet.cur === pl && pullSheet.edit;
   pullSheet.cur = pl; pullSheet.edit = !!edit;
-  const items = pl.items.map((x, n) => ({ n, c: cards.get(x.id), k: cards.get(x.id)?.copies.find(k => k.id === x.kid) })).filter(x => x.c && x.k);
-  const vals = items.map(({ c, k }) => copyValue(c, k)), total = vals.reduce((a, v) => a + (v || 0), 0);
-  const best = items.map((x, i) => [x, vals[i] || 0]).sort((a, b) => b[1] - a[1])[0];
-  const opened = new Date(pl.at).toISOString().slice(0, 10);
-  const grid = `<div class="grid" style="padding:0">${items.map(({ n, c, k }, i) => edit
-    ? `<button class="tile" data-pkrm="${n}" aria-label="${esc(W.packRemove(c.name))}">${cardFace(c, { heart: false })}<span class="tick" style="background:var(--coral)">✕</span><div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}</div></button>`
-    : `<button class="tile" data-pkzoom="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}${vals[i] != null ? ' · ' + money(vals[i]) : ''}</div></button>`).join('')}</div>`;
+  const items = pl.items.map((x, n) => ({ n, x, c: cards.get(x.id), k: cards.get(x.id)?.copies.find(k => k.id === x.kid) })).filter(x => x.c && x.k);
+  items.forEach(it => { it.v = copyValue(it.c, it.k); });
+  const total = items.reduce((a, it) => a + (it.v || 0), 0);
+  const best = items.slice().sort((a, b) => (b.v || 0) - (a.v || 0))[0];
+  const opened = new Date(pl.at).toISOString().slice(0, 10), N = pl.n || 1;
+  const tile = it => edit
+    ? `<button class="tile" data-pkrm="${it.n}" aria-label="${esc(W.packRemove(it.c.name))}">${cardFace(it.c, { heart: false })}<span class="tick" style="background:var(--coral)">✕</span><div class="t">${esc(it.c.name)}</div><div class="n">${esc(W.printNames[it.k.print] || '')}</div></button>`
+    : `<button class="tile" data-pkzoom="${esc(it.c.id)}">${cardFace(it.c, { heart: false })}<div class="t">${esc(it.c.name)}</div><div class="n">${esc(W.printNames[it.k.print] || '')}${it.v != null ? ' · ' + money(it.v) : ''}</div></button>`;
+  const grid = list => `<div class="grid" style="padding:0">${list.map(tile).join('')}</div>`;
+  // One section per pack, with its picture, its cards and what they're worth.
+  let packs = '';
+  if (N > 1) {
+    for (let i = 1; i <= N; i++) {
+      const l = items.filter(it => pkOf(pl, it.x) === i), v = l.reduce((a, it) => a + (it.v || 0), 0), sid = packSet(l.map(it => it.c)), img = (pl.imgs || {})[i];
+      packs += `<div class="packsec"><div class="packhd">${packPic(sid, l.map(it => it.c), img ? { img } : (pl.p ? { img: pl.p } : null))}<div><b>${W.packN(i)}</b><span class="mono mute">${W.nCards(l.length)}${v ? ` · <em class="${pl.paid ? (v >= pl.paid / N ? 'up' : 'dn') : ''}">≈ ${money(v)}</em>` : ''}${pl.paid ? ' · ' + W.paidEach(money(pl.paid / N)) : ''}</span>${edit ? packImgPicks(pl, i, sid) : ''}</div></div>
+        ${l.length ? grid(l) : `<p class="hint">${W.packNone}</p>`}${edit ? `<button class="lnk" data-act="pkadd" data-pk="${i}">${W.packAddTo(i)}</button>` : ''}</div>`;
+    }
+    const loose = items.filter(it => !pkOf(pl, it.x));
+    if (loose.length) packs += `<div class="packsec"><div class="packhd"><div><b>${W.notInPack}</b><span class="mono mute">${W.nCards(loose.length)}</span>${edit ? `<p class="hint" style="margin:2px 0 0">${W.notInPackHint}</p>` : ''}</div></div>${edit ? `<div class="grid" style="padding:0">${loose.map(it => `<button class="tile" data-pkmove="${it.n}">${cardFace(it.c, { heart: false })}<div class="t">${esc(it.c.name)}</div><div class="n">${W.tapToMove}</div></button>`).join('')}</div>` : grid(loose)}</div>`;
+  } else packs = (edit ? `<p class="hint" style="margin:4px 0 8px">${W.packRmHint}</p>` : '') + grid(items) + (edit ? `<button style="margin-top:12px" data-act="pkadd" data-pk="1">${W.packAddCard}</button>` : '');
   const maker = pl.off === false ? (pl.maker || W.makerOther) : pl.p ? W.officialShort : '';
   const row = (l, v) => v ? `<div class="hrowf"><span class="mono mute">${l}</span><span>${v}</span></div>` : '';
   const vsPaid = pl.paid ? (total >= pl.paid ? 'up' : 'dn') : '';
   $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? W.editHaul : esc(haulName(pl))}</h2><button class="menu" data-act="${edit ? 'pkeditdone' : 'close'}" aria-label="${W.close}">✕</button></div>
-   <div class="db">${edit ? haulForm(pl) + `
-   <div><span class="mono mute">${W.packCardsEdit}</span><p class="hint" style="margin:4px 0 8px">${W.packRmHint}</p>${grid}<button style="margin-top:12px" data-act="pkadd">${W.packAddCard}</button></div>
+   <div class="db">${edit ? haulForm(pl) + `<div><span class="mono mute">${W.packCardsEdit}</span>${packs}</div>
    <button class="plain" data-act="pkdel">${W.haulDelete}</button>`
-   : `${row(W.haulWhat, esc([pl.pname && pl.pname !== haulName(pl) ? pl.pname : '', maker, pl.n > 1 ? W.packsN(pl.n) : ''].filter(Boolean).join(' · ')))}
-   ${row(W.haulBought, esc([pl.got ? fd(pl.got) : '', pl.where, pl.paid ? money(pl.paid) : ''].filter(Boolean).join(' · ')))}
+   : `${row(W.haulWhat, esc([pl.pname && pl.pname !== haulName(pl) ? pl.pname : '', maker, N > 1 ? W.packsN(N) : ''].filter(Boolean).join(' · ')))}
+   ${row(W.haulBought, esc([pl.got ? fd(pl.got) : '', pl.where].filter(Boolean).join(' · ')))}
    ${row(W.haulOpened, esc(fd(opened)))}
    ${pl.note ? row(W.boxNote, esc(pl.note)) : ''}
-   <div class="row"><span class="mono mute">${W.nCards(items.length)}</span><span class="sp"></span><b class="price ${vsPaid}">${total ? '≈ ' + money(total) : W.noPrice}</b></div>
-   ${best && best[1] ? `<p>${W.bestPull(esc(best[0].c.name), money(best[1]))}</p>` : ''}
-   ${!pl.got && !pl.where && !pl.paid && !pl.name ? `<p class="hint">${W.haulAddDetails}</p>` : ''}${grid}`}</div>
-   <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="haulmore">${W.haulMore}</button><button class="pri" data-act="pkedit">${W.edit}</button>`}</div>`;
+   <div class="hstats" style="margin:12px 0 6px"><div class="hstat"><span class="mono mute">${W.haulPaid}</span>${pl.paid ? `<b>${money(pl.paid)}</b>` : `<button class="lnk" data-act="pkedit">${W.addPaid}</button>`}</div><div class="hstat"><span class="mono mute">${W.cardsWorth(items.length)}</span><b class="${vsPaid}">${total ? '≈ ' + money(total) : W.noPrice}</b></div>${pl.paid && total ? `<div class="hstat"><span class="mono mute">${total >= pl.paid ? W.ahead : W.behind}</span><b class="${vsPaid}">${(total >= pl.paid ? '+' : '−') + money(Math.abs(total - pl.paid))}</b></div>` : ''}</div>
+   ${best && best.v ? `<p>${W.bestPull(esc(best.c.name), money(best.v))}</p>` : ''}
+   ${!pl.got && !pl.where && !pl.paid && !pl.name ? `<p class="hint">${W.haulAddDetails}</p>` : ''}${packs}`}</div>
+   <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="haulmore">${W.openAnother}</button><button class="pri" data-act="pkedit">${W.edit}</button>`}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
   if (edit) haulFormWire(pl);
+}
+function packImgPicks(pl, i, sid) {
+  const ch = [...new Set([pl.p, ...packChoices(sid)].filter(Boolean))]; if (ch.length < 2) return '';
+  const cur = (pl.imgs || {})[i] || ch[0];
+  return `<div class="packpicks sm">${ch.map(p => `<button class="packpick" data-pkimg2="${p}" data-pk="${i}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}</div>`;
 }
 function haulForm(pl) {
   const places = haulPlaces(), opened = new Date(pl.at).toISOString().slice(0, 10);
@@ -2585,7 +2621,7 @@ function haulForm(pl) {
    <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="hwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
    ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-hwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
    <label class="f">${W.haulOpened}<input id="pdate" type="date" value="${opened}" max="${today()}"></label>
-   ${packPicRow(pl, haulCards(pl))}
+   ${(pl.n || 1) <= 1 ? packPicRow(pl, haulCards(pl)) : ''}
    <label class="f">${W.boxNote}<textarea id="hnote" rows="2" placeholder="${W.boxNoteHint}">${esc(pl.note || '')}</textarea></label>`;
 }
 function haulFormWire(pl) {
@@ -2618,7 +2654,8 @@ function packPicRow(pl, list) {
 }
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
 /* Add cards you already have to a haul: your cards, newest first, with a search box. */
-function pullAddSheet(pl) {
+function pullAddSheet(pl, pk) {
+  pk = pk || 1; pullAddSheet.pk = pk;
   let q = '';
   const inPack = new Set(pl.items.map(x => x.kid));
   const draw = () => {
@@ -2626,7 +2663,7 @@ function pullAddSheet(pl) {
     $('#pkaddgrid').innerHTML = list.length ? `<div class="grid" style="padding:0">${list.map(c => `<button class="tile" data-pkpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(pad3(c.num))} · ${esc(c.setName || '')}</div></button>`).join('')}</div>` : `<p class="hint">${W.noFilterMatch}</p>`;
   };
   const day = dayCopies(pl);
-  $('#sheet').innerHTML = `<div class="dh"><h2>${W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>
+  $('#sheet').innerHTML = `<div class="dh"><h2>${(pl.n || 1) > 1 ? W.packAddTo(pk) : W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>
    <div class="db">${day.length ? `<button data-act="pkaddday">${W.packAddDay(day.length, fd(new Date(pl.at).toISOString().slice(0, 10)))}</button>` : ''}<p class="hint">${W.packAddHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="pkq" type="search" placeholder="${W.filterHint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div id="pkaddgrid"></div></div>
    <div class="foot"><span></span><button class="pri" data-act="pkback">${W.done}</button></div>`;
   $('#pkq').oninput = e => { q = e.target.value; draw(); };
