@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, dexForm: st.dexForm })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -554,12 +554,17 @@ async function dexView(arg) {
   const drawAll = (list, note) => {
     const byId = new Map(); for (const c of mine) byId.set(c.id, { id: c.id, localId: c.num, name: c.name, image: c.img, sid: c.setId });
     for (const c of list || []) if (holdable(c) && !byId.has(c.id)) byId.set(c.id, { id: c.id, localId: c.localId, name: c.name, image: c.image, sid: cards.get(c.id)?.setId || setIdOf(c.id) });
-    const all = [...byId.values()].sort((a, b) => bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
+    const every = [...byId.values()].sort((a, b) => bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
+    // Regional forms (Alolan, Galarian…) share a Pokédex number: a switch shows one form at a time.
+    const forms = [...new Set(every.map(c => regionOfName(c.name)))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
+    st.dexForm = st.dexForm || {}; const fk = forms.length > 1 && forms.includes(st.dexForm[n]) ? st.dexForm[n] : 'all';
+    const all = fk === 'all' ? every : every.filter(c => regionOfName(c.name) === fk);
+    const formSeg = forms.length > 1 ? `<div class="seg" style="display:flex;margin:6px 0 10px">${[['all', W.allForms], ...forms.map(f => [f, f ? W.formName(f) : name])].map(([k, l]) => `<button style="flex:1" data-dexform="${esc(k)}" data-n="${n}" aria-pressed="${fk === k}">${esc(l)}</button>`).join('')}</div>` : '';
     const bands = new Map(); for (const c of all) { const e = setEraOf(c.sid); if (!bands.has(e)) bands.set(e, []); bands.get(e).push(c); }
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
-    $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
+    $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${formSeg}${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
-      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${regionOfName(c.name) ? esc(W.formName(regionOfName(c.name))) + ' · ' : ''}${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
   };
   h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
@@ -1534,13 +1539,23 @@ function sigOf(src, x, y, w, h) {
   sd = Math.sqrt(sd / 352) || 1; for (let i = 0; i < 352; i++) v[i] /= sd;
   return v;
 }
+/* The card's overall color (Meowth is white, Alolan Meowth dark, Galarian Meowth steel gray): red, green and blue shares plus brightness. */
+function colOf(src, x, y, w, h) {
+  const c = document.createElement('canvas'); c.width = 12; c.height = 16;
+  const g = c.getContext('2d', { willReadFrequently: true }); blit(g, src, x, y, w, h, 0, 0, 12, 16);
+  const p = g.getImageData(0, 0, 12, 16).data; let r = 0, gg = 0, b = 0;
+  for (let i = 0; i < p.length; i += 4) { r += p[i]; gg += p[i + 1]; b += p[i + 2]; }
+  const n = p.length / 4, s = (r + gg + b) || 1;
+  return [r / s, gg / s, b / s, (r + gg + b) / n / 765];
+}
+const colCache = new Map();
 const sigCache = new Map();
 function sigOfCard(c) {
   if (sigCache.has(c.id)) return sigCache.get(c.id);
   const p = new Promise(ok => {
     const src = imgOf(c.image || c.img, 'low'); if (!src) return ok(null);
     const i = new Image(); i.crossOrigin = 'anonymous';
-    i.onload = () => { try { ok(sigOf(i, 0, 0, i.naturalWidth, i.naturalHeight)); } catch (e) { ok(null); } };
+    i.onload = () => { try { const v = sigOf(i, 0, 0, i.naturalWidth, i.naturalHeight); colCache.set(c.id, colOf(i, 0, 0, i.naturalWidth, i.naturalHeight)); ok(v); } catch (e) { ok(null); } };
     i.onerror = () => ok(null); i.src = src;
   });
   sigCache.set(c.id, p); return p;
@@ -1549,8 +1564,10 @@ const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(n
 /* Compare the camera picture with each candidate. Returns them closest first, and whether the first is a clear winner. */
 async function byPicture(list, box) {
   if (!box || list.length < 2 || list.length > 60) return { list, clear: false };
-  let cam; try { cam = sigOf(box.src, box.x, box.y, box.w, box.h); } catch (e) { return { list, clear: false }; }
-  const scored = await within(Promise.all(list.map(async c => { const s = await sigOfCard(c); if (!s) return { c, d: 9 }; let d = 0; for (let i = 0; i < 352; i++) d += Math.abs(s[i] - cam[i]); return { c, d: d / 352 }; })), 4000);
+  let cam, camC; try { cam = sigOf(box.src, box.x, box.y, box.w, box.h); camC = colOf(box.src, box.x, box.y, box.w, box.h); } catch (e) { return { list, clear: false }; }
+  // Shape of the picture, plus its color: look-alike forms of one Pokémon differ most in color.
+  const colD = id => { const k = colCache.get(id); if (!k) return 0; return (Math.abs(k[0] - camC[0]) + Math.abs(k[1] - camC[1]) + Math.abs(k[2] - camC[2])) * 4 + Math.abs(k[3] - camC[3]) * 0.6; };
+  const scored = await within(Promise.all(list.map(async c => { const s = await sigOfCard(c); if (!s) return { c, d: 9 }; let d = 0; for (let i = 0; i < 352; i++) d += Math.abs(s[i] - cam[i]); return { c, d: d / 352 + colD(c.id) }; })), 4000);
   if (!scored) return { list, clear: false };
   scored.sort((a, b) => a.d - b.d);
   return { list: scored.map(x => x.c), clear: scored[0].d < 0.75 && scored[0].d < scored[1].d * 0.88 };
@@ -1561,6 +1578,8 @@ const FORMS = ['alolan', 'galarian', 'hisuian', 'paldean'];
 const regionRead = t => { const ws = norm(t).split(' '); return FORMS.find(r => ws.some(w => w.length >= 5 && sim(w, r) >= 0.72)) || ''; };
 const regionOfName = n => FORMS.find(r => norm(n).split(' ').includes(r)) || '';
 function byRegion(list, reg) {
+  // Region word read: only that form. Not read: keep every form (the word is easy to miss), plain one first; color and picture decide.
+  if (!reg) return list.filter(c => !regionOfName(c.name)).concat(list.filter(c => regionOfName(c.name)));
   const keep = list.filter(c => regionOfName(c.name) === reg);
   return keep.length ? keep : list;
 }
@@ -1577,7 +1596,7 @@ async function identify(nameText, numText, box, numOnly) {
     const d = await api(`sets/${PROMO[n.promo]}/${n.promo}${pad3(n.num)}`).catch(() => null);
     if (d) cands = [d];
   }
-  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) + (hp && d.hp === hp ? 0.15 : 0) + (regionOfName(d.name) === reg ? 0 : -0.3) })).sort((a, b) => b.s - a.s);
+  cands = cands.map(d => ({ d, s: nameScore(d.name, nameText) + (hp && d.hp === hp ? 0.15 : 0) + (reg && regionOfName(d.name) !== reg ? -0.3 : 0) })).sort((a, b) => b.s - a.s);
   if (cands.length && (cands[0].s >= 0.7 || (cands.length === 1 && cands[0].s >= 0.45))) return { best: cands[0].d, others: cands.slice(1).filter(x => x.s >= 0.5).map(x => x.d) };
   // Only the number was read (say, the camera was close on the corner): one match is it, a few are choices.
   if (numOnly && cands.length) {
@@ -1900,7 +1919,7 @@ function undoScan() {
 /* Look-alike choices: say what makes each one different (Reverse Holo, Holo Rare, a stamp...). */
 function pickLabel(c, name) {
   const nm = String(c.name || ''), base = String(name || '').toLowerCase();
-  const extra = (nm.match(/\(([^)]+)\)/) || [])[1] || (base && nm.toLowerCase().startsWith(base) ? nm.slice(base.length).trim() : '');
+  const extra = (nm.match(/\(([^)]+)\)/) || [])[1] || (base && nm.toLowerCase().startsWith(base) ? nm.slice(base.length).trim() : base && nm.toLowerCase() !== base ? nm : '');
   const sid = setIdOf(c.id), m = cards.get(c.id) || EXTRA.get(c.id);
   const rar = m?.rarity || c.rarity || SDC[sid]?.rarity?.[verKey({ id: c.id, localId: c.localId ?? c.num })] || '';
   return [extra, rar].filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).join(' · ') || nm;
@@ -2158,6 +2177,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
   if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); return pullsSheet(); }
+  if (d.dexform != null) { st.dexForm = Object.assign({}, st.dexForm, { [d.n]: d.dexform }); prefs(); if (dexView.redraw) keepScroll(() => dexView.redraw()); return; }
   if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; st.pulls = (st.pulls || []).slice(); prefs(); pullSheet(pl); } return; }
   if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
   if (d.pull !== undefined) { const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id))); return pullSheet(ps[+d.pull]); }
