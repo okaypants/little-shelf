@@ -66,7 +66,9 @@ function zoomCard(c) {
   drawZoom();
 }
 function drawZoom() {
-  let z = $('#zoom'); if (!z) { z = document.createElement('div'); z.id = 'zoom'; z.className = 'zoom'; document.body.appendChild(z); }
+  let z = $('#zoom'); if (!z) { z = document.createElement('div'); z.id = 'zoom'; z.className = 'zoom'; }
+  // Above any open sheet (a pack, a list): inside the top open dialog.
+  const host = $$('dialog[open]').pop() || document.body; if (z.parentNode !== host) host.appendChild(z);
   const x = tileInfo(zoomList[zoomAt]), hi = hiRes(x.lo), n = zoomList.length;
   z.innerHTML = `<div class="zoom-in">${x.lo ? `<img src="${esc(x.lo)}" alt="">${hi !== x.lo ? `<img class="hi" src="${esc(hi)}" alt="" onerror="this.hidden=true">` : ''}` : `<span class="ph">${esc(x.name)}</span>`}</div>
     <div class="zoom-name">${esc(x.name)}${n > 1 ? `<span class="mono">${zoomAt + 1} of ${n}</span>` : ''}</div>
@@ -162,7 +164,15 @@ function peekRedraw(c) {
 
 /* ---------- toast ---------- */
 let tt, undoFn = null;
-function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2600); }
+/* The toast shows above any open sheet or the scanner: it moves into the top open dialog (and is made again if a sheet redraw removed it). */
+function toastEl() {
+  let e = $('#toast');
+  if (!e) { e = document.createElement('div'); e.className = 'toast'; e.id = 'toast'; e.setAttribute('role', 'status'); e.hidden = true; }
+  const d = $$('dialog[open]').pop(), host = d || document.body;
+  if (e.parentNode !== host) host.appendChild(e);
+  return e;
+}
+function toast(t) { const e = toastEl(); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 2600); }
 /* Tap-to-add keeps a trail, so Undo can walk back through several adds in a row. */
 let addLog = [];
 function undoAdds(text, again, open) {
@@ -173,7 +183,7 @@ function undoAdds(text, again, open) {
     if (addLog.length) undoAdds(W.tookOutMore(x.name, addLog[addLog.length - 1].name), again); else toast(W.tookOut(x.name));
   }, open);
 }
-function toastUndo(t, fn, open) { const e = $('#toast'); e.innerHTML = `<span>${esc(t)}</span><button type="button" data-act="undo">${W.undo}</button>${open ? `<button type="button" data-act="openadded" data-id="${esc(open)}">${W.openCard}</button>` : ''}`; e.hidden = false; undoFn = fn; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; undoFn = null; }, 7000); }
+function toastUndo(t, fn, open) { const e = toastEl(); e.innerHTML = `<span>${esc(t)}</span><button type="button" data-act="undo">${W.undo}</button>${open ? `<button type="button" data-act="openadded" data-id="${esc(open)}">${W.openCard}</button>` : ''}`; e.hidden = false; undoFn = fn; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; undoFn = null; }, 7000); }
 
 /* ---------- the card list online (TCGdex) ---------- */
 const API = 'https://api.tcgdex.net/v2/en/';
@@ -699,7 +709,8 @@ function binderPicker() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.binders}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
    <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length), owned())}
    <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => { const l = binderCards(b); return opt('b:' + b.id, b.name, W.nCards(l.length), l); }).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
-   <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div></div>`;
+   <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div>
+   ${(st.pulls || []).length ? `<div class="band"><span class="mono">${W.yourPacks}</span></div><button class="lr bpick" data-act="packs" style="grid-template-columns:1fr auto"><div><h3>${W.yourPacks}</h3><span class="mono mute">${W.packsN(st.pulls.length)}</span></div><span class="r">›</span></button>` : ''}</div>`;
   $('#sheet').showModal();
 }
 function binderSheet(id) {
@@ -2199,7 +2210,15 @@ document.addEventListener('click', async e => {
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
   if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); return pullsSheet(); }
   if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
-  if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; st.pulls = (st.pulls || []).slice(); prefs(); pullSheet(pl); } return; }
+  if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; savePulls(); pullSheet(pl); } return; }
+  if (d.pkzoom) { const ids = [...new Set($$('#sheet [data-pkzoom]').map(x => x.dataset.pkzoom))]; zoomList = ids; zoomAt = Math.max(0, ids.indexOf(d.pkzoom)); drawZoom(); return; }
+  if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
+  if (d.act === 'pkeditdone') { const i = $('#pwhere'); if (pullSheet.cur && i) setPackWhere(pullSheet.cur, i.value); if (pullSheet.cur) pullSheet(pullSheet.cur, false); return; }
+  if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
+  if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur); return; }
+  if (d.act === 'pkback') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
+  if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id }); savePulls(); toast(W.packAdded(c.name)); } pullSheet(pl, true); } return; }
+  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); pullsSheet(); toastUndo(W.packDeleted, () => { st.pulls = was; prefs(); if ($('#sheet').open) pullsSheet(); }); } return; }
   if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
   if (d.pull !== undefined) { const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id))); return pullSheet(ps[+d.pull]); }
   if (d.act === 'tradenight') return tradeNight();
@@ -2358,22 +2377,49 @@ function packDone() {
   st.pack = null; prefs(); drawPackBar();
   if (got.length) pullSheet(st.pulls[0]); else toast(W.packEmpty);
 }
-function pullSheet(pl) {
-  const items = pl.items.map(x => ({ c: cards.get(x.id), k: cards.get(x.id)?.copies.find(k => k.id === x.kid) })).filter(x => x.c && x.k);
+function pullSheet(pl, edit) {
+  if (edit === undefined) edit = pullSheet.cur === pl && pullSheet.edit;
+  pullSheet.cur = pl; pullSheet.edit = !!edit;
+  const items = pl.items.map((x, n) => ({ n, c: cards.get(x.id), k: cards.get(x.id)?.copies.find(k => k.id === x.kid) })).filter(x => x.c && x.k);
   const vals = items.map(({ c, k }) => copyValue(c, k)), total = vals.reduce((a, v) => a + (v || 0), 0);
   const best = items.map((x, i) => [x, vals[i] || 0]).sort((a, b) => b[1] - a[1])[0];
   const sets = [...new Set(items.map(x => x.c.setName))].join(', ');
-  $('#sheet').innerHTML = `<div class="dh"><h2>${W.youPulled(items.length)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
-   <div class="db"><p class="mute">${esc(sets)} · ${fd(new Date(pl.at).toISOString().slice(0, 10))}</p>
-   <div class="row"><span class="mono mute">${W.packValue}</span><span class="sp"></span><b class="price">${total ? '≈ ' + money(total) : W.noPrice}</b></div>
+  const day = new Date(pl.at).toISOString().slice(0, 10);
+  const grid = `<div class="grid" style="padding:0">${items.map(({ n, c, k }, i) => edit
+    ? `<button class="tile" data-pkrm="${n}" aria-label="${esc(W.packRemove(c.name))}">${cardFace(c, { heart: false })}<span class="tick" style="background:var(--coral)">✕</span><div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}</div></button>`
+    : `<button class="tile" data-pkzoom="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}${vals[i] != null ? ' · ' + money(vals[i]) : ''}</div></button>`).join('')}</div>`;
+  $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? W.editPack : W.youPulled(items.length)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db">${edit ? `
+   <label class="f">${W.packDate}<input id="pdate" type="date" value="${day}" max="${today()}"></label>
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packKind}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.packKinds.map(k => `<button class="chip" data-pkind="${esc(k)}" aria-pressed="${pl.kind === k}">${esc(k)}</button>`).join('')}</div></div>
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packWhere}</span><label class="search" style="margin:8px 0 0"><input id="pwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
    ${(st.places || []).length ? `<div class="chips" style="margin-top:8px">${st.places.slice(0, 6).map(w => `<button class="chip" data-pwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
+   <div><span class="mono mute">${W.packCardsEdit}</span><p class="hint" style="margin:4px 0 8px">${W.packRmHint}</p>${grid}<button style="margin-top:12px" data-act="pkadd">${W.packAddCard}</button></div>
+   <button class="plain" data-act="pkdel">${W.packDelete}</button>`
+   : `<p class="mute">${[sets, fd(day), pl.kind, pl.where].filter(Boolean).map(esc).join(' · ')}</p>
+   <div class="row"><span class="mono mute">${W.packValue}</span><span class="sp"></span><b class="price">${total ? '≈ ' + money(total) : W.noPrice}</b></div>
    ${best && best[1] ? `<p>${W.bestPull(esc(best[0].c.name), money(best[1]))}</p>` : ''}
-   <div class="grid" style="padding:0">${items.map(({ c, k }, i) => `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}${vals[i] != null ? ' · ' + money(vals[i]) : ''}</div></button>`).join('')}</div></div>`;
+   ${!pl.kind && !pl.where ? `<p class="hint">${W.packAddDetails}</p>` : ''}${grid}`}</div>
+   <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="packs">${W.allPacks}</button><button class="pri" data-act="pkedit">${W.editPack}</button>`}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
-  pullSheet.cur = pl;
-  const i = $('#pwhere'); i.onchange = () => setPackWhere(pl, i.value); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
+  if (edit) {
+    const i = $('#pwhere'); i.onchange = () => setPackWhere(pl, i.value); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
+    $('#pdate').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { pl.at = new Date(v + 'T12:00:00').getTime(); savePulls(); } };
+  }
+}
+const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
+/* Add a card you forgot to a pack: your cards, newest first, with a search box. */
+function pullAddSheet(pl) {
+  let q = '';
+  const inPack = new Set(pl.items.map(x => x.kid));
+  const draw = () => {
+    const list = sortCards(owned(), 'added').filter(c => (!q.trim() || matchQ(c, q)) && c.copies.some(k => !inPack.has(k.id))).slice(0, 60);
+    $('#pkaddgrid').innerHTML = list.length ? `<div class="grid" style="padding:0">${list.map(c => `<button class="tile" data-pkpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(pad3(c.num))} · ${esc(c.setName || '')}</div></button>`).join('')}</div>` : `<p class="hint">${W.noFilterMatch}</p>`;
+  };
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>
+   <div class="db"><p class="hint">${W.packAddHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="pkq" type="search" placeholder="${W.filterHint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div id="pkaddgrid"></div></div>`;
+  $('#pkq').oninput = e => { q = e.target.value; draw(); };
+  draw();
 }
 /* Where you got a pack: saved on the pack, and kept as a recent place to tap next time. */
 function setPackWhere(pl, w) {
@@ -2381,11 +2427,23 @@ function setPackWhere(pl, w) {
   if (w) st.places = [w, ...(st.places || []).filter(x => x.toLowerCase() !== w.toLowerCase())].slice(0, 12);
   st.pulls = (st.pulls || []).slice(); prefs();
 }
+/* A pack's picture: the set's booster pack when TCGplayer has one, else the set logo, else the best card in it. */
+let PACKIMG = {};
+getJSON(new URL('data/packimg.json', location.href).href, 8000).then(j => { if (j) PACKIMG = j; }).catch(() => {});
+const packSet = items => { const n = new Map(); for (const c of items) n.set(c.setId, (n.get(c.setId) || 0) + 1); return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
+function packPic(sid, items) {
+  const p = PACKIMG[sid] || PACKIMG[setParent(sid)];
+  if (p) return `<span class="packpic"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"></span>`;
+  const logo = imgOf(SETMETA[sid]?.logo || (SETS || []).find(x => x.id === sid)?.logo || '', '').replace(/\/\.webp$/, '.webp');
+  if (logo) return `<span class="packpic logo"><img src="${logo}" alt="" loading="lazy" onerror="this.remove()"></span>`;
+  const best = items.slice().sort((a, b) => (unitVal(b) || 0) - (unitVal(a) || 0))[0];
+  return best ? cardFace(best, { heart: false }) : '<span class="packpic"></span>';
+}
 function pullsSheet() {
   const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.yourPacks}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
    <div class="db">${ps.length ? '' : `<p>${W.noPacks}</p>`}<div class="opts"><button class="pri" data-act="packstart">${W.logPack}</button></div></div>
-   <div>${ps.map((pl, i) => { const items = pl.items.map(x => cards.get(x.id)).filter(Boolean); return `<button class="lr" data-pull="${i}" style="grid-template-columns:1fr auto"><div><h3>${esc([...new Set(items.map(c => c.setName))].join(', '))}</h3><span class="mono mute">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind, pl.where, W.nCards(pl.items.length)].filter(Boolean).map(esc).join(' · ')}</span>${`<span class="bthumbs">${items.slice(0, 7).map(c => cardFace(c, { heart: false })).join('')}</span>`}</div><span class="r">›</span></button>`; }).join('')}</div>`;
+   <div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
 }
 

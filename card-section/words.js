@@ -228,6 +228,8 @@ const W = {
   logPack: 'Log a pack', packOpen: 'Logging a pack', packStarted: 'Add the cards from your pack. Tap Done when you’re finished.', packEmpty: 'No cards were added, so nothing was logged.',
   youPulled: n => `You pulled ${n === 1 ? '1 card' : n + ' cards'}`, packValue: 'Worth', bestPull: (n, v) => `Best pull: ${n}, ${v}.`,
   packKind: 'Kind of pack', packKinds: ['Booster pack', 'Sleeved booster', 'Blister pack', 'Booster bundle', 'Elite Trainer Box', 'Collection box', 'Booster box', 'Tin', 'Mystery pack', 'Other'], packWhere: 'Where you got it', packWhereHint: 'Store or person',
+  editPack: 'Edit pack', packDate: 'Date opened', packCardsEdit: 'Cards in this pack', packRmHint: 'Tap a card to take it out of this pack. It stays in your collection.', packAddCard: '+ Add a card', packAddHint: 'Tap a card you pulled from this pack. Your newest cards are first.', packDelete: 'Delete this pack', packDeleted: 'Pack deleted. Your cards are still in your collection.', packRemoved: 'Taken out of this pack.', packAdded: n => `${n} added to this pack.`, packRemove: n => `Take ${n} out of this pack`, packAddDetails: 'Tap Edit pack to add the kind of pack and where you got it.', allPacks: 'All packs',
+  packsN: n => n === 1 ? '1 pack' : `${n} packs`,
   yourPacks: 'Your packs', noPacks: 'No packs logged yet. Tap Log a pack before you add the cards from a pack.',
   tradeNight: 'Trade night', tradeNightOpen: 'Trade night: compare both sides ›', youGive: 'You give', youGet: 'You get', difference: 'Difference', even: 'Even',
   addFromTrades: '+ Add from my trades', tnGiveHint: 'Add the cards you’re giving.', tnGetHint: 'Search for the cards you’re getting.', tnFind: 'Find a card you’re getting',
