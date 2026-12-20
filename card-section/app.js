@@ -379,10 +379,10 @@ let DEX = null; // index 0 = No. 1
 const HYPHEN = new Set(['ho-oh', 'porygon-z', 'jangmo-o', 'hakamo-o', 'kommo-o', 'chi-yu', 'ting-lu', 'chien-pao', 'wo-chien']);
 const ODD = { 'mr-mime': 'Mr. Mime', 'mime-jr': 'Mime Jr.', 'mr-rime': 'Mr. Rime', 'nidoran-f': 'Nidoran♀', 'nidoran-m': 'Nidoran♂', farfetchd: "Farfetch'd", sirfetchd: "Sirfetch'd", 'type-null': 'Type: Null', flabebe: 'Flabébé' };
 const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
-const nice = n => ODD[n] || (HYPHEN.has(n) ? n.split('-').map((w, i) => i ? (w.length === 1 ? w.toUpperCase() : w === 'o' ? 'o' : cap(w)) : cap(w)).join('-') : n.split('-').map(cap).join(' '));
+const nice = n => ODD[n] || (HYPHEN.has(n) ? n.split('-').map((w, i) => i ? (w === 'o' ? 'o' : w.length === 1 ? w.toUpperCase() : cap(w)) : cap(w)).join('-') : n.split('-').map(cap).join(' '));
 async function dexList() {
   if (DEX) return DEX;
-  try { const c = JSON.parse(localStorage.getItem(LK + '.dex') || 'null'); if (Array.isArray(c) && c.length > 800) return DEX = c; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(LK + '.dex') || 'null'); if (Array.isArray(c) && c.length > 800) return DEX = c.map(x => /^(Jangmo|Hakamo|Kommo)-O$/.test(x) ? x.slice(0, -1) + 'o' : x); } catch (e) {}
   const j = await getJSON('https://pokeapi.co/api/v2/pokemon-species?limit=2000', 20000);
   const out = [];
   for (const r of j?.results || []) { const n = +(r.url.match(/\/(\d+)\/?$/) || [])[1]; if (n) out[n - 1] = nice(r.name); }
