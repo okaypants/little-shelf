@@ -1616,6 +1616,7 @@ function byRegion(list, reg) {
   return keep.length ? keep : list;
 }
 async function identify(nameText, numText, box, numOnly) {
+  if (scanSet) return identifyInSet(nameText, numText, box, numOnly);
   const reg = regionRead(nameText);
   const n = readNumber(numText), hp = readHP(nameText + ' ' + numText), illus = readIllus(numText);
   const sets = await allSets();
@@ -1668,6 +1669,74 @@ async function identify(nameText, numText, box, numOnly) {
   }
   if (gapC.length) { const pic = await byPicture(gapC, box); return { pick: pic.list.slice(0, 24), name: bestName, hp, total: gapC.length }; }
   return null;
+}
+/* Scan only one set (say, a pack you're opening): match against that set's own card list. */
+let scanSet = sessionStorage.getItem('cs.scanset') || '';
+const scanSetCache = new Map();
+const scanSetLabel = () => scanSet ? W.scanSetOn(setName(scanSet) || SETMETA[scanSet]?.name || scanSet) : W.scanSetAny;
+async function scanSetList(id) {
+  if (scanSetCache.has(id)) return scanSetCache.get(id);
+  const s = await setDetail(id).catch(() => null); if (!s) return [];
+  const main = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgPic(id, c.localId) }));
+  const gaps = await fillGaps(id, s, main).catch(() => []);
+  const base = n => String(n || '').split(/:| - | Trainer Gallery| Galarian Gallery| Shiny Vault| Classic Collection/)[0].trim().toLowerCase();
+  const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id) && !FOLDED[x.id]);
+  const more = [];
+  for (const x of partners.slice(0, 4)) { const d = await setDetail(x.id).catch(() => null); if (d) more.push(...(d.cards || []).map(c => c.image ? c : Object.assign({}, c, { image: tcgPic(x.id, c.localId) }))); }
+  const list = main.concat(gaps, more).filter(c => c.image);
+  scanSetCache.set(id, list);
+  return list;
+}
+async function identifyInSet(nameText, numText, box, numOnly) {
+  const list = await scanSetList(scanSet); if (!list.length) return null;
+  const reg = regionRead(nameText), n = readNumber(numText);
+  const full = async c => EXTRA.has(c.id) ? null : await api('cards/' + encodeURIComponent(c.id)).catch(() => null);
+  const done = async (hits, name) => {
+    if (!hits.length) return null;
+    const pic = await byPicture(hits, box);
+    if (hits.length === 1 || pic.clear) { const d = await full(pic.list[0]); if (d) return { best: d, others: pic.list.slice(1, 6) }; }
+    return { pick: pic.list.slice(0, 24), name, hp: 0, total: hits.length, num: n ? n.num + (n.total ? '/' + n.total : '') : '' };
+  };
+  // The number is the surest thing inside one set.
+  if (n?.num) {
+    const want = numVariants(n.num).map(v => String(v).replace(/^0+(?=\d)/, '').toUpperCase());
+    const hits = list.filter(c => want.includes(String(c.localId).replace(/^0+(?=\d)/, '').toUpperCase()));
+    if (hits.length) {
+      const named = hits.map(c => ({ c, s: nameScore(c.name, nameText) })).filter(x => x.s >= 0.5).sort((a, b) => b.s - a.s).map(x => x.c);
+      return done(named.length ? named : hits, '');
+    }
+  }
+  if (numOnly) return null;
+  // Then the name, with more room for misreads, since there are far fewer cards to mix up.
+  const sc = list.map(c => ({ c, s: nameScore(c.name.replace(/\s*\([^)]*\)\s*$/, ''), nameText) })).sort((a, b) => b.s - a.s);
+  if (!sc.length || sc[0].s < 0.6) return null;
+  const top = sc[0].s, hits = byRegion(sc.filter(x => x.s >= top - 0.05).map(x => x.c), reg);
+  return done(hits, hits[0].name);
+}
+function scanSetSheet() {
+  let el = $('#scan .setpick');
+  if (!el) { el = document.createElement('div'); el.className = 'setpick'; $('#scan').appendChild(el); }
+  scanPaused = true;
+  const recent = [...new Set([...cards.values()].filter(c => c.copies.length).sort((a, b) => Math.max(...b.copies.map(k => k.at || 0)) - Math.max(...a.copies.map(k => k.at || 0))).map(c => c.setId).filter(Boolean))].slice(0, 5);
+  el.innerHTML = `<div class="dh"><h2>${W.scanSetTitle}</h2><button class="menu" data-act="scansetclose" aria-label="${W.close}">✕</button></div>
+   <div class="db"><p class="hint">${W.scanSetHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="ssq" type="search" placeholder="${W.findSet}" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+   <div id="sslist"></div></div>`;
+  const draw = () => {
+    const q = norm($('#ssq').value || ''), sets = (SETS || []).filter(x => !POCKET.test(x.id) && !FOLDED[x.id]);
+    const hit = x => !q || q.split(' ').every(w => (' ' + norm([x.name, x.id, SETINFO[x.id]?.a, setDateOf(x.id).slice(0, 4)].join(' ')) + ' ').includes(' ' + w));
+    const row = x => `<button class="lr" style="grid-template-columns:1fr auto" data-scanseton="${esc(x.id)}" aria-pressed="${scanSet === x.id}"><div><h3>${esc(x.name)}</h3><span class="mono mute">${esc([SETINFO[x.id]?.a, setDateOf(x.id).slice(0, 4)].filter(Boolean).join(' · '))}</span></div><span>${scanSet === x.id ? '✓' : ''}</span></button>`;
+    const shown = q ? sets.filter(hit).slice(0, 40) : sets.filter(x => recent.includes(x.id)).sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id)).concat(sets.filter(x => !recent.includes(x.id)).sort((a, b) => setDateOf(b.id).localeCompare(setDateOf(a.id))).slice(0, 30));
+    $('#sslist').innerHTML = `<button class="lr" style="grid-template-columns:1fr auto" data-scanseton="" aria-pressed="${!scanSet}"><div><h3>${W.scanSetAny}</h3></div><span>${scanSet ? '' : '✓'}</span></button>${shown.map(row).join('')}`;
+  };
+  allSets().then(draw).catch(draw); draw();
+  $('#ssq').oninput = draw;
+}
+function setScanSet(id) {
+  scanSet = id || ''; sessionStorage.setItem('cs.scanset', scanSet);
+  $('#scan .setpick')?.remove();
+  const b = $('#scan .setb'); if (b) { b.textContent = scanSetLabel(); b.classList.toggle('on', !!scanSet); }
+  if (scanSet) scanSetList(scanSet).catch(() => {});
+  scanPaused = false; resumeScan();
 }
 /* The top of the card (name + HP) does most of the work; the small print at the bottom only breaks ties. */
 async function readTop(box, careful) {
@@ -1900,7 +1969,7 @@ async function openScan() {
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div><div class="track" hidden></div></div>
    <div class="scantop"><div class="seg scanmode">${[['add', W.modeAdd], ['check', W.modeCheck]].map(([k, l]) => `<button data-scanmode="${k}" aria-pressed="${scanMode === k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
    <div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="setb" data-act="scanset">${esc(scanSetLabel())}</button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
@@ -1909,7 +1978,7 @@ async function openScan() {
       $('#video').srcObject = stream; await $('#video').play();
       camReady();
     }
-    await reader(); allSets().catch(() => {}); dexList().catch(() => {});
+    await reader(); allSets().catch(() => {}); dexList().catch(() => {}); if (scanSet) { $('#scan .setb')?.classList.add('on'); scanSetList(scanSet).catch(() => {}); }
     running = true; scanMsg(W.pointCard); loop(scanSession); trackLoop(scanSession);
   } catch (e) { scanMsg(W.noCamera); }
 }
@@ -2238,6 +2307,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'tnclear') { tn.give = []; tn.get = []; return tradeNight(); }
   if (d.act === 'tndone') return tnMake();
   if (d.act === 'upsok') { priceSeen(tradeLists().avail); $('#ups').innerHTML = ''; drawTradeList(); return; }
+  if (d.act === 'scanset') { scanSetSheet(); return; }
+  if (d.act === 'scansetclose') { $('#scan .setpick')?.remove(); scanPaused = false; resumeScan(); return; }
+  if (d.scanseton != null) { setScanSet(d.scanseton); return; }
   if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); resumeScan(); return; }
   if (d.act === 'chkadd') { const c = await quickAdd(d.id); if (c) { buzz(true); toast(W.added(c.name)); } resumeScan(); return; }
   if (d.act === 'savephoto') return savePhoto();

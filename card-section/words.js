@@ -196,7 +196,7 @@ const W = {
   added: (n, t) => `Added. You have ${n}.` + (t ? ` ${t} this session.` : ''),
   youHave: n => n ? `You have ${n}` : "You don't have this one yet",
   unsure: "Card not recognized. Try more light, or search instead.",
-  pickOne: 'Which one is it?', formsFound: (a, b) => `${a} of ${b} regional forms`, allForms: 'All forms', formName: f => f[0].toUpperCase() + f.slice(1), otherVersions: n => `Other versions (${n})`, pickNum: n => `Cards numbered ${n}. Tap the one you have.`,
+  pickOne: 'Which one is it?', formsFound: (a, b) => `${a} of ${b} regional forms`, allForms: 'All forms', formName: f => f[0].toUpperCase() + f.slice(1), scanSetAny: 'Any set', scanSetOn: n => `Only ${n}`, scanSetTitle: 'Scan one set', scanSetHint: 'Pick the set you\'re scanning, like the pack you just opened. The camera will only look for cards from that set.', otherVersions: n => `Other versions (${n})`, pickNum: n => `Cards numbered ${n}. Tap the one you have.`,
   shutter: 'Read this card',
   readingSlow: 'Reading…',
   unsureStill: "Couldn't read the card. Move closer, add light, or search instead.",
