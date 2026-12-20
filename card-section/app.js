@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -2013,7 +2013,7 @@ function settingsSheet() {
   $('#rf').onchange = e => restore(e.target.files[0]);
 }
 function backup() {
-  const data = { app: 'card-section', v: 1, at: new Date().toISOString(), cards: [...cards.values()], sealed: [...sealed.values()], binders: [...binders.values()], pics: Object.fromEntries(PICS), fav: st.fav, pulls: st.pulls || [], places: st.places || [] };
+  const data = { app: 'card-section', v: 1, at: new Date().toISOString(), cards: [...cards.values()], sealed: [...sealed.values()], binders: [...binders.values()], pics: Object.fromEntries(PICS), fav: st.fav, pulls: st.pulls || [], places: st.places || [], boxes: st.boxes || [] };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
   a.download = 'all-the-poke-backup-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
   st.lastBackup = Date.now(); prefs(); toast('Copy saved.');
@@ -2055,7 +2055,7 @@ async function restore(file) {
     for (const x of d.binders || []) if (x && typeof x.id === 'string' && x.rule) putBinder(x);
     for (const [id, u] of Object.entries(d.pics || {})) if (typeof u === 'string' && imgOf(u)) putPic(id, u);
     if (d.fav && typeof d.fav === 'object') { st.fav = Object.assign({}, st.fav, d.fav); prefs(); }
-    if (Array.isArray(d.pulls)) { const seen = new Set((st.pulls || []).map(p => p.at)); st.pulls = [...(st.pulls || []), ...d.pulls.filter(p => !seen.has(p.at))].sort((a, b) => b.at - a.at).slice(0, 60); if (Array.isArray(d.places)) st.places = d.places; prefs(); }
+    if (Array.isArray(d.pulls)) { const seen = new Set((st.pulls || []).map(p => p.at)); st.pulls = [...(st.pulls || []), ...d.pulls.filter(p => !seen.has(p.at))].sort((a, b) => b.at - a.at).slice(0, 60); if (Array.isArray(d.places)) st.places = d.places; if (Array.isArray(d.boxes)) { const have = new Set((st.boxes || []).map(b => b.id)); st.boxes = [...(st.boxes || []), ...d.boxes.filter(b => !have.has(b.id))]; } prefs(); }
     $('#sheet').close(); render(); toast(W.restored(d.cards.length));
   } catch (e) { toast(W.badFile); }
 }
@@ -2215,6 +2215,12 @@ document.addEventListener('click', async e => {
   if (d.pkimg) { const pl = pullSheet.cur; if (pl) { pl.img = +d.pkimg; if (pl.at0) putPic(packPicId(pl), ''); savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkphoto') { const pl = pullSheet.cur; if (pl) { if (!pl.at0) { pl.at0 = Date.now(); savePulls(); } pickPic(packPicId(pl), () => pullSheet(pl, true)); } return; }
   if (d.act === 'pkphotorm') { const pl = pullSheet.cur; if (pl && pl.at0) { putPic(packPicId(pl), ''); pullSheet(pl, true); } return; }
+  if (d.pbox != null) { const pl = pullSheet.cur; if (pl) { pl.box = d.pbox || ''; savePulls(); pullSheet(pl, true); } return; }
+  if (d.pboxkind) { if (pullSheet.cur) addBox(pullSheet.cur, d.pboxkind); return; }
+  if (d.act === 'pboxadd') { if (pullSheet.cur) addBox(pullSheet.cur); return; }
+  if (d.boxedit) { boxSheet(d.boxedit); return; }
+  if (d.act === 'boxdone') { const b = boxOf(d.id), v = ($('#boxname')?.value || '').trim(); if (b && v) { b.name = v; prefs(); } $('#sheet').close(); return; }
+  if (d.act === 'boxrm') { const was = (st.boxes || []).slice(), lp = (st.pulls || []).filter(pl => pl.box === d.id); st.boxes = was.filter(b => b.id !== d.id); lp.forEach(pl => { pl.box = ''; }); prefs(); $('#sheet').close(); toastUndo(W.boxRemoved, () => { st.boxes = was; lp.forEach(pl => { pl.box = d.id; }); prefs(); if (route().v === 'packs') keepScroll(render); }); return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.act === 'pkeditdone') { const i = $('#pwhere'); if (pullSheet.cur && i) setPackWhere(pullSheet.cur, i.value); if (pullSheet.cur) pullSheet(pullSheet.cur, false); return; }
   if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
@@ -2257,7 +2263,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'region') { st.region = e.target.value; prefs(); indexView(); }
 });
 $('#scan').addEventListener('close', () => { if (running) closeScan(); });
-$('#sheet').addEventListener('close', () => { if (route().v === 'packs') keepScroll(render); });
+$('#sheet').addEventListener('close', () => { if (route().v === 'packs' && String(lastRoute).startsWith('packs/')) keepScroll(render); });
 window.addEventListener('hashchange', render);
 
 /* ---------- start ---------- */
@@ -2396,6 +2402,7 @@ function pullSheet(pl, edit) {
    <div class="db">${edit ? `
    <label class="f">${W.packDate}<input id="pdate" type="date" value="${day}" max="${today()}"></label>
    ${packPicRow(pl, items.map(x => x.c))}
+   ${boxRow(pl)}
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packKind}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.packKinds.map(k => `<button class="chip" data-pkind="${esc(k)}" aria-pressed="${pl.kind === k}">${esc(k)}</button>`).join('')}</div></div>
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packWhere}</span><label class="search" style="margin:8px 0 0"><input id="pwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
    ${(st.places || []).length ? `<div class="chips" style="margin-top:8px">${st.places.slice(0, 6).map(w => `<button class="chip" data-pwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
@@ -2408,6 +2415,7 @@ function pullSheet(pl, edit) {
    <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="packs">${W.allPacks}</button><button class="pri" data-act="pkedit">${W.editPack}</button>`}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
   if (edit) {
+    const nb = $('#pboxnew'); if (nb) nb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addBox(pl); } };
     const i = $('#pwhere'); i.onchange = () => setPackWhere(pl, i.value); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
     $('#pdate').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { pl.at = new Date(v + 'T12:00:00').getTime(); savePulls(); } };
   }
@@ -2417,6 +2425,29 @@ function packPicRow(pl, list) {
   return `<div class="pk-row" style="display:block"><span class="mono mute">${W.packPicture}</span>
    <div class="packpicks">${ch.map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
    <p class="picrow" style="margin-top:6px"><button class="lnk" data-act="pkphoto">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphotorm">${W.picRemove}</button>` : ''}</p>${ch.length ? '' : `<p class="hint">${W.packNoPics}</p>`}</div>`;
+}
+const boxOf = id => (st.boxes || []).find(b => b.id === id);
+function boxRow(pl) {
+  const bx = st.boxes || [];
+  return `<div class="pk-row" style="display:block"><span class="mono mute">${W.cameIn}</span><p class="hint" style="margin:4px 0 0">${W.cameInHint}</p>
+   <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-pbox="" aria-pressed="${!boxOf(pl.box)}">${W.noBox}</button>${bx.map(b => `<button class="chip" data-pbox="${esc(b.id)}" aria-pressed="${pl.box === b.id}">${esc(b.name)}</button>`).join('')}</div>
+   <div class="mono mute" style="margin-top:14px;font-size:11px;display:block;width:100%">${W.newBox}</div>
+   <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.boxKinds.map(k => `<button class="chip" data-pboxkind="${esc(k)}">+ ${esc(k)}</button>`).join('')}</div>
+   <div class="row" style="gap:8px;margin-top:8px"><label class="search" style="margin:0;flex:1"><input id="pboxnew" type="text" placeholder="${W.newBoxHint}" autocomplete="off" enterkeyhint="done"></label><button data-act="pboxadd">${W.add}</button></div></div>`;
+}
+function addBox(pl, kind) {
+  const i = $('#pboxnew'), note = (i?.value || '').trim(); if (!kind && !note) { i?.focus(); return; }
+  const name = kind ? (note ? kind + ' · ' + note : W.boxNameOf(kind, (st.boxes || []).filter(b => b.kind === kind).length)) : note;
+  const b = { id: 'b' + Date.now().toString(36), name, kind: kind || '', at: Date.now() };
+  st.boxes = [...(st.boxes || []), b]; pl.box = b.id; savePulls(); pullSheet(pl, true);
+}
+function boxSheet(id) {
+  const b = boxOf(id); if (!b) return;
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.editBox}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db"><label class="f">${W.boxName}<input id="boxname" type="text" value="${esc(b.name)}" autocomplete="off" enterkeyhint="done"></label>
+   <p class="hint">${W.boxRmHint}</p><button class="plain" data-act="boxrm" data-id="${esc(b.id)}">${W.boxRemove}</button></div>
+   <div class="foot"><span></span><button class="pri" data-act="boxdone" data-id="${esc(b.id)}">${W.done}</button></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
 }
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
 /* Add a card you forgot to a pack: your cards, newest first, with a search box. */
@@ -2455,14 +2486,19 @@ function packPic(sid, items, pl) {
   return best ? cardFace(best, { heart: false }) : '<span class="packpic"></span>';
 }
 const livePulls = () => (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
-function packGrid(ps) {
-  return `<div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
+function packGrid(ps, all) {
+  return `<div class="grid packgrid">${ps.map(pl => { const i = all.indexOf(pl); const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
 }
 /* Packs: the third part of the Cards tab. */
 function packsView() {
   const ps = livePulls();
   head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.packsN(ps.length)}</span></div>` : ''}`);
-  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button></div>${packGrid(ps)}`);
+  const val = l => l.reduce((a, pl) => a + pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).reduce((t, x) => t + (unitVal(cards.get(x.id)) || 0), 0), 0);
+  const groups = (st.boxes || []).map(b => [b, ps.filter(pl => pl.box === b.id)]).filter(g => g[1].length).sort((a, b) => Math.max(...b[1].map(p => p.at)) - Math.max(...a[1].map(p => p.at)));
+  const loose = ps.filter(pl => !boxOf(pl.box));
+  let h = groups.map(([b, l]) => { const v = val(l); return `<div class="band boxband"><button class="tx" data-boxedit="${esc(b.id)}"><span class="mono">${esc(b.name)}<b>${[W.packsN(l.length), v ? '≈ ' + money(v) : ''].filter(Boolean).join(' · ')}</b></span></button></div>${packGrid(l, ps)}`; }).join('');
+  if (loose.length) h += (groups.length ? `<div class="band"><span class="mono">${W.loosePacks}</span></div>` : '') + packGrid(loose, ps);
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button></div>${h}`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */
