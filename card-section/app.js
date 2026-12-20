@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -105,7 +105,25 @@ const favId = k => { const mine = owned().filter(c => dexCard(c) && dexKeysOf(c)
 const isForTrade = c => !!c.copies?.some(k => k.spare);
 function tradeChips(c) {
   if (!c.copies?.length) return '';
-  return `<div class="chips trchips"><button class="chip" data-act="fortrade" data-id="${esc(c.id)}" aria-pressed="${isForTrade(c)}">${isForTrade(c) ? W.forTradeOn : W.forTradeOff}</button><button class="chip ${c.hold ? 'held' : ''}" data-act="hold" data-id="${esc(c.id)}" aria-pressed="${!!c.hold}">${c.hold ? W.heldFor(esc(c.hold.name)) + ' ✕' : W.holdFor}</button></div>`;
+  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), free = c.copies.some(k => !used.has(k.id));
+  return `<div class="chips trchips"><button class="chip" data-act="topack" data-id="${esc(c.id)}" aria-pressed="${!free}">${free ? W.toPack : W.inPack}</button><button class="chip" data-act="fortrade" data-id="${esc(c.id)}" aria-pressed="${isForTrade(c)}">${isForTrade(c) ? W.forTradeOn : W.forTradeOff}</button><button class="chip ${c.hold ? 'held' : ''}" data-act="hold" data-id="${esc(c.id)}" aria-pressed="${!!c.hold}">${c.hold ? W.heldFor(esc(c.hold.name)) + ' ✕' : W.holdFor}</button></div>`;
+}
+function toPackSheet(c) {
+  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), k = c.copies.slice().reverse().find(k => !used.has(k.id));
+  if (!k) { const pl = (st.pulls || []).find(x => x.items.some(i => i.id === c.id)); if (pl) { closePeek(); pullSheet(pl, false); } return; }
+  const ps = livePulls().slice(0, 8);
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.toPackTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
+   <div class="db"><p class="mute">${esc(c.name)}</p>
+   <button class="setrow" data-topack="new" data-id="${esc(c.id)}"><span>${W.newPack}</span><span class="mute">›</span></button>
+   ${ps.map(pl => { const items = pl.items.map(x => cards.get(x.id)).filter(Boolean), sid = packSet(items); return `<button class="setrow" data-topack="${pl.at}" data-id="${esc(c.id)}"><span>${esc([setName(sid) || items[0]?.setName || W.pack, boxOf(pl.box)?.name].filter(Boolean).join(' · '))}</span><span class="mute">${esc(fd(new Date(pl.at).toISOString().slice(0, 10)))} · ${W.nCards(items.length)}</span></button>`; }).join('')}</div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+}
+function putInPack(c, which) {
+  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (!k) return;
+  let pl = which === 'new' ? null : (st.pulls || []).find(x => String(x.at) === String(which));
+  if (!pl) { pl = { at: Date.now(), at0: Date.now(), items: [] }; st.pulls = [pl, ...(st.pulls || [])]; }
+  pl.items.push({ id: c.id, kid: k.id }); savePulls();
+  $('#sheet').close(); toast(W.putInPack); if (peekId === c.id) drawPeek(c);
 }
 function toggleForTrade(c) {
   if (isForTrade(c)) c.copies.forEach(k => { delete k.spare; });
@@ -1791,6 +1809,12 @@ async function readAndFind(box, careful, top) {
 }
 let lastKey = '', stable = 0, misses = 0, present = '', pickTries = 0, lastCareful = 0, carefulId = '';
 const nameKey = t => norm(String(t).split('\n').filter(l => /[a-z]{3}/i.test(l)).slice(0, 2).join(' ')).replace(/\b\w{1,2}\b/g, '').trim();
+/* A name that clearly reads as a real one (in the chosen set, or any Pokémon) doesn't need a second look before searching. */
+function clearName(t) {
+  const list = scanSet && scanSetCache.get(scanSet);
+  if (list) return list.some(c => nameScore(c.name.replace(/\s*\([^)]*\)\s*$/, ''), t) >= 0.8);
+  return !!DEX && DEX.some(nm => nm && nameScore(nm, t) >= 0.88);
+}
 async function tick() {
   if (busy) return;
   const box = guideBox();
@@ -1802,7 +1826,7 @@ async function tick() {
   if (key.length < 3) {
     if (++misses >= 3) { present = ''; lastKey = ''; stable = 0; flash(''); }
     // A card is in view (or something fills the frame) but the name won't read: try the slow, careful read every few seconds.
-    if (misses >= 6 && Date.now() - lastCareful > 5000) {
+    if (misses >= 4 && Date.now() - lastCareful > 3500) {
       lastCareful = Date.now(); scanMsg(W.reading);
       const res = await readAndFind(box, true);
       if (!running || busy || scanPaused) return;
@@ -1814,13 +1838,13 @@ async function tick() {
   misses = 0; carefulId = '';
   if (present && sim(key, present) >= 0.65) return; // the same card is still in view
   stable = sim(key, lastKey) >= 0.65 ? stable + 1 : 1; lastKey = key;
-  if (stable < 2) return;
+  if (stable < 2 && !clearName(top.data.text)) return;
   scanMsg(W.reading);
   const res = await readAndFind(box, pickTries > 0, pickTries > 0 ? '' : top.data.text);
   if (!running || busy) return;
   if (res?.best) { present = key; pickTries = 0; await foundIt(res.best, res.others); }
-  else if (res?.pick && ++pickTries >= 3) { present = key; pickTries = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
-  else if (!res && stable >= 3 && Date.now() - lastCareful > 5000) {
+  else if (res?.pick && ++pickTries >= 2) { present = key; pickTries = 0; flash('unsure'); buzz(false); showPick(res.pick, res.name, res); }
+  else if (!res && stable >= 2 && Date.now() - lastCareful > 3500) {
     // The quick read keeps failing on the same thing: try the slow, careful read (it also looks for the number anywhere).
     lastCareful = Date.now();
     const r2 = await readAndFind(box, true);
@@ -1913,8 +1937,25 @@ async function trackLoop(sess) {
   trk.hits = 0; trk.sure = false; trk.vbox = null;
 }
 let actx, scanCount = 0;
+function gotSign() {
+  const cam = $('#scan .cam'); if (!cam) return;
+  let el = $('#scan .gotit'); if (!el) { el = document.createElement('div'); el.className = 'gotit'; el.innerHTML = '<span>✓</span>'; cam.appendChild(el); }
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  const c = $('#scan .scount'); if (c) { c.textContent = W.scanAdded(scanCount); c.hidden = !scanCount; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+}
+let hapEl = null;
+function tap() {
+  if (st.haptic === false) return;
+  if (navigator.vibrate) { navigator.vibrate(35); return; }
+  // Safari on iPhone: flipping a switch control gives a light haptic tap.
+  try {
+    if (!hapEl) { hapEl = document.createElement('label'); hapEl.setAttribute('aria-hidden', 'true'); hapEl.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0'; hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(hapEl); }
+    hapEl.click();
+  } catch (e) {}
+}
 function buzz(ok) {
-  if (navigator.vibrate) navigator.vibrate(ok ? 40 : [30, 60, 30]);
+  tap(); if (ok) setTimeout(tap, 120);
+  if (!st.sound) return;
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = ok ? 880 : 330; g.gain.setValueAtTime(0.1, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.12); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.13); } catch (e) {}
 }
 /* Which back lens the scanner uses. iPhones name them "Back Ultra Wide Camera" (focuses up close),
@@ -1970,7 +2011,7 @@ async function openScan() {
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div><div class="track" hidden></div></div>
    <div class="scantop"><div class="seg scanmode">${[['add', W.modeAdd], ['check', W.modeCheck]].map(([k, l]) => `<button data-scanmode="${k}" aria-pressed="${scanMode === k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
    <div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="setb" data-act="scanset">${esc(scanSetLabel())}</button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="setb" data-act="scanset">${esc(scanSetLabel())}</button><span class="scount" hidden></span><button class="soundb" data-act="scansound" aria-pressed="${!!st.sound}" aria-label="${W.soundLabel}">${st.sound ? W.soundOn : W.soundOff}</button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
   $('#scan').showModal();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
@@ -1992,7 +2033,7 @@ async function foundIt(d, others) {
   const prev = cards.get(d.id) ? clone(cards.get(d.id)) : null;
   const c = await quickAdd(d.id); if (!c) return;
   lastScan = { id: c.id, prev, kid: c.copies[c.copies.length - 1].id };
-  scanCount++; flash('hit'); buzz(true); scanMsg('');
+  scanCount++; flash('hit'); buzz(true); scanMsg(''); gotSign();
   const prints = printsOf(c).length ? printsOf(c) : ['normal'];
   const k = c.copies[c.copies.length - 1];
   $('#scanfoot').innerHTML = `<div class="found">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(c.setName)} · ${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}</p><p style="margin-top:6px"><span class="own">${W.addedHave(c.copies.length)}</span> <span class="mono mute">${W.scanCount(scanCount)}</span></p></div>
@@ -2077,6 +2118,8 @@ function settingsSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.settings}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
    <button class="setrow" data-act="owner"><span>${W.yourName}</span><span class="mute">${esc(st.owner || W.notSet)} ›</span></button>
    <button class="setrow" data-act="looks"><span>${W.lookRow}</span><span class="mute">${esc(skin)} ›</span></button>
+   <button class="setrow" data-act="sethaptic"><span>${W.hapticRow}</span><span class="mute">${st.haptic === false ? W.off : W.on}</span></button>
+   <button class="setrow" data-act="setsound"><span>${W.soundRow}</span><span class="mute">${st.sound ? W.on : W.off}</span></button>
    <button class="setrow" data-act="restore"><span>${W.restore}</span><span class="mute">›</span></button>
    <p class="hint">${W.restoreHint}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
@@ -2310,6 +2353,12 @@ document.addEventListener('click', async e => {
   if (d.act === 'tnclear') { tn.give = []; tn.get = []; return tradeNight(); }
   if (d.act === 'tndone') return tnMake();
   if (d.act === 'upsok') { priceSeen(tradeLists().avail); $('#ups').innerHTML = ''; drawTradeList(); return; }
+  if (d.act === 'topack') { const c = cards.get(d.id); if (c) toPackSheet(c); return; }
+  if (d.topack) { const c = cards.get(d.id); if (c) putInPack(c, d.topack); return; }
+  if (d.act === 'packfrom') { const pl = { at: Date.now(), at0: Date.now(), items: [] }; st.pulls = [pl, ...(st.pulls || [])]; savePulls(); pullSheet(pl, true); pullAddSheet(pl); return; }
+  if (d.act === 'scansound') { st.sound = !st.sound; prefs(); const b = $('#scan .soundb'); if (b) { b.textContent = st.sound ? W.soundOn : W.soundOff; b.setAttribute('aria-pressed', st.sound); } if (st.sound) buzz(true); return; }
+  if (d.act === 'sethaptic') { st.haptic = st.haptic === false; prefs(); if (st.haptic) tap(); settingsSheet(); return; }
+  if (d.act === 'setsound') { st.sound = !st.sound; prefs(); settingsSheet(); return; }
   if (d.act === 'scanset') { scanSetSheet(); return; }
   if (d.act === 'scansetclose') { $('#scan .setpick')?.remove(); scanPaused = false; resumeScan(); return; }
   if (d.scanseton != null) { setScanSet(d.scanseton); return; }
@@ -2586,7 +2635,7 @@ function packsView() {
   const loose = ps.filter(pl => !boxOf(pl.box));
   let h = groups.map(([b, l]) => { const v = val(l); return `<div class="band boxband"><button class="tx" data-boxedit="${esc(b.id)}"><span class="mono">${esc(b.name)}<b>${[W.packsN(l.reduce((a, pl) => a + (pl.n || 1), 0)), v ? '≈ ' + money(v) : ''].filter(Boolean).join(' · ')}</b></span></button></div>${packGrid(l, ps)}`; }).join('');
   if (loose.length) h += (groups.length ? `<div class="band"><span class="mono">${W.loosePacks}</span></div>` : '') + packGrid(loose, ps);
-  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button></div>${h}`);
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button><button data-act="packfrom">${W.packFrom}</button></div>${h}`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */

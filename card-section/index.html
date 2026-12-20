@@ -242,6 +242,17 @@ dialog.sheet .dh{padding-top:16px}
 #scan .lensb{position:absolute;left:16px;bottom:calc(30px + env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.45);color:#fff;font:500 13px var(--sans);border-radius:999px;box-shadow:none}
 #scan .lensb[hidden]{display:none}
 #scan .setb{position:absolute;right:16px;bottom:calc(30px + env(safe-area-inset-bottom));max-width:34vw;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.45);color:#fff;font:500 13px var(--sans);border-radius:999px;box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scan .gotit{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;z-index:2}
+#scan .gotit span{width:96px;height:96px;border-radius:50%;background:rgba(46,160,90,.92);color:#fff;font:700 54px/96px var(--sans);text-align:center;box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+#scan .gotit.on{animation:gotit .9s ease-out}
+@keyframes gotit{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+#scan .guide.hit{border-color:#2ea05a;box-shadow:0 0 0 4px rgba(46,160,90,.5),0 0 0 9999px rgba(0,0,0,.28)}
+#scan .scount{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;padding:6px 14px;border-radius:999px;background:#2ea05a;color:#fff;font:600 14px var(--sans)}
+#scan .scount[hidden]{display:none}
+#scan .scount.bump{animation:bump .5s ease-out}
+@keyframes bump{0%{transform:translateX(-50%) scale(1)}30%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%) scale(1)}}
+#scan .soundb{position:absolute;left:16px;bottom:calc(80px + env(safe-area-inset-bottom));min-height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);color:#fff;font:500 12px var(--sans);border-radius:999px;box-shadow:none}
+@media (prefers-reduced-motion:reduce){#scan .gotit.on{animation-duration:.01s}#scan .scount.bump{animation:none}}
 #scan .setb.on{background:var(--acc);border-color:var(--acc)}
 #scan .setpick{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;z-index:6;background:var(--card);color:var(--ink);border-top:var(--bw) solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #scan .setpick .lr[aria-pressed=true] h3{color:var(--acc)}
@@ -362,8 +373,8 @@ body.peeking .totop,body:has(.peek:not([hidden])) .totop{display:none}
 <header id="hdr"><div class="wrap" id="head"></div></header>
 <main><div class="wrap" id="main"></div></main>
 <nav class="bar" aria-label="Views"><div class="in">
- <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="5"/><rect x="9.5" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5" stroke-dasharray="2 2"/><rect x="3" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5" stroke-dasharray="2 2"/><rect x="16" y="9.5" width="5" height="5"/><rect x="3" y="16" width="5" height="5" stroke-dasharray="2 2"/><rect x="9.5" y="16" width="5" height="5"/><rect x="16" y="16" width="5" height="5"/></svg>Pokédex</button>
- <button data-go="cards" id="n-cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Cards</button>
+ <button data-go="index" id="n-index"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18"/><path d="M9.3 3v18M14.6 3v18M4 9h16M4 15h16"/></svg>Pokédex</button>
+ <button data-go="cards" id="n-cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4.2" y="4.6" width="10.5" height="15" rx="1.6" transform="rotate(-12 9.45 12.1)"/><rect x="9" y="4" width="10.5" height="15" rx="1.6" fill="var(--card)"/></svg>Cards</button>
  <button class="scan" data-act="add" aria-label="Add cards"><span class="k"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9V4h5M20 4h5v5M25 19v5h-5M8 24H3v-5"/><rect x="10" y="8" width="8" height="12"/></svg></span>Add</button>
  <button data-go="find" id="n-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>Search</button>
  <button data-go="trade" id="n-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trade</button>
