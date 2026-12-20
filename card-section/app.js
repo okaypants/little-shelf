@@ -1376,15 +1376,21 @@ function findView() {
   if (findQ.trim()) runSearch(findQ); else if (!('ontouchstart' in window)) i.focus();
 }
 function searchSheet(q = '') {
+  const row = (act, t, sub) => `<button class="addrow" data-act="${act}"><span><b>${t}</b><span>${sub}</span></span><i aria-hidden="true">›</i></button>`;
+  const seen = new Map(); for (const c of owned().sort((a, b) => (b.added || 0) - (a.added || 0))) if (!seen.has(c.setId) && seen.size < 4) seen.set(c.setId, c.setName);
   $('#dlg').innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
-   <div class="pad"><div class="addgo"><button class="pri" data-act="scan">${W.scanOne}</button><button data-act="fillset">${W.fillSet}</button></div>
-   ${st.pack ? `<button class="packgo" data-act="close"><b>${st.pack.solo ? W.packOpen1 : W.packOpen}</b><span>${W.packOpenHint}</span></button>` : `<div class="row" style="gap:10px;margin-top:10px"><button class="packgo" style="margin:0;flex:1" data-act="packstart1"><b>${W.newPack1}</b><span>${W.newPackHint}</span></button><button class="packgo" style="margin:0;flex:1" data-act="packstart"><b>${W.newHaul}</b><span>${W.newHaulHint2}</span></button></div>`}
-   <div class="row" style="margin-top:8px"><span class="sp"></span><button class="lnk" data-act="packs">${W.yourHauls}</button></div>
-   ${recentSets()}
-   <label class="search" style="margin-top:18px"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.searchHint}" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label><p class="hint" style="margin-top:8px">${W.searchNum}</p></div><div id="sres"></div>`;
+   <div class="pad"><button class="pri addscan" data-act="scan">${W.scanOne}</button>
+   <label class="search" style="margin:12px 0 0"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.addSearch}" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+   <div id="addmore"${q ? ' hidden' : ''}>
+    <p class="mono mute addhd">${W.packsHead}</p>
+    ${st.pack ? row('close', st.pack.solo ? W.packOpen1 : W.packOpen, W.packOpenHint) : row('packstart1', W.newPack1, W.newPackHint) + row('packstart', W.newHaul2, W.newHaulHint3)}
+    <p class="mono mute addhd">${W.setsHead}</p>
+    <div class="chips">${[...seen].map(([id, n]) => `<button class="chip" data-fill="${esc(id)}">${esc(n)}</button>`).join('')}<button class="chip" data-act="fillset">${W.everySet}</button></div>
+   </div></div><div id="sres"></div>`;
   $('#dlg').showModal();
   const i = $('#sq'); if (q) i.focus();
-  i.oninput = () => { clearTimeout(sT); sT = setTimeout(() => runSearch(i.value), 450); };
+  i.oninput = () => { $('#addmore').hidden = !!i.value.trim(); clearTimeout(sT); sT = setTimeout(() => runSearch(i.value), 450); };
+  i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); clearTimeout(sT); runSearch(i.value); } };
   if (q) runSearch(q);
 }
 /* One way to read a search, used by every search box: "pikachu 60 hp base set 58/102", "TG12", "obf 125", "charizard burning darkness". */
@@ -2155,7 +2161,7 @@ function lookSheet() {
 function menuSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
    <p class="hint">${W.saveNote}${st.lastBackup ? ' Last copy: ' + fd(new Date(st.lastBackup).toISOString().slice(0, 10)) + '.' : ''}</p>
-   <div class="opts"><button data-act="backup">${W.saveCopy}</button><button data-act="settings">${W.settings}</button><button data-act="packs">${W.yourHauls}</button><button data-act="help">${W.helpTitle}</button></div>
+   <div class="opts"><button data-act="backup">${W.saveCopy}</button><button data-act="settings">${W.settings}</button><button data-act="help">${W.helpTitle}</button></div>
    <p class="hint">${W.install}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
