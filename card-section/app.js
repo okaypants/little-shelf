@@ -983,7 +983,6 @@ function drawSets(q) {
   const groups = new Map([...g0.entries()].sort((a, b) => rank(b[0]) - rank(a[0])).map(([e, xs]) => [e, xs.sort((a, b) => (setDateOf(b.id) || '').localeCompare(setDateOf(a.id) || ''))]));
   const row = x => setRow(mine.get(x.id) || { id: x.id, name: x.name, n: 0, of: allOf(x.id, x.official) });
   h += `<div class="band" id="allsets"><span class="mono">${W.allSets}<b>${list.length || ''}</b></span></div>` + (SETS ? (list.length ? `${!q && groups.size > 1 ? `<div class="jump"><span class="mono mute jlabel">${W.jumpTo}</span><div class="jstrip">${[...groups.keys()].map(e => `<button class="jword" data-serjump="${esc(e)}">${esc(e.replace(/ (Series|era)$/, ''))}</button>`).join('')}</div></div>` : ''}${[...groups.entries()].map(([e, xs]) => `<div class="band ser" data-ser="${esc(e)}"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${xs.length}</b></span></div><div>${xs.map(row).join('')}</div>`).join('')}` : `<p class="hint pad">${W.noResults}</p>`) : `<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
-  if (!q) h += `<div class="band"><span class="mono">${W.sealed}</span></div><p class="hint" style="padding:0 18px 6px">${W.sealedNote}</p><div>${[...sealed.values()].sort((a, b) => (b.added || 0) - (a.added || 0)).map(x => `<button class="lr" data-sealed="${esc(x.id)}" style="grid-template-columns:1fr auto"><div><h3>${esc(x.name)}</h3><span class="mono mute">${[x.qty > 1 ? '×' + x.qty : '', fd(x.got), x.where].filter(Boolean).map(esc).join(' · ')}</span></div><span class="r">›</span></button>`).join('')}</div><div class="pad"><button data-act="addsealed">${W.addSealed}</button></div>`;
   out.innerHTML = h;
 }
 /* A set as binder pages, with faded pockets for the cards you're missing. */
@@ -1313,21 +1312,55 @@ async function refreshPrices() {
 }
 
 /* ---------- sealed things ---------- */
-function sealedSheet(id) {
-  const x = id ? sealed.get(id) : { qty: 1 };
-  $('#sheet').innerHTML = `<form id="sf"><div class="dh"><h2>${W.sealed}</h2><button type="button" class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
-   <label class="f">${W.sealedName}<input name="name" required value="${esc(x.name || '')}" placeholder="${W.sealedHint}"></label>
-   <div class="two"><label class="f">${W.qty}<input name="qty" inputmode="numeric" value="${esc(x.qty || 1)}"></label><label class="f">${W.got}<input name="got" value="${esc(x.got || '')}" placeholder="2024"></label></div>
-   <div class="two"><label class="f">${W.paid}<input name="paid" inputmode="decimal" value="${esc(x.paid ?? '')}" placeholder="$"></label><label class="f">${W.where}<input name="where" value="${esc(x.where || '')}"></label></div>
-   <label class="f">${W.note}<textarea name="note">${esc(x.note || '')}</textarea></label>${id ? `<button type="button" class="plain" data-act="rmsealed" data-id="${esc(id)}">Remove</button>` : ''}</div>
-   <div class="foot"><button type="button" data-act="close">${W.cancel}</button><button class="pri" type="submit">${W.save}</button></div></form>`;
-  $('#sheet').showModal();
-  $('#sf').onsubmit = e => {
-    e.preventDefault(); const fm = new FormData(e.target);
-    const got = looseDate(fm.get('got')); if (got === null) { toast('Write the date as a year, like 2024, or a year and month, like 2024-03.'); return; }
-    putSealed(Object.assign(x, { id: x.id || mkid('s'), name: fm.get('name').trim(), qty: Math.max(1, parseInt(fm.get('qty')) || 1), got, paid: +String(fm.get('paid')).replace(/[^0-9.]/g, '') || null, where: fm.get('where').trim(), note: fm.get('note').trim(), added: x.added || Date.now() }));
-    $('#sheet').close(); render();
-  };
+/* Sealed: things you haven't opened. Open one and it becomes a box in My haul, with its packs ready for cards. */
+const sealedPrice = x => { if (!x.p || !SEALED) return null; const o = SEALED[x.psid], it = o?.l.find(y => +y[0] === +x.p); return it && it[2] != null ? +it[2] : null; };
+function sealedSheet(id, keep) {
+  const isNew = !id, x = id ? sealed.get(id) : keep && sealedSheet.isNew && sealedSheet.cur ? sealedSheet.cur : { id: mkid('s'), qty: 1, packs: 1, added: Date.now() };
+  sealedSheet.cur = x; sealedSheet.isNew = isNew;
+  const pr = sealedPrice(x), places = haulPlaces();
+  $('#sheet').innerHTML = `<div class="dh"><h2>${isNew ? W.addSealed : esc(x.name || W.sealed)}</h2><button class="menu" data-act="sealeddone" aria-label="${W.close}">✕</button></div><div class="db">
+   ${!isNew ? `<button class="pri" data-act="sealedopen">${x.qty > 1 ? W.openOneOf(x.qty) : W.openIt}</button><p class="hint" style="margin-top:-4px">${W.openItHint}</p>` : ''}
+   <div><span class="mono mute">${W.boxProduct}</span>
+   ${x.p ? `<div class="boxprod"><img src="${packThumb(x.p)}" alt="" onerror="this.remove()"><div><b>${esc(x.pname || '')}</b><span class="mono mute">${esc([x.pset, pr != null ? '≈ ' + money(pr) + ' ' + W.each : ''].filter(Boolean).join(' · '))}</span><button class="lnk" data-act="sprodrm">${W.boxProdRm}</button></div></div>`
+   : `<label class="search" style="margin:8px 0 0"><span aria-hidden="true">⌕</span><input id="boxpq" type="search" placeholder="${W.boxProductFind}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="boxpres"></div>`}</div>
+   <label class="f">${W.haulName}<input id="sname" type="text" value="${esc(x.name || '')}" placeholder="${W.sealedHint}" autocomplete="off" enterkeyhint="done"></label>
+   <div class="pk-row"><span class="mono mute" style="width:auto">${W.qty}</span><span class="sp"></span><div class="stepper"><button data-act="sqty" data-n="-1">−</button><b>${x.qty || 1}</b><button data-act="sqty" data-n="1">+</button></div></div>
+   <div class="pk-row"><span class="mono mute" style="width:auto">${W.packsInside}</span><span class="sp"></span><div class="stepper"><button data-act="spacks" data-n="-1">−</button><b>${x.packs || 1}</b><button data-act="spacks" data-n="1">+</button></div></div>
+   <div class="row" style="gap:12px;align-items:flex-end"><label class="f" style="flex:1">${W.boxGot}<input id="sgot" type="date" value="${esc(/^\d{4}-\d\d-\d\d$/.test(x.got || '') ? x.got : '')}" max="${today()}"></label><label class="f" style="width:110px">${W.paidEachLabel}<input id="spaid" type="text" inputmode="decimal" value="${x.paid ? esc(String(x.paid)) : ''}" placeholder="$" autocomplete="off" enterkeyhint="done"></label></div>
+   <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="swhere" type="text" placeholder="${W.packWhereHint}" value="${esc(x.where || '')}" autocomplete="off" enterkeyhint="done"></label>
+   ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-swhere="${esc(w)}" aria-pressed="${x.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
+   <label class="f">${W.boxNote}<textarea id="snote" rows="2">${esc(x.note || '')}</textarea></label>
+   ${!isNew ? `<button class="plain" data-act="rmsealed" data-id="${esc(x.id)}">${W.sealedRemove}</button>` : ''}</div>
+   <div class="foot"><span></span><button class="pri" data-act="sealeddone">${isNew ? W.save : W.done}</button></div>`;
+  if (!$('#sheet').open) $('#sheet').showModal();
+  const save = () => { if (!sealedSheet.isNew) putSealed(x); };
+  const on = (sel, f) => { const e = $(sel); if (!e) return; e.onchange = () => { f(e.value); save(); }; if (e.tagName === 'INPUT') e.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); e.blur(); } }; };
+  on('#sname', v => { x.name = v.trim(); });
+  on('#sgot', v => { x.got = /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; });
+  on('#spaid', v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); x.paid = n > 0 ? +n.toFixed(2) : null; });
+  on('#swhere', v => { x.where = v.trim(); });
+  on('#snote', v => { x.note = v.trim(); });
+  const q = $('#boxpq');
+  if (q) {
+    const draw = () => {
+      if (!$('#boxpres')) return;
+      const ws = norm(q.value).split(' ').filter(Boolean), out = [];
+      if (ws.length && SEALED) for (const [sid, o] of Object.entries(SEALED)) { for (const it of o.l) { const t = ' ' + norm(it[1] + ' ' + o.n) + ' '; if (ws.every(w => t.includes(w))) out.push([it, o.n, sid]); } if (out.length > 40) break; }
+      $('#boxpres').innerHTML = !ws.length ? '' : SEALED ? (out.length ? out.slice(0, 30).map(([it, sn, sid]) => `<button class="boxprod pick" data-sprod="${it[0]}" data-sid="${esc(sid)}"><img src="${packThumb(it[0])}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(it[1])}</b><span class="mono mute">${esc([sn, it[2] != null ? '≈ ' + money(it[2]) : ''].filter(Boolean).join(' · '))}</span></div></button>`).join('') : `<p class="hint">${W.boxProdNone}</p>`) : `<p class="hint"><span class="spin"></span> ${W.searching}</p>`;
+    };
+    q.oninput = draw; sealedP().then(draw);
+  } else sealedP().then(() => { if (sealedSheet.cur === x && $('#sheet').open && x.p && sealedPrice(x) != null && !pr) sealedSheet(sealedSheet.isNew ? null : x.id, true); });
+}
+const packsGuess = n => { const t = norm(n), m = t.match(/\b(\d+)\s*(booster )?packs?\b/); if (m) return +m[1]; if (/elite trainer/.test(t)) return 9; if (/booster bundle/.test(t)) return 6; if (/booster box/.test(t)) return 36; if (/3 pack|three pack/.test(t)) return 3; if (/\btin\b/.test(t)) return /mini/.test(t) ? 2 : 3; if (/ultra premium/.test(t)) return 16; if (/super premium/.test(t)) return 12; if (/premium collection/.test(t)) return 6; if (/blister/.test(t)) return /3/.test(t) ? 3 : 1; return 1; };
+/* Open one: a new box in My haul with the same details, and the scanner bar ready for pack 1. */
+function openSealed(x) {
+  const now = Date.now(), pl = { at: now, at0: now, items: [], n: Math.max(1, x.packs || 1), name: x.name || x.pname || '', got: x.got || '', where: x.where || '', paid: x.paid || 0, note: x.note || '', opened: true };
+  for (const k of ['p', 'pname', 'pset', 'psid']) if (x[k] != null) pl[k] = x[k];
+  st.pulls = [pl, ...(st.pulls || [])]; savePulls();
+  if ((x.qty || 1) > 1) { x.qty--; putSealed(x); } else drop(x.id);
+  $('#sheet').close();
+  st.pack = { at: now, haul: haulId(pl), pk: 1 }; prefs(); drawPackBar(); toast(W.openedSealed(pl.name || W.haul));
+  if (route().v === 'packs') keepScroll(render);
 }
 
 /* ---------- search every card ---------- */
@@ -2308,7 +2341,13 @@ document.addEventListener('click', async e => {
   if (d.act === 'minus') { const c = cards.get(d.id); if (!c?.copies.length) return; const before = clone(c); c.copies.pop(); tidy(c); if (!cards.has(c.id)) shown = c; render(); toastUndo(W.oneRemoved, () => { putCard(before); shown = null; render(); }); return; }
   if (d.act === 'rmcopy') return removeCopy();
   if (d.act === 'addsealed') return sealedSheet();
-  if (d.act === 'rmsealed') { const x = sealed.get(d.id); drop(d.id); $('#sheet').close(); render(); toastUndo('Removed.', () => { putSealed(x); render(); }); return; }
+  if (d.act === 'sealeddone') { const a = document.activeElement; if (a && a.blur) a.blur(); const x = sealedSheet.cur; if (x && sealedSheet.isNew) { if (!x.name && !x.pname) { toast(W.sealedNeedName); return; } if (!x.name) x.name = x.pname; putSealed(x); } $('#sheet').close(); if (route().v === 'packs') keepScroll(render); return; }
+  if (d.act === 'sealedopen') { if (sealedSheet.cur) openSealed(sealedSheet.cur); return; }
+  if (d.act === 'sqty' || d.act === 'spacks') { const x = sealedSheet.cur; if (x) { const k = d.act === 'sqty' ? 'qty' : 'packs'; x[k] = Math.max(1, Math.min(99, (x[k] || 1) + +d.n)); if (!sealedSheet.isNew) putSealed(x); sealedSheet(sealedSheet.isNew ? null : x.id, true); if (sealedSheet.isNew) {} } return; }
+  if (d.swhere != null) { const x = sealedSheet.cur; if (x) { x.where = x.where === d.swhere ? '' : d.swhere; if (!sealedSheet.isNew) putSealed(x); sealedSheet(sealedSheet.isNew ? null : x.id, true); } return; }
+  if (d.sprod) { const x = sealedSheet.cur; if (x) { const o = SEALED?.[d.sid], it = o?.l.find(y => String(y[0]) === d.sprod); x.p = +d.sprod; x.pname = it?.[1] || ''; x.pset = o?.n || ''; x.psid = d.sid; if (!x.name) x.name = x.pname; x.packs = packsGuess(x.pname); if (!sealedSheet.isNew) putSealed(x); sealedSheet(sealedSheet.isNew ? null : x.id, true); } return; }
+  if (d.act === 'sprodrm') { const x = sealedSheet.cur; if (x) { delete x.p; delete x.pname; delete x.pset; delete x.psid; if (!sealedSheet.isNew) putSealed(x); sealedSheet(sealedSheet.isNew ? null : x.id, true); } return; }
+  if (d.act === 'rmsealed') { const x = sealed.get(d.id); drop(d.id); $('#sheet').close(); render(); toastUndo(W.sealedRemoved, () => { putSealed(x); render(); }); return; }
   if (d.act === 'prices') return refreshPrices();
   if (d.sealed) return sealedSheet(d.sealed);
   if (d.copy) return copySheet(d.id, d.copy);
@@ -2348,7 +2387,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { const was = pl.n || 1; pl.n = Math.max(1, Math.min(99, was + +d.n)); if (was === 1 && pl.n > 1) pl.items.forEach(x => { x.pk = x.pk || 1; }); savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id, pk: pullAddSheet.pk || 1 }))); savePulls(); toast(W.packAddedN(add.length)); pullAddSheet.redraw = null; pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
-  if (d.act === 'pkeditdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const pl = pullSheet.cur; if (pl) { if (!liveItems(pl).length) { if (!pl.items.length) { st.pulls = (st.pulls || []).filter(x => x !== pl); prefs(); } pullSheet.cur = null; $('#sheet').close(); if (route().v === 'packs') render(); } else pullSheet(pl, false); } return; }
+  if (d.act === 'pkeditdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const pl = pullSheet.cur; if (pl) { if (!liveItems(pl).length && !pl.opened) { if (!pl.items.length) { st.pulls = (st.pulls || []).filter(x => x !== pl); prefs(); } pullSheet.cur = null; $('#sheet').close(); if (route().v === 'packs') render(); } else pullSheet(pl, false); } return; }
   if (d.pkrm != null) { const pl = pullSheet.cur; if (pl && (pl.n || 1) > 1 && pl.items[+d.pkrm]?.pk) { const x = pl.items[+d.pkrm], was = x.pk; x.pk = 0; savePulls(); pullSheet(pl, true); toastUndo(W.packOut, () => { x.pk = was; savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); return; } if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); if (x) toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
   if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur, +d.pk || 1); return; }
   if (d.act === 'pkback') { pullAddSheet.redraw = null; if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
@@ -2548,7 +2587,7 @@ function migrateHauls() {
   }
 }
 function packStart(haul, solo) {
-  st.pack = { at: Date.now() }; if (solo) st.pack.solo = true; if (haul) { st.pack.haul = haulId(haul); st.pack.pk = (haul.n || 1) + (haul.items.length ? 1 : 0); }
+  st.pack = { at: Date.now() }; if (solo) st.pack.solo = true; if (haul) { st.pack.haul = haulId(haul); const used = new Set(liveItems(haul).map(it => pkOf(haul, it))); let pk = 1; while (pk <= (haul.n || 1) && used.has(pk)) pk++; st.pack.pk = pk; }
   prefs(); if ($('#dlg').open) $('#dlg').close(); if ($('#sheet').open) $('#sheet').close(); drawPackBar(); toast(haul ? W.haulAdding(haulName(haul)) : solo ? W.packStarted1 : W.packStarted);
 }
 function packCards() {
@@ -2731,10 +2770,12 @@ function packPic(sid, items, pl) {
   const best = items.slice().sort((a, b) => (unitVal(b) || 0) - (unitVal(a) || 0))[0];
   return best ? cardFace(best, { heart: false }) : '<span class="packpic"></span>';
 }
-const livePulls = () => (st.pulls || []).filter(pl => liveItems(pl).length);
+const keepHaul = pl => pl.opened || pl === pullSheet.cur || (st.pack && st.pack.haul === haulId(pl));
+const livePulls = () => (st.pulls || []).filter(pl => liveItems(pl).length || pl.opened);
 /* Hauls: the third part of the Cards tab. One list, newest first, by month. */
 function packsView() {
-  if ((st.pulls || []).some(pl => !pl.items.length && pl !== pullSheet.cur)) { st.pulls = st.pulls.filter(pl => pl.items.length || pl === pullSheet.cur); prefs(); }
+  if (sealed.size && !SEALED) sealedP().then(() => { if (route().v === 'packs') keepScroll(render); });
+  if ((st.pulls || []).some(pl => !pl.items.length && !keepHaul(pl))) { st.pulls = st.pulls.filter(pl => pl.items.length || keepHaul(pl)); prefs(); }
   const ps = livePulls();
   head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.haulsN(ps.length)}</span></div>` : ''}`);
   const month = pl => (pl.got || new Date(pl.at).toISOString()).slice(0, 7);
@@ -2742,6 +2783,8 @@ function packsView() {
   const nowM = new Date().toISOString().slice(0, 7), mine = ps.filter(pl => month(pl) === nowM), all = sum(ps), cur = sum(mine);
   const stat = (label, s) => `<div class="hstat"><span class="mono mute">${label}</span>${s.paid ? `<b>${W.paidX(money(s.paid))}</b>` : ''}<b class="${s.paid ? (s.got >= s.paid ? 'up' : 'dn') : ''}">${W.pulledX(money(s.got))}</b></div>`;
   let h = ps.length ? `<div class="hstats">${mine.length ? stat(W.thisMonth, cur) : ''}${stat(W.allTime, all)}</div>` : '';
+  const sl = [...sealed.values()].sort((a, b) => (b.added || 0) - (a.added || 0));
+  if (sl.length) h += `<div class="band"><span class="mono">${W.stillSealed}<b>${sl.reduce((a, x) => a + (x.qty || 1), 0)}</b></span></div>` + sl.map(x => { const pr = sealedPrice(x); return `<button class="haulrow" data-sealed="${esc(x.id)}">${x.p ? `<span class="packpic"><img src="${packThumb(x.p)}" alt="" loading="lazy" onerror="this.remove()"></span>` : '<span class="packpic"></span>'}<div><b>${esc(x.name || x.pname || W.sealed)}${x.qty > 1 ? ' ×' + x.qty : ''}</b><span class="mono mute">${esc([x.got ? fd(x.got) : '', x.where, x.paid ? money(x.paid) + (x.qty > 1 ? ' ' + W.each : '') : ''].filter(Boolean).join(' · '))}</span><span class="mono mute">${esc([W.packsN(x.packs || 1), pr != null ? '≈ ' + money(pr) + (x.qty > 1 ? ' ' + W.each : '') : ''].filter(Boolean).join(' · '))}</span></div></button>`; }).join('');
   let lastM = '';
   for (const pl of ps.slice().sort((a, b) => (month(b) + b.at).localeCompare(month(a) + a.at))) {
     const m = month(pl), items = haulCards(pl), v = haulValue(pl), sid = packSet(items);
@@ -2749,7 +2792,7 @@ function packsView() {
     const cls = pl.paid ? (v >= pl.paid ? 'up' : 'dn') : '';
     h += `<button class="haulrow" data-pull="${esc(String(haulId(pl)))}">${packPic(sid, items, pl)}<div><b>${esc(haulName(pl))}</b><span class="mono mute">${esc([pl.solo ? W.pack1 : '', fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)), pl.where, pl.off === false ? (pl.maker || W.makerOther) : '', pl.paid ? money(pl.paid) : ''].filter(Boolean).join(' · '))}</span><span class="mono mute">${esc([pl.n > 1 ? W.packsN(pl.n) : '', W.nCards(items.length)].filter(Boolean).join(' · '))}${v ? ` · <em class="${cls}">≈ ${money(v)}</em>` : ''}</span></div></button>`;
   }
-  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noHauls}</p>`}<div class="row" style="gap:10px"><button class="pri" style="flex:1" data-act="packstart1">${W.newPack1}</button><button style="flex:1" data-act="packstart">${W.newHaul}</button></div><button class="lnk" style="margin-top:10px" data-act="packfrom">${W.packFrom}</button></div>${h}<div style="height:24px"></div>`);
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length || sealed.size ? '' : `<p>${W.noHauls}</p>`}<div class="row" style="gap:10px"><button class="pri" style="flex:1" data-act="packstart1">${W.newPack1}</button><button style="flex:1" data-act="packstart">${W.newHaul}</button></div><div class="row" style="margin-top:10px"><button class="lnk" data-act="packfrom">${W.packFrom}</button><span class="sp"></span><button class="lnk" data-act="addsealed">${W.addSealed}</button></div></div>${h}<div style="height:24px"></div>`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */

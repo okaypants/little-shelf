@@ -143,7 +143,7 @@ export async function findGaps(io = { get, log: console.log }) {
         // Sealed products (collections, tins, blisters, boxes…), so a purchase can be linked to the real release.
         if (/collection|\bbox\b|\btin\b|blister|bundle|premium|elite trainer|build & battle|\bdeck\b|booster pack|\bkit\b|binder|portfolio|stacking|pin|figure|mini tin|poster|chest|calendar|pack/i.test(full) && !/\bcase\b|display|code card|lot of|\bset of\b|\d+\s*x\b/i.test(full)) {
           const SE = (globalThis.__sealed = globalThis.__sealed || {}), o = (SE[d.id] = SE[d.id] || { n: d.name, l: [] });
-          if (!o.l.some(x => x[0] === p.productId)) o.l.push([p.productId, full]);
+          if (!o.l.some(x => x[0] === p.productId)) { const pr = Object.values(mk.get(p.productId) || {})[0]; o.l.push(pr != null ? [p.productId, full, pr] : [p.productId, full]); }
         }
         // Every pack art the set has (plain and sleeved boosters), plain first, so the app can offer a choice.
         if (/\bbooster pack\b/i.test(full) && !/art bundle|code|case|display|blister|\bbox\b|bundle|\d+\s*x\b|lot|set of/i.test(full)) {
