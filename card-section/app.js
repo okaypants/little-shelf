@@ -105,22 +105,22 @@ const favId = k => { const mine = owned().filter(c => dexCard(c) && dexKeysOf(c)
 const isForTrade = c => !!c.copies?.some(k => k.spare);
 function tradeChips(c) {
   if (!c.copies?.length) return '';
-  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), free = c.copies.some(k => !used.has(k.id));
+  const used = usedKids(), free = c.copies.some(k => !used.has(k.id));
   return `<div class="chips trchips"><button class="chip" data-act="topack" data-id="${esc(c.id)}" aria-pressed="${!free}">${free ? W.toPack : W.inPack}</button><button class="chip" data-act="fortrade" data-id="${esc(c.id)}" aria-pressed="${isForTrade(c)}">${isForTrade(c) ? W.forTradeOn : W.forTradeOff}</button><button class="chip ${c.hold ? 'held' : ''}" data-act="hold" data-id="${esc(c.id)}" aria-pressed="${!!c.hold}">${c.hold ? W.heldFor(esc(c.hold.name)) + ' ✕' : W.holdFor}</button></div>`;
 }
 function toPackSheet(c) {
-  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), k = c.copies.slice().reverse().find(k => !used.has(k.id));
+  const used = usedKids(), k = c.copies.slice().reverse().find(k => !used.has(k.id));
   if (!k) { const pl = (st.pulls || []).find(x => x.items.some(i => i.id === c.id)); if (pl) { closePeek(); pullSheet(pl, false); } return; }
   const ps = livePulls().slice(0, 8);
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.toPackTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
    <div class="db"><p class="mute">${esc(c.name)}</p>
-   <button class="setrow" data-topack="new" data-id="${esc(c.id)}"><span>${W.newPack}</span><span class="mute">›</span></button>
-   ${ps.map(pl => { const items = pl.items.map(x => cards.get(x.id)).filter(Boolean), sid = packSet(items); return `<button class="setrow" data-topack="${pl.at}" data-id="${esc(c.id)}"><span>${esc([setName(sid) || items[0]?.setName || W.pack, boxOf(pl.box)?.name].filter(Boolean).join(' · '))}</span><span class="mute">${esc(fd(new Date(pl.at).toISOString().slice(0, 10)))} · ${W.nCards(items.length)}</span></button>`; }).join('')}</div>`;
+   <button class="setrow" data-topack="new" data-id="${esc(c.id)}"><span>${W.newHaul}</span><span class="mute">›</span></button>
+   ${ps.map(pl => `<button class="setrow" data-topack="${esc(String(haulId(pl)))}" data-id="${esc(c.id)}"><span>${esc(haulName(pl))}</span><span class="mute">${esc(fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)))} · ${W.nCards(haulCards(pl).length)}</span></button>`).join('')}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
 }
 function putInPack(c, which) {
-  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid))), k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (!k) return;
-  let pl = which === 'new' ? null : (st.pulls || []).find(x => String(x.at) === String(which));
+  const used = usedKids(), k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (!k) return;
+  let pl = which === 'new' ? null : haulOf(which);
   if (!pl) { pl = { at: Date.now(), at0: Date.now(), items: [] }; st.pulls = [pl, ...(st.pulls || [])]; }
   pl.items.push({ id: c.id, kid: k.id }); savePulls();
   $('#sheet').close(); toast(W.putInPack); if (peekId === c.id) drawPeek(c);
@@ -519,6 +519,7 @@ function row(c, right) {
 const route = () => { const h = decodeURIComponent(location.hash.slice(1)); const [v, ...rest] = h.split('/'); return { v: v || 'index', arg: rest.join('/') }; };
 let lastRoute = '';
 function render() {
+  migrateHauls();
   const r = route();
   if (peekId && r.v !== peekRoute) closePeek();
   const key = r.v + '/' + r.arg;
@@ -662,7 +663,7 @@ function binderCards(b) {
     default: { const ids = new Set(b.ids || []); return all.filter(c => ids.has(c.id)); }
   }
 }
-const cardSeg = v => `<div class="seg cardseg" role="group">${[['binder', W.myCards], ['sets', W.sets], ['packs', W.packsTab]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+const cardSeg = v => `<div class="seg cardseg" role="group">${[['binder', W.myCards], ['sets', W.sets], ['packs', W.haulsTab]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
 const switcher = k => `<button class="switch" data-act="pickbinder"><span class="mono mute">${W.binderOpen}</span><b>${esc(binderName(k))}</b><span class="chev">▾</span></button>`;
 let picking = false;
 function binderView() {
@@ -728,7 +729,7 @@ function binderPicker() {
    <div style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${opt('all', W.allCards, W.nCards(owned().length), owned())}
    <div class="band"><span class="mono">${W.yourBinders}</span></div>${[...binders.values()].sort((a, b) => a.name.localeCompare(b.name)).map(b => { const l = binderCards(b); return opt('b:' + b.id, b.name, W.nCards(l.length), l); }).join('') || `<p class="hint" style="padding:0 18px">${W.noBinders}</p>`}
    <div class="pad"><button data-act="newbinder">${W.newBinder}</button></div>
-   ${(st.pulls || []).length ? `<div class="band"><span class="mono">${W.yourPacks}</span></div><button class="lr bpick" data-act="packs" style="grid-template-columns:1fr auto"><div><h3>${W.yourPacks}</h3><span class="mono mute">${W.packsN(st.pulls.length)}</span></div><span class="r">›</span></button>` : ''}</div>`;
+   ${(st.pulls || []).length ? `<div class="band"><span class="mono">${W.yourHauls}</span></div><button class="lr bpick" data-act="packs" style="grid-template-columns:1fr auto"><div><h3>${W.yourHauls}</h3><span class="mono mute">${W.haulsN(st.pulls.length)}</span></div><span class="r">›</span></button>` : ''}</div>`;
   $('#sheet').showModal();
 }
 function binderSheet(id) {
@@ -1337,8 +1338,8 @@ function findView() {
 function searchSheet(q = '') {
   $('#dlg').innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
    <div class="pad"><div class="addgo"><button class="pri" data-act="scan">${W.scanOne}</button><button data-act="fillset">${W.fillSet}</button></div>
-   <button class="packgo" data-act="${st.pack ? 'close' : 'packstart'}"><b>${st.pack ? W.packOpen : W.openPacks}</b><span>${st.pack ? W.packOpenHint : W.openPacksHint}</span></button>
-   <div class="row" style="margin-top:8px"><span class="sp"></span><button class="lnk" data-act="packs">${W.yourPacks}</button></div>
+   <button class="packgo" data-act="${st.pack ? 'close' : 'packstart'}"><b>${st.pack ? W.packOpen : W.newHaul}</b><span>${st.pack ? W.packOpenHint : W.newHaulHint}</span></button>
+   <div class="row" style="margin-top:8px"><span class="sp"></span><button class="lnk" data-act="packs">${W.yourHauls}</button></div>
    ${recentSets()}
    <label class="search" style="margin-top:18px"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.searchHint}" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label><p class="hint" style="margin-top:8px">${W.searchNum}</p></div><div id="sres"></div>`;
   $('#dlg').showModal();
@@ -2107,7 +2108,7 @@ function lookSheet() {
 function menuSheet() {
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.menuTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div><div class="db">
    <p class="hint">${W.saveNote}${st.lastBackup ? ' Last copy: ' + fd(new Date(st.lastBackup).toISOString().slice(0, 10)) + '.' : ''}</p>
-   <div class="opts"><button data-act="backup">${W.saveCopy}</button><button data-act="settings">${W.settings}</button><button data-act="packs">${W.yourPacks}</button><button data-act="help">${W.helpTitle}</button></div>
+   <div class="opts"><button data-act="backup">${W.saveCopy}</button><button data-act="settings">${W.settings}</button><button data-act="packs">${W.yourHauls}</button><button data-act="help">${W.helpTitle}</button></div>
    <p class="hint">${W.install}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
@@ -2168,7 +2169,7 @@ async function restore(file) {
     for (const x of d.binders || []) if (x && typeof x.id === 'string' && x.rule) putBinder(x);
     for (const [id, u] of Object.entries(d.pics || {})) if (typeof u === 'string' && imgOf(u)) putPic(id, u);
     if (d.fav && typeof d.fav === 'object') { st.fav = Object.assign({}, st.fav, d.fav); prefs(); }
-    if (Array.isArray(d.pulls)) { const seen = new Set((st.pulls || []).map(p => p.at)); st.pulls = [...(st.pulls || []), ...d.pulls.filter(p => !seen.has(p.at))].sort((a, b) => b.at - a.at).slice(0, 400); if (Array.isArray(d.places)) st.places = d.places; if (Array.isArray(d.boxes)) { const have = new Set((st.boxes || []).map(b => b.id)); st.boxes = [...(st.boxes || []), ...d.boxes.filter(b => !have.has(b.id))]; } prefs(); }
+    if (Array.isArray(d.pulls)) { const seen = new Set((st.pulls || []).map(p => p.at)); st.pulls = [...(st.pulls || []), ...d.pulls.filter(p => !seen.has(p.at))].sort((a, b) => b.at - a.at).slice(0, 400); if (Array.isArray(d.places)) st.places = d.places; st.haulV = 0; if (Array.isArray(d.boxes)) { const have = new Set((st.boxes || []).map(b => b.id)); st.boxes = [...(st.boxes || []), ...d.boxes.filter(b => !have.has(b.id))]; } prefs(); }
     $('#sheet').close(); render(); toast(W.restored(d.cards.length));
   } catch (e) { toast(W.badFile); }
 }
@@ -2318,38 +2319,33 @@ document.addEventListener('click', async e => {
   if (d.act === 'sharemissing') return shareMissingSheet();
   if (d.act === 'missingpic') return shareMissingPic();
   if (d.act === 'missingtext') return shareMissingText();
-  if (d.act === 'packstart') { $('#sheet').open && $('#sheet').close(); return packStart(); }
+  if (d.act === 'packstart') { return packStart(); }
+  if (d.act === 'haulmore') { if (pullSheet.cur) packStart(pullSheet.cur); return; }
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
-  if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; return; }
-  if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
-  if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; savePulls(); pullSheet(pl); } return; }
-  if (d.pkzoom) { const ids = [...new Set($$('#sheet [data-pkzoom]').map(x => x.dataset.pkzoom))]; zoomList = ids; zoomAt = Math.max(0, ids.indexOf(d.pkzoom)); drawZoom(); return; }
   if (d.pkimg) { const pl = pullSheet.cur; if (pl) { pl.img = +d.pkimg; if (pl.at0) putPic(packPicId(pl), ''); savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkphoto') { const pl = pullSheet.cur; if (pl) { if (!pl.at0) { pl.at0 = Date.now(); savePulls(); } pickPic(packPicId(pl), () => pullSheet(pl, true)); } return; }
   if (d.act === 'pkphotorm') { const pl = pullSheet.cur; if (pl && pl.at0) { putPic(packPicId(pl), ''); pullSheet(pl, true); } return; }
-  if (d.pbox != null) { const pl = pullSheet.cur; if (pl) { pl.box = d.pbox || ''; savePulls(); pullSheet(pl, true); } return; }
-  if (d.pboxkind) { if (pullSheet.cur) addBox(pullSheet.cur, d.pboxkind); return; }
-  if (d.act === 'pboxadd') { if (pullSheet.cur) addBox(pullSheet.cur); return; }
-  if (d.boxedit) { boxSheet(d.boxedit, null); return; }
-  if (d.act === 'boxdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const back = boxSheet.back; boxSheet.back = null; if (back) pullSheet(back, true); else { $('#sheet').close(); } return; }
-  if (d.boxoff != null) { const b = boxSheet.cur; if (b) { b.off = d.boxoff === '1'; prefs(); boxSheet(b.id); } return; }
-  if (d.boxwhere != null) { const b = boxSheet.cur; if (b) { b.where = b.where === d.boxwhere ? '' : d.boxwhere; prefs(); boxSheet(b.id); } return; }
-  if (d.boxprod) { const b = boxSheet.cur; if (b) { const o = SEALED?.[d.sid]; const it = o?.l.find(x => String(x[0]) === d.boxprod); b.p = +d.boxprod; b.pname = it?.[1] || ''; b.pset = o?.n || ''; b.psid = d.sid; b.off = true; if (/^(blister|checklane blister|3-pack blister|elite trainer box|booster bundle|booster box|collection box|tin|mystery box|other)( \d+)?$/i.test(b.name)) b.name = b.pname || b.name; prefs(); boxSheet(b.id); } return; }
-  if (d.act === 'boxprodrm') { const b = boxSheet.cur; if (b) { delete b.p; delete b.pname; delete b.pset; delete b.psid; prefs(); boxSheet(b.id); } return; }
-  if (d.act === 'boxedit2') { const pl = pullSheet.cur; if (pl && boxOf(pl.box)) boxSheet(pl.box, pl); return; }
-  if (d.act === 'boxrm') { const was = (st.boxes || []).slice(), lp = (st.pulls || []).filter(pl => pl.box === d.id); st.boxes = was.filter(b => b.id !== d.id); lp.forEach(pl => { pl.box = ''; }); prefs(); { const back = boxSheet.back; boxSheet.back = null; if (back) pullSheet(back, true); else $('#sheet').close(); } toastUndo(W.boxRemoved, () => { st.boxes = was; lp.forEach(pl => { pl.box = d.id; }); prefs(); if (route().v === 'packs') keepScroll(render); }); return; }
+  if (d.boxoff != null) { const pl = pullSheet.cur; if (pl) { pl.off = d.boxoff === '1'; savePulls(); pullSheet(pl, true); } return; }
+  if (d.hwhere != null) { const pl = pullSheet.cur; if (pl) { pl.where = pl.where === d.hwhere ? '' : d.hwhere; savePulls(); pullSheet(pl, true); } return; }
+  if (d.boxprod) { const pl = pullSheet.cur; if (pl) { const o = SEALED?.[d.sid], it = o?.l.find(x => String(x[0]) === d.boxprod); pl.p = +d.boxprod; pl.pname = it?.[1] || ''; pl.pset = o?.n || ''; pl.psid = d.sid; pl.off = true; savePulls(); pullSheet(pl, true); } return; }
+  if (d.act === 'boxprodrm') { const pl = pullSheet.cur; if (pl) { delete pl.p; delete pl.pname; delete pl.pset; delete pl.psid; savePulls(); pullSheet(pl, true); } return; }
   if (d.act === 'pkn') { const pl = pullSheet.cur; if (pl) { pl.n = Math.max(1, Math.min(99, (pl.n || 1) + +d.n)); savePulls(); pullSheet(pl, true); } return; }
-  if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id }))); savePulls(); toast(W.packAddedN(add.length)); pullSheet(pl, true); } return; }
+  if (d.act === 'pkaddday') { const pl = pullSheet.cur; if (pl) { const add = dayCopies(pl); pl.items.push(...add.map(({ c, k }) => ({ id: c.id, kid: k.id }))); savePulls(); toast(W.packAddedN(add.length)); pullAddSheet.redraw = null; pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
-  if (d.act === 'pkeditdone') { const i = $('#pwhere'); if (pullSheet.cur && i) setPackWhere(pullSheet.cur, i.value); if (pullSheet.cur) pullSheet(pullSheet.cur, false); return; }
-  if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
+  if (d.act === 'pkeditdone') { const a = document.activeElement; if (a && a.blur) a.blur(); const pl = pullSheet.cur; if (pl) { if (!liveItems(pl).length) { if (!pl.items.length) { st.pulls = (st.pulls || []).filter(x => x !== pl); prefs(); } pullSheet.cur = null; $('#sheet').close(); if (route().v === 'packs') render(); } else pullSheet(pl, false); } return; }
+  if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); if (x) toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
   if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur); return; }
   if (d.act === 'pkback') { pullAddSheet.redraw = null; if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id }); savePulls(); toast(W.packAdded(c.name)); } if (pullAddSheet.redraw) pullAddSheet.redraw(); else pullSheet(pl, true); } return; }
-  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.packDeleted, () => { st.pulls = was; prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
-  if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
-  if (d.pull !== undefined) { return pullSheet(livePulls()[+d.pull]); }
+  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.haulDeleted, () => { st.pulls = was; prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
+  if (d.pull !== undefined) { return pullSheet(haulOf(d.pull)); }
+  if (d.act === 'topack') { const c = cards.get(d.id); if (c) toPackSheet(c); return; }
+  if (d.topack) { const c = cards.get(d.id); if (c) putInPack(c, d.topack); return; }
+  if (d.act === 'packfrom') { const pl = { at: Date.now(), at0: Date.now(), items: [] }; st.pulls = [pl, ...(st.pulls || [])]; savePulls(); pullSheet(pl, true); pullAddSheet(pl); return; }
+  if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; return; }
+  if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
+  if (d.pkzoom) { const ids = [...new Set($$('#sheet [data-pkzoom]').map(x => x.dataset.pkzoom))]; zoomList = ids; zoomAt = Math.max(0, ids.indexOf(d.pkzoom)); drawZoom(); return; }
   if (d.act === 'tradenight') return tradeNight();
   if (d.act === 'tngive') return tnGivePicker();
   if (d.tngive) { const c = cards.get(d.tngive); if (c) tn.give.push({ id: c.id, name: c.name, setId: c.setId, setName: c.setName, num: c.num, print: (c.copies.find(k => k.spare) || c.copies[0])?.print }); $('#sheet').close(); return tradeNight(); }
@@ -2358,9 +2354,6 @@ document.addEventListener('click', async e => {
   if (d.act === 'tnclear') { tn.give = []; tn.get = []; return tradeNight(); }
   if (d.act === 'tndone') return tnMake();
   if (d.act === 'upsok') { priceSeen(tradeLists().avail); $('#ups').innerHTML = ''; drawTradeList(); return; }
-  if (d.act === 'topack') { const c = cards.get(d.id); if (c) toPackSheet(c); return; }
-  if (d.topack) { const c = cards.get(d.id); if (c) putInPack(c, d.topack); return; }
-  if (d.act === 'packfrom') { const pl = { at: Date.now(), at0: Date.now(), items: [] }; st.pulls = [pl, ...(st.pulls || [])]; savePulls(); pullSheet(pl, true); pullAddSheet(pl); return; }
   if (d.act === 'scansound') { st.sound = !st.sound; prefs(); const b = $('#scan .soundb'); if (b) { b.textContent = st.sound ? W.soundOn : W.soundOff; b.setAttribute('aria-pressed', st.sound); } if (st.sound) buzz(true); return; }
   if (d.act === 'sethaptic') { st.haptic = st.haptic === false; prefs(); if (st.haptic) tap(); settingsSheet(); return; }
   if (d.act === 'setsound') { st.sound = !st.sound; prefs(); settingsSheet(); return; }
@@ -2493,8 +2486,38 @@ async function shareMissingText() {
 }
 
 /* ---------- Pull log: log a pack, then see what you pulled ---------- */
-function packStart() {
-  st.pack = { at: Date.now() }; prefs(); if ($('#dlg').open) $('#dlg').close(); drawPackBar(); toast(W.packStarted);
+/* ---------- Hauls: one record per thing you got (a pack, a tin, a box, a trade), with its cards ---------- */
+const haulId = pl => pl.at0 || pl.at;
+const haulOf = id => (st.pulls || []).find(x => String(haulId(x)) === String(id));
+const liveItems = pl => pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid));
+const haulCards = pl => liveItems(pl).map(x => cards.get(x.id));
+const haulValue = pl => liveItems(pl).reduce((a, x) => { const c = cards.get(x.id), k = c.copies.find(k => k.id === x.kid); return a + (copyValue(c, k) || 0); }, 0);
+function haulName(pl) {
+  if (pl.name) return pl.name;
+  if (pl.pname) return pl.pname;
+  const sid = packSet(haulCards(pl)), sn = setName(sid) || haulCards(pl)[0]?.setName || '';
+  return [sn, pl.kind].filter(Boolean).join(' · ') || W.haul;
+}
+const haulPlaces = () => [...new Set((st.pulls || []).map(x => (x.where || '').trim()).filter(Boolean))].slice(0, 6);
+const usedKids = () => new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid)));
+/* Older packs and boxes become hauls: each box with its packs turns into one haul. */
+function migrateHauls() {
+  if (st.haulV === 1) return;
+  const boxes = st.boxes || [], ps = (st.pulls || []).slice();
+  for (const b of boxes) {
+    const mine = ps.filter(pl => pl.box === b.id).sort((a, c) => a.at - c.at); if (!mine.length) continue;
+    const h = mine[0];
+    for (const o of mine.slice(1)) { h.items.push(...o.items); h.n = (h.n || 1) + (o.n || 1); ps.splice(ps.indexOf(o), 1); }
+    if (mine.length > 1) h.n = mine.reduce((a, o) => a + (o.n || 1), 0);
+    Object.assign(h, { name: b.name, got: b.got || h.got, where: h.where || b.where || '', note: [h.note, b.note].filter(Boolean).join(' · ') });
+    for (const k of ['p', 'pname', 'pset', 'psid', 'off', 'maker']) if (b[k] != null) h[k] = b[k];
+  }
+  for (const pl of ps) { delete pl.box; if (!pl.at0) pl.at0 = pl.at; }
+  st.pulls = ps.sort((a, b) => b.at - a.at); st.haulV = 1; prefs();
+}
+function packStart(haul) {
+  st.pack = { at: Date.now() }; if (haul) st.pack.haul = haulId(haul);
+  prefs(); if ($('#dlg').open) $('#dlg').close(); if ($('#sheet').open) $('#sheet').close(); drawPackBar(); toast(haul ? W.haulAdding(haulName(haul)) : W.packStarted);
 }
 function packCards() {
   if (!st.pack) return [];
@@ -2506,113 +2529,95 @@ function drawPackBar() {
   let b = $('#packbar');
   if (!st.pack) { if (b) b.hidden = true; document.body.classList.remove('packing'); return; }
   if (!b) { b = document.createElement('div'); b.id = 'packbar'; b.className = 'packbar'; document.body.appendChild(b); }
-  const n = packCards().length;
+  const n = packCards().length, h = st.pack.haul && haulOf(st.pack.haul);
   b.hidden = false; document.body.classList.add('packing');
-  b.innerHTML = `<span><b>${W.packOpen}</b> · ${W.nCards(n)}</span><span class="sp"></span><button class="lnk" data-act="packcancel">${W.cancel}</button><button class="pri" data-act="packdone">${W.done}</button>`;
+  b.innerHTML = `<span><b>${h ? esc(W.addingTo(haulName(h))) : W.packOpen}</b> · ${W.nCards(n)}</span><span class="sp"></span><button class="lnk" data-act="packcancel">${W.cancel}</button><button class="pri" data-act="packdone">${W.done}</button>`;
 }
 function packDone() {
-  const got = packCards();
-  st.pulls = [{ at: st.pack.at, end: Date.now(), items: got.map(({ c, k }) => ({ id: c.id, kid: k.id })) }, ...(st.pulls || [])].slice(0, 400);
+  const got = packCards(), items = got.map(({ c, k }) => ({ id: c.id, kid: k.id }));
+  const h = st.pack.haul && haulOf(st.pack.haul);
+  if (h) { h.items.push(...items); st.pack = null; savePulls(); drawPackBar(); pullSheet(h, false); return; }
+  const pl = { at: st.pack.at, at0: st.pack.at, end: Date.now(), items };
+  st.pulls = [pl, ...(st.pulls || [])].slice(0, 400);
   st.pack = null; prefs(); drawPackBar();
-  // Nothing added since the pack was started (say, it was opened before logging): pick the cards you already added.
-  if (got.length) pullSheet(st.pulls[0]); else { pullSheet(st.pulls[0], true); pullAddSheet(st.pulls[0]); }
+  // A new haul opens ready to fill in. Nothing added yet (opened before logging): pick the cards you already added.
+  pullSheet(pl, true); if (!got.length) pullAddSheet(pl);
 }
 function pullSheet(pl, edit) {
+  if (!pl) return;
   if (edit === undefined) edit = pullSheet.cur === pl && pullSheet.edit;
   pullSheet.cur = pl; pullSheet.edit = !!edit;
   const items = pl.items.map((x, n) => ({ n, c: cards.get(x.id), k: cards.get(x.id)?.copies.find(k => k.id === x.kid) })).filter(x => x.c && x.k);
   const vals = items.map(({ c, k }) => copyValue(c, k)), total = vals.reduce((a, v) => a + (v || 0), 0);
   const best = items.map((x, i) => [x, vals[i] || 0]).sort((a, b) => b[1] - a[1])[0];
-  const sets = [...new Set(items.map(x => x.c.setName))].join(', ');
-  const day = new Date(pl.at).toISOString().slice(0, 10);
+  const opened = new Date(pl.at).toISOString().slice(0, 10);
   const grid = `<div class="grid" style="padding:0">${items.map(({ n, c, k }, i) => edit
     ? `<button class="tile" data-pkrm="${n}" aria-label="${esc(W.packRemove(c.name))}">${cardFace(c, { heart: false })}<span class="tick" style="background:var(--coral)">✕</span><div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}</div></button>`
     : `<button class="tile" data-pkzoom="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(W.printNames[k.print] || '')}${vals[i] != null ? ' · ' + money(vals[i]) : ''}</div></button>`).join('')}</div>`;
-  $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? W.editPack : W.youPulled(items.length)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
-   <div class="db">${edit ? `
-   <label class="f">${W.packDate}<input id="pdate" type="date" value="${day}" max="${today()}"></label>
-   ${packPicRow(pl, items.map(x => x.c))}
-   <div class="pk-row"><span class="mono mute" style="width:auto">${W.packCount}</span><span class="sp"></span><div class="stepper"><button data-act="pkn" data-n="-1" aria-label="−">−</button><b>${pl.n || 1}</b><button data-act="pkn" data-n="1" aria-label="+">+</button></div></div>
-   ${boxRow(pl)}
-   <div class="pk-row" style="display:block"><span class="mono mute">${W.packKind}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.packKinds.map(k => `<button class="chip" data-pkind="${esc(k)}" aria-pressed="${pl.kind === k}">${esc(k)}</button>`).join('')}</div></div>
-   <div class="pk-row" style="display:block"><span class="mono mute">${W.packWhere}</span><label class="search" style="margin:8px 0 0"><input id="pwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
-   ${(st.places || []).length ? `<div class="chips" style="margin-top:8px">${st.places.slice(0, 6).map(w => `<button class="chip" data-pwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
+  const maker = pl.off === false ? (pl.maker || W.makerOther) : pl.p ? W.officialShort : '';
+  const row = (l, v) => v ? `<div class="hrowf"><span class="mono mute">${l}</span><span>${v}</span></div>` : '';
+  const vsPaid = pl.paid ? (total >= pl.paid ? 'up' : 'dn') : '';
+  $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? W.editHaul : esc(haulName(pl))}</h2><button class="menu" data-act="${edit ? 'pkeditdone' : 'close'}" aria-label="${W.close}">✕</button></div>
+   <div class="db">${edit ? haulForm(pl) + `
    <div><span class="mono mute">${W.packCardsEdit}</span><p class="hint" style="margin:4px 0 8px">${W.packRmHint}</p>${grid}<button style="margin-top:12px" data-act="pkadd">${W.packAddCard}</button></div>
-   <button class="plain" data-act="pkdel">${W.packDelete}</button>`
-   : `<p class="mute">${[pl.n > 1 ? W.packsN(pl.n) : '', sets, fd(day), pl.kind, boxOf(pl.box)?.name, pl.where].filter(Boolean).map(esc).join(' · ')}</p>
-   <div class="row"><span class="mono mute">${W.packValue}</span><span class="sp"></span><b class="price">${total ? '≈ ' + money(total) : W.noPrice}</b></div>
+   <button class="plain" data-act="pkdel">${W.haulDelete}</button>`
+   : `${row(W.haulWhat, esc([pl.pname && pl.pname !== haulName(pl) ? pl.pname : '', maker, pl.n > 1 ? W.packsN(pl.n) : ''].filter(Boolean).join(' · ')))}
+   ${row(W.haulBought, esc([pl.got ? fd(pl.got) : '', pl.where, pl.paid ? money(pl.paid) : ''].filter(Boolean).join(' · ')))}
+   ${row(W.haulOpened, esc(fd(opened)))}
+   ${pl.note ? row(W.boxNote, esc(pl.note)) : ''}
+   <div class="row"><span class="mono mute">${W.nCards(items.length)}</span><span class="sp"></span><b class="price ${vsPaid}">${total ? '≈ ' + money(total) : W.noPrice}</b></div>
    ${best && best[1] ? `<p>${W.bestPull(esc(best[0].c.name), money(best[1]))}</p>` : ''}
-   ${!pl.kind && !pl.where && !boxOf(pl.box) ? `<p class="hint">${W.packAddDetails}</p>` : ''}${grid}`}</div>
-   <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="packs">${W.allPacks}</button><button class="pri" data-act="pkedit">${W.editPack}</button>`}</div>`;
+   ${!pl.got && !pl.where && !pl.paid && !pl.name ? `<p class="hint">${W.haulAddDetails}</p>` : ''}${grid}`}</div>
+   <div class="foot">${edit ? `<span></span><button class="pri" data-act="pkeditdone">${W.done}</button>` : `<button data-act="haulmore">${W.haulMore}</button><button class="pri" data-act="pkedit">${W.edit}</button>`}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
-  if (edit) {
-    const nb = $('#pboxnew'); if (nb) nb.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addBox(pl); } };
-    const i = $('#pwhere'); i.onchange = () => setPackWhere(pl, i.value); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
-    $('#pdate').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { pl.at = new Date(v + 'T12:00:00').getTime(); savePulls(); } };
-  }
+  if (edit) haulFormWire(pl);
 }
-function packPicRow(pl, list) {
-  const sid = packSet(list), ch = packChoices(sid), own = pl.at0 && PICS.has(packPicId(pl)), cur = own ? 'own' : (pl.img || ch[0] || '');
-  return `<div class="pk-row" style="display:block"><span class="mono mute">${W.packPicture}</span>
-   <div class="packpicks">${ch.map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
-   <p class="picrow" style="margin-top:6px"><button class="lnk" data-act="pkphoto">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphotorm">${W.picRemove}</button>` : ''}</p>${ch.length ? '' : `<p class="hint">${W.packNoPics}</p>`}</div>`;
-}
-const boxOf = id => (st.boxes || []).find(b => b.id === id);
-function boxRow(pl) {
-  const bx = st.boxes || [];
-  return `<div class="pk-row" style="display:block"><span class="mono mute">${W.cameIn}</span><p class="hint" style="margin:4px 0 0">${W.cameInHint}</p>
-   <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-pbox="" aria-pressed="${!boxOf(pl.box)}">${W.noBox}</button>${bx.map(b => `<button class="chip" data-pbox="${esc(b.id)}" aria-pressed="${pl.box === b.id}">${esc(b.name)}</button>`).join('')}</div>
-   ${boxOf(pl.box) ? `<p class="picrow" style="margin-top:8px"><button class="lnk" data-act="boxedit2">${W.boxDetails(boxOf(pl.box).name)}</button></p>` : ''}
-   <div class="mono mute" style="margin-top:14px;font-size:11px;display:block;width:100%">${W.newBox}</div>
-   <div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.boxKinds.map(k => `<button class="chip" data-pboxkind="${esc(k)}">+ ${esc(k)}</button>`).join('')}</div>
-   <div class="row" style="gap:8px;margin-top:8px"><label class="search" style="margin:0;flex:1"><input id="pboxnew" type="text" placeholder="${W.newBoxHint}" autocomplete="off" enterkeyhint="done"></label><button data-act="pboxadd">${W.add}</button></div></div>`;
-}
-function addBox(pl, kind) {
-  const i = $('#pboxnew'), note = (i?.value || '').trim(); if (!kind && !note) { i?.focus(); return; }
-  const name = kind ? (note ? kind + ' · ' + note : W.boxNameOf(kind, (st.boxes || []).filter(b => b.kind === kind).length)) : note;
-  const b = { id: 'b' + Date.now().toString(36), name, kind: kind || '', at: Date.now() };
-  st.boxes = [...(st.boxes || []), b]; pl.box = b.id; savePulls(); boxSheet(b.id, pl);
-}
-let SEALED = null;
-const sealedP = () => SEALED ? Promise.resolve(SEALED) : getJSON(new URL('data/sealed.json', location.href).href, 15000).then(j => (SEALED = j || {})).catch(() => (SEALED = {}));
-function boxSheet(id, back) {
-  const b = boxOf(id); if (!b) return;
-  if (back !== undefined) boxSheet.back = back;
-  const places = (st.places || []).slice(0, 6);
-  $('#sheet').innerHTML = `<div class="dh"><h2>${W.editBox}</h2><button class="menu" data-act="boxdone" aria-label="${W.close}">✕</button></div>
-   <div class="db"><label class="f">${W.boxName}<input id="boxname" type="text" value="${esc(b.name)}" autocomplete="off" enterkeyhint="done"></label>
+function haulForm(pl) {
+  const places = haulPlaces(), opened = new Date(pl.at).toISOString().slice(0, 10);
+  return `<label class="f">${W.haulName}<input id="hname" type="text" value="${esc(pl.name || '')}" placeholder="${esc(haulName(pl))}" autocomplete="off" enterkeyhint="done"></label>
    <div><span class="mono mute">${W.boxProduct}</span>
-   ${b.p ? `<div class="boxprod"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+b.p}_200w.jpg" alt="" onerror="this.remove()"><div><b>${esc(b.pname || '')}</b><span class="mono mute">${esc(b.pset || '')}</span><button class="lnk" data-act="boxprodrm">${W.boxProdRm}</button></div></div>`
+   ${pl.p ? `<div class="boxprod"><img src="${packThumb(pl.p)}" alt="" onerror="this.remove()"><div><b>${esc(pl.pname || '')}</b><span class="mono mute">${esc(pl.pset || '')}</span><button class="lnk" data-act="boxprodrm">${W.boxProdRm}</button></div></div>`
    : `<p class="hint" style="margin:4px 0 8px">${W.boxProductHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="boxpq" type="search" placeholder="${W.boxProductFind}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="boxpres"></div>`}</div>
-   <div><span class="mono mute">${W.boxMaker}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-boxoff="1" aria-pressed="${b.off !== false}">${W.makerOfficial}</button><button class="chip" data-boxoff="0" aria-pressed="${b.off === false}">${W.makerOther}</button></div>
-   ${b.off === false ? `<label class="search" style="margin:8px 0 0"><input id="boxmaker" type="text" placeholder="${W.makerHint}" value="${esc(b.maker || '')}" autocomplete="off" enterkeyhint="done"></label>` : ''}</div>
-   <label class="f">${W.boxGot}<input id="boxgot" type="date" value="${esc(b.got || '')}" max="${today()}"></label>
-   <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="boxwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(b.where || '')}" autocomplete="off" enterkeyhint="done"></label>
-   ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-boxwhere="${esc(w)}" aria-pressed="${b.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
-   <label class="f">${W.boxNote}<textarea id="boxnote" rows="2" placeholder="${W.boxNoteHint}">${esc(b.note || '')}</textarea></label>
-   <p class="hint">${W.boxRmHint}</p><button class="plain" data-act="boxrm" data-id="${esc(b.id)}">${W.boxRemove}</button></div>
-   <div class="foot"><span></span><button class="pri" data-act="boxdone">${W.done}</button></div>`;
-  boxSheet.cur = b;
-  if (!$('#sheet').open) $('#sheet').showModal();
-  const save = () => { prefs(); };
-  const on = (sel, f) => { const e = $(sel); if (e) { e.onchange = () => { f(e.value); save(); }; if (e.tagName === 'INPUT') e.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); e.blur(); } }; } };
-  on('#boxname', v => { if (v.trim()) b.name = v.trim(); });
-  on('#boxmaker', v => { b.maker = v.trim(); });
-  on('#boxgot', v => { b.got = /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; });
-  on('#boxwhere', v => { b.where = v.trim(); if (b.where) st.places = [b.where, ...(st.places || []).filter(x => x.toLowerCase() !== b.where.toLowerCase())].slice(0, 12); });
-  on('#boxnote', v => { b.note = v.trim(); });
+   <div><span class="mono mute">${W.boxMaker}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible"><button class="chip" data-boxoff="1" aria-pressed="${pl.off !== false}">${W.makerOfficial}</button><button class="chip" data-boxoff="0" aria-pressed="${pl.off === false}">${W.makerOther}</button></div>
+   ${pl.off === false ? `<label class="search" style="margin:8px 0 0"><input id="boxmaker" type="text" placeholder="${W.makerHint}" value="${esc(pl.maker || '')}" autocomplete="off" enterkeyhint="done"></label>` : ''}</div>
+   <div class="pk-row"><span class="mono mute" style="width:auto">${W.packCount}</span><span class="sp"></span><div class="stepper"><button data-act="pkn" data-n="-1" aria-label="−">−</button><b>${pl.n || 1}</b><button data-act="pkn" data-n="1" aria-label="+">+</button></div></div>
+   <div class="row" style="gap:12px;align-items:flex-end"><label class="f" style="flex:1">${W.boxGot}<input id="hgot" type="date" value="${esc(pl.got || '')}" max="${today()}"></label><label class="f" style="width:110px">${W.haulPaid}<input id="hpaid" type="text" inputmode="decimal" value="${pl.paid ? esc(String(pl.paid)) : ''}" placeholder="$" autocomplete="off" enterkeyhint="done"></label></div>
+   <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="hwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
+   ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-hwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
+   <label class="f">${W.haulOpened}<input id="pdate" type="date" value="${opened}" max="${today()}"></label>
+   ${packPicRow(pl, haulCards(pl))}
+   <label class="f">${W.boxNote}<textarea id="hnote" rows="2" placeholder="${W.boxNoteHint}">${esc(pl.note || '')}</textarea></label>`;
+}
+function haulFormWire(pl) {
+  const on = (sel, f) => { const e = $(sel); if (!e) return; e.onchange = () => { f(e.value); savePulls(); }; if (e.tagName === 'INPUT') e.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); e.blur(); } }; };
+  on('#hname', v => { pl.name = v.trim(); });
+  on('#boxmaker', v => { pl.maker = v.trim(); });
+  on('#hgot', v => { pl.got = /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; });
+  on('#hpaid', v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); pl.paid = n > 0 ? +n.toFixed(2) : 0; });
+  on('#hwhere', v => { pl.where = v.trim(); });
+  on('#hnote', v => { pl.note = v.trim(); });
+  on('#pdate', v => { if (/^\d{4}-\d\d-\d\d$/.test(v)) pl.at = new Date(v + 'T12:00:00').getTime(); });
   const q = $('#boxpq');
   if (q) {
     const draw = () => {
       const ws = norm(q.value).split(' ').filter(Boolean), out = [];
-      if (ws.length && SEALED) for (const [sid, o] of Object.entries(SEALED)) for (const [pid, nm] of o.l) { const t = ' ' + norm(nm + ' ' + o.n) + ' '; if (ws.every(w => t.includes(' ' + w) || t.includes(w))) out.push([pid, nm, o.n, sid]); if (out.length > 40) break; }
-      $('#boxpres').innerHTML = !ws.length ? '' : SEALED ? (out.length ? out.slice(0, 30).map(([pid, nm, sn, sid]) => `<button class="boxprod pick" data-boxprod="${pid}" data-sid="${esc(sid)}"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+pid}_200w.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(nm)}</b><span class="mono mute">${esc(sn)}</span></div></button>`).join('') : `<p class="hint">${W.boxProdNone}</p>`) : `<p class="hint"><span class="spin"></span> ${W.searching}</p>`;
+      if (ws.length && SEALED) for (const [sid, o] of Object.entries(SEALED)) { for (const [pid, nm] of o.l) { const t = ' ' + norm(nm + ' ' + o.n) + ' '; if (ws.every(w => t.includes(w))) out.push([pid, nm, o.n, sid]); } if (out.length > 40) break; }
+      if (!$('#boxpres')) return;
+      $('#boxpres').innerHTML = !ws.length ? '' : SEALED ? (out.length ? out.slice(0, 30).map(([pid, nm, sn, sid]) => `<button class="boxprod pick" data-boxprod="${pid}" data-sid="${esc(sid)}"><img src="${packThumb(pid)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(nm)}</b><span class="mono mute">${esc(sn)}</span></div></button>`).join('') : `<p class="hint">${W.boxProdNone}</p>`) : `<p class="hint"><span class="spin"></span> ${W.searching}</p>`;
     };
     q.oninput = draw; sealedP().then(draw);
   }
 }
+let SEALED = null;
+const sealedP = () => SEALED ? Promise.resolve(SEALED) : getJSON(new URL('data/sealed.json', location.href).href, 15000).then(j => (SEALED = j || {})).catch(() => (SEALED = {}));
+function packPicRow(pl, list) {
+  const sid = packSet(list), ch = packChoices(sid), own = pl.at0 && PICS.has(packPicId(pl)), cur = own ? 'own' : (pl.img || ch[0] || '');
+  return `<div class="pk-row" style="display:block"><span class="mono mute">${W.packPicture}</span>
+   <div class="packpicks">${pl.p ? `<button class="packpick" data-pkimg="${pl.p}" aria-pressed="${cur === pl.p || (!own && !pl.img)}"><img src="${packThumb(pl.p)}" alt="" onerror="this.parentNode.remove()"></button>` : ''}${ch.filter(p => p !== pl.p).map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p && !pl.p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
+   <p class="picrow" style="margin-top:6px"><button class="lnk" data-act="pkphoto">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphotorm">${W.picRemove}</button>` : ''}</p></div>`;
+}
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
-/* Add a card you forgot to a pack: your cards, newest first, with a search box. */
+/* Add cards you already have to a haul: your cards, newest first, with a search box. */
 function pullAddSheet(pl) {
   let q = '';
   const inPack = new Set(pl.items.map(x => x.kid));
@@ -2622,27 +2627,20 @@ function pullAddSheet(pl) {
   };
   const day = dayCopies(pl);
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>
-   <div class="db">${day.length ? `<button data-act="pkaddday">${W.packAddDay(day.length, fd(new Date(pl.at).toISOString().slice(0, 10)))}</button>` : ''}<p class="hint">${W.packAddHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="pkq" type="search" placeholder="${W.filterHint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div id="pkaddgrid"></div></div>`;
-  $('#sheet').insertAdjacentHTML('beforeend', `<div class="foot"><span></span><button class="pri" data-act="pkback">${W.done}</button></div>`);
+   <div class="db">${day.length ? `<button data-act="pkaddday">${W.packAddDay(day.length, fd(new Date(pl.at).toISOString().slice(0, 10)))}</button>` : ''}<p class="hint">${W.packAddHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="pkq" type="search" placeholder="${W.filterHint}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><div id="pkaddgrid"></div></div>
+   <div class="foot"><span></span><button class="pri" data-act="pkback">${W.done}</button></div>`;
   $('#pkq').oninput = e => { q = e.target.value; draw(); };
   pullAddSheet.redraw = () => { inPack.clear(); pl.items.forEach(x => inPack.add(x.kid)); draw(); };
   draw();
 }
-/* Cards added the same day as a pack and not in any pack yet: for packs opened before they were logged. */
+/* Cards added the same day as a haul and not in any haul yet: for packs opened before they were logged. */
 function dayCopies(pl) {
   const d0 = new Date(pl.at); d0.setHours(0, 0, 0, 0); const a = d0.getTime(), b = a + 864e5;
-  const used = new Set((st.pulls || []).flatMap(x => x.items.map(i => i.kid)));
-  const out = [];
+  const used = usedKids(), out = [];
   for (const c of owned()) for (const k of c.copies) if ((k.added || 0) >= a && (k.added || 0) < b && !used.has(k.id)) out.push({ c, k });
   return out;
 }
-/* Where you got a pack: saved on the pack, and kept as a recent place to tap next time. */
-function setPackWhere(pl, w) {
-  w = String(w || '').trim(); pl.where = w;
-  if (w) st.places = [w, ...(st.places || []).filter(x => x.toLowerCase() !== w.toLowerCase())].slice(0, 12);
-  st.pulls = (st.pulls || []).slice(); prefs();
-}
-/* A pack's picture: the set's booster pack when TCGplayer has one, else the set logo, else the best card in it. */
+/* A haul's picture: the product, the pack art you picked, your photo, else the set's booster pack, the set logo, or the best card. */
 let PACKIMG = {};
 getJSON(new URL('data/packimg.json', location.href).href, 8000).then(j => { if (j) PACKIMG = j; }).catch(() => {});
 const packSet = items => { const n = new Map(); for (const c of items) n.set(c.setId, (n.get(c.setId) || 0) + 1); return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
@@ -2651,28 +2649,32 @@ const packThumb = p => `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.j
 const packPicId = pl => 'pack:' + pl.at0;
 function packPic(sid, items, pl) {
   if (pl && pl.at0 && PICS.has(packPicId(pl))) return `<span class="packpic"><img src="${PICS.get(packPicId(pl))}" alt=""></span>`;
-  const p = (pl && pl.img) || packChoices(sid)[0];
-  if (p) return `<span class="packpic"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"></span>`;
+  const p = (pl && (pl.img || pl.p)) || packChoices(sid)[0];
+  if (p) return `<span class="packpic"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"></span>`;
   const logo = imgOf(SETMETA[sid]?.logo || (SETS || []).find(x => x.id === sid)?.logo || '', '').replace(/\/\.webp$/, '.webp');
   if (logo) return `<span class="packpic logo"><img src="${logo}" alt="" loading="lazy" onerror="this.remove()"></span>`;
   const best = items.slice().sort((a, b) => (unitVal(b) || 0) - (unitVal(a) || 0))[0];
   return best ? cardFace(best, { heart: false }) : '<span class="packpic"></span>';
 }
-const livePulls = () => (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
-function packGrid(ps, all) {
-  return `<div class="grid packgrid">${ps.map(pl => { const i = all.indexOf(pl); const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, pl.n > 1 ? W.packsN(pl.n) : '', W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
-}
-/* Packs: the third part of the Cards tab. */
+const livePulls = () => (st.pulls || []).filter(pl => liveItems(pl).length);
+/* Hauls: the third part of the Cards tab. One list, newest first, by month. */
 function packsView() {
+  if ((st.pulls || []).some(pl => !pl.items.length && pl !== pullSheet.cur)) { st.pulls = st.pulls.filter(pl => pl.items.length || pl === pullSheet.cur); prefs(); }
   const ps = livePulls();
-  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.packsN(ps.reduce((a, pl) => a + (pl.n || 1), 0))}</span></div>` : ''}`);
-  const val = l => l.reduce((a, pl) => a + pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).reduce((t, x) => t + (unitVal(cards.get(x.id)) || 0), 0), 0);
-  const groups = (st.boxes || []).map(b => [b, ps.filter(pl => pl.box === b.id)]).filter(g => g[1].length).sort((a, b) => Math.max(...b[1].map(p => p.at)) - Math.max(...a[1].map(p => p.at)));
-  const loose = ps.filter(pl => !boxOf(pl.box));
-  let h = groups.map(([b, l]) => { const v = val(l); const sub = [b.off === false ? (b.maker || W.makerOther) : b.p ? W.officialShort : '', b.got ? W.boughtOn(fd(b.got)) : '', b.where].filter(Boolean).map(esc).join(' · ');
-    return `<div class="band boxband"><button class="tx" data-boxedit="${esc(b.id)}"><span class="mono">${esc(b.name)}<b>${[W.packsN(l.reduce((a, pl) => a + (pl.n || 1), 0)), v ? '≈ ' + money(v) : ''].filter(Boolean).join(' · ')}</b></span></button></div>${sub ? `<p class="boxsub mono mute">${sub}</p>` : ''}${packGrid(l, ps)}`; }).join('');
-  if (loose.length) h += (groups.length ? `<div class="band"><span class="mono">${W.loosePacks}</span></div>` : '') + packGrid(loose, ps);
-  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button><button data-act="packfrom">${W.packFrom}</button></div>${h}`);
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.haulsN(ps.length)}</span></div>` : ''}`);
+  const month = pl => (pl.got || new Date(pl.at).toISOString()).slice(0, 7);
+  const sum = l => { const paid = l.reduce((a, pl) => a + (pl.paid || 0), 0), got = l.reduce((a, pl) => a + haulValue(pl), 0); return { paid, got }; };
+  const nowM = new Date().toISOString().slice(0, 7), mine = ps.filter(pl => month(pl) === nowM), all = sum(ps), cur = sum(mine);
+  const stat = (label, s) => `<div class="hstat"><span class="mono mute">${label}</span>${s.paid ? `<b>${W.paidX(money(s.paid))}</b>` : ''}<b class="${s.paid ? (s.got >= s.paid ? 'up' : 'dn') : ''}">${W.pulledX(money(s.got))}</b></div>`;
+  let h = ps.length ? `<div class="hstats">${mine.length ? stat(W.thisMonth, cur) : ''}${stat(W.allTime, all)}</div>` : '';
+  let lastM = '';
+  for (const pl of ps.slice().sort((a, b) => (month(b) + b.at).localeCompare(month(a) + a.at))) {
+    const m = month(pl), items = haulCards(pl), v = haulValue(pl), sid = packSet(items);
+    if (m !== lastM) { h += `<div class="band"><span class="mono">${esc(fd(m))}</span></div>`; lastM = m; }
+    const cls = pl.paid ? (v >= pl.paid ? 'up' : 'dn') : '';
+    h += `<button class="haulrow" data-pull="${esc(String(haulId(pl)))}">${packPic(sid, items, pl)}<div><b>${esc(haulName(pl))}</b><span class="mono mute">${esc([fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)), pl.where, pl.off === false ? (pl.maker || W.makerOther) : '', pl.paid ? money(pl.paid) : ''].filter(Boolean).join(' · '))}</span><span class="mono mute">${esc([pl.n > 1 ? W.packsN(pl.n) : '', W.nCards(items.length)].filter(Boolean).join(' · '))}${v ? ` · <em class="${cls}">≈ ${money(v)}</em>` : ''}</span></div></button>`;
+  }
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noHauls}</p>`}<button class="pri" data-act="packstart">${W.newHaul}</button><button data-act="packfrom">${W.packFrom}</button></div>${h}<div style="height:24px"></div>`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */
