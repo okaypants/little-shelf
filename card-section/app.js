@@ -48,7 +48,7 @@ async function loadAll() { const d = await idb(); return new Promise((ok, no) =>
 /* A ♥ on a card you don't own puts it on your wish list (Trade > Wants). Taking the ♥ off takes it back off, if the ♥ put it there. */
 function toggleHeart(c) {
   c.heart = !c.heart;
-  if (c.heart) { if (c.dex?.[0]) { st.fav[c.dex[0]] = c.id; prefs(); } if (!c.copies.length && !wantsOf(c).length) { c.want = true; c.wantByHeart = true; } }
+  if (c.heart) { if (c.dex?.[0]) { st.fav[dexKeysOf(c)[0]] = c.id; prefs(); } if (!c.copies.length && !wantsOf(c).length) { c.want = true; c.wantByHeart = true; } }
   else if (c.wantByHeart) { if (!c.copies.length) c.want = false; delete c.wantByHeart; }
   tidy(c);
 }
@@ -98,7 +98,7 @@ async function openPeek(id) {
   shown = c; drawPeek(c);
 }
 // Which of your cards stands for a Pokémon in your Pokédex.
-const favId = n => { const mine = owned().filter(c => dexCard(c) && (c.dex || []).includes(n)); return mine.length ? favOf(n, mine).id : ''; };
+const favId = k => { const mine = owned().filter(c => dexCard(c) && dexKeysOf(c).includes(k)); return mine.length ? favOf(k, mine).id : ''; };
 /* For trade and Hold for someone: one tap each, on the drawer and the card page. */
 const isForTrade = c => !!c.copies?.some(k => k.spare);
 function tradeChips(c) {
@@ -144,7 +144,7 @@ function drawPeek(c) {
       : `<button class="pri bigadd" data-act="pkplus">${W.addToCollection}</button>`}</div>
     ${prints.length > 1 ? `<div class="pk-row"><span class="mono mute">${W.print}</span><div class="chips">${prints.map(p => `<button class="chip" data-pkprint="${p}" aria-pressed="${o.print === p}">${W.printNames[p]}</button>`).join('')}</div></div>` : ''}
     <div class="pk-row"><span class="mono mute">${W.condition}</span><div class="chips">${W.conds.map(([v, l]) => `<button class="chip" data-pkcond="${v}" aria-pressed="${o.cond === v}" aria-label="${l}">${v}</button>`).join('')}</div></div>
-    ${n && c.dex?.[0] && dexCard(c) ? `<div class="pk-row"><button class="chip ${favId(c.dex[0]) === c.id ? 'on' : ''}" data-act="pkface" aria-pressed="${favId(c.dex[0]) === c.id}">${favId(c.dex[0]) === c.id ? W.isFace : W.makeFace}</button></div>` : ''}
+    ${n && c.dex?.[0] && dexCard(c) ? `<div class="pk-row"><button class="chip ${favId(dexKeysOf(c)[0]) === c.id ? 'on' : ''}" data-act="pkface" aria-pressed="${favId(dexKeysOf(c)[0]) === c.id}">${favId(dexKeysOf(c)[0]) === c.id ? W.isFace : W.makeFace}</button></div>` : ''}
     ${n ? `<div class="pk-row">${tradeChips(c)}</div>` : ''}
     ${!n && c.heart && wantsOf(c).length ? `<p class="hint" style="margin:0 0 8px">${W.onWishList}</p>` : ''}
     <div class="pk-foot"><span class="hint">${n ? W.peekAppliesLast : W.peekAppliesNext}</span><span class="sp"></span><button class="lnk acc" data-card="${esc(c.id)}">${W.openCard}</button></div>`;
@@ -386,7 +386,19 @@ const owned = () => [...cards.values()].filter(c => c.copies.length);
 /* Only regular cards fill a Pokédex spot: illustration rares and full arts don't. Shiny, gold and holo cards do. */
 const ART_RARE = /illustration|ultra|full art|trainer gallery|galarian gallery|character (super )?rare|rainbow/i;
 const dexCard = c => !ART_RARE.test(c.rarity || '') && !/\b(full art|alternate art|alt art)\b/i.test(c.name || '');
-function foundMap() { const m = new Map(); for (const c of owned().filter(dexCard)) for (const n of c.dex || []) { if (!m.has(n)) m.set(n, []); m.get(n).push(c); } return m; }
+/* Regional forms are their own Pokédex spots, right after the regular one ("52-alolan" = Alolan Meowth). */
+const FORMLIST = {
+  alolan: [19, 20, 26, 27, 28, 37, 38, 50, 51, 52, 53, 74, 75, 76, 88, 89, 103, 105],
+  galarian: [52, 77, 78, 79, 80, 83, 110, 122, 144, 145, 146, 199, 222, 263, 264, 554, 555, 562, 618],
+  hisuian: [58, 59, 100, 101, 157, 211, 215, 503, 549, 570, 571, 628, 705, 706, 713, 724],
+  paldean: [128, 194]
+};
+const formsOf = n => Object.keys(FORMLIST).filter(f => FORMLIST[f].includes(n));
+const FORMCOUNT = Object.values(FORMLIST).reduce((a, l) => a + l.length, 0);
+const formOfName = nm => ['alolan', 'galarian', 'hisuian', 'paldean'].find(r => norm(nm).split(' ').includes(r)) || '';
+const dexKeysOf = c => (c.dex || []).map(n => { const f = formOfName(c.name); return f && formsOf(n).includes(f) ? n + '-' + f : n; });
+const splitKey = k => { const [a, f] = String(k).split('-'); return { n: +a, form: f || '' }; };
+function foundMap() { const m = new Map(); for (const c of owned().filter(dexCard)) for (const n of dexKeysOf(c)) { if (!m.has(n)) m.set(n, []); m.get(n).push(c); } return m; }
 function favOf(n, list) {
   if (st.fav[n]) { const f = list.find(c => c.id === st.fav[n]); if (f) return f; }
   return list.find(c => c.heart) || list.slice().sort((a, b) => (a.added || 0) - (b.added || 0))[0];
@@ -503,13 +515,13 @@ async function indexView() {
   let dex;
   try { dex = await dexList(); } catch (e) { main(`<div class="empty"><p>${W.dexOffline}</p></div>`); return; }
   if (route().v !== 'index') return;
-  const total = dex.length, found = [...fm.keys()].filter(n => n <= total).length;
+  const total = dex.length, found = [...fm.keys()].filter(n => typeof n === 'number' && n <= total).length, formsFound = [...fm.keys()].filter(k => typeof k === 'string').length;
   loadValues();
-  $('#dexcount').innerHTML = `<div class="row" style="margin-top:12px"><div style="font-size:18px">${W.found(found, total)}${worthLine(worthOf(owned()))}</div><span class="sp"></span>
+  $('#dexcount').innerHTML = `<div class="row" style="margin-top:12px"><div style="font-size:18px">${W.found(found, total)}${worthLine(worthOf(owned()))}<div class="hint" style="font-size:13px;margin-top:2px">${W.formsFound(formsFound, FORMCOUNT)}</div></div><span class="sp"></span>
     <select id="region" aria-label="Region" style="width:auto;min-height:36px;font-size:14px"><option value="">${W.allRegions}</option>${REGIONS.map(r => `<option ${st.region === r[0] ? 'selected' : ''}>${r[0]}</option>`).join('')}</select></div>
     <div class="prog"><i style="width:${(found / total * 100).toFixed(1)}%"></i></div>
     <div class="chips" style="margin-top:12px">${[['all', W.fAll], ['found', W.fFound], ['looking', W.fLooking], ['heart', '♥']].map(([k, l]) => `<button class="chip" data-dexf="${k}" aria-pressed="${st.dexf === k}">${l}</button>`).join('')}</div>
-    ${st.region ? '' : `<div class="regbars">${REGIONS.filter(r => r[1] <= total).map(([nm, a, b]) => { const e = Math.min(b, total), n = [...fm.keys()].filter(k => k >= a && k <= e).length, of = e - a + 1; return `<button class="regbar" data-reg="${esc(nm)}"><span>${nm}</span><i><b style="width:${(n / of * 100).toFixed(1)}%"></b></i><em>${n}/${of}</em></button>`; }).join('')}</div>`}
+    ${st.region ? '' : `<div class="regbars">${REGIONS.filter(r => r[1] <= total).map(([nm, a, b]) => { const e = Math.min(b, total), n = [...fm.keys()].filter(k => typeof k === 'number' && k >= a && k <= e).length, of = e - a + 1; return `<button class="regbar" data-reg="${esc(nm)}"><span>${nm}</span><i><b style="width:${(n / of * 100).toFixed(1)}%"></b></i><em>${n}/${of}</em></button>`; }).join('')}</div>`}
     <div class="row dexacts"><button class="lnk" data-act="randomcard">${W.randomCard}</button><span class="sp"></span><button class="lnk" data-act="sharemissing">${W.shareMissing}</button></div>`;
   const regs = st.region ? REGIONS.filter(r => r[0] === st.region) : REGIONS.filter(r => r[1] <= total);
   let h = '';
@@ -524,6 +536,13 @@ async function indexView() {
       cells += list
         ? `<button class="tile" data-dex="${n}">${cardFace(fav, { heart: list.some(c => c.heart) })}<div class="t">${esc(dex[n - 1])}</div><div class="n">No. ${pad3(n)}</div></button>`
         : `<button class="tile" data-dex="${n}"><span class="cd miss"><img class="art" loading="lazy" src="${artOf(n)}" alt="" onerror="this.remove()"></span><div class="t mute" style="font-weight:500">${esc(dex[n - 1])}</div><div class="n">No. ${pad3(n)}</div></button>`;
+      for (const f of formsOf(n)) {
+        const k = n + '-' + f, fl = fm.get(k), ff = fl && favOf(k, fl), nm = W.formName(f) + ' ' + dex[n - 1];
+        if (st.dexf === 'found' && !fl || st.dexf === 'looking' && fl || st.dexf === 'heart' && !(fl && fl.some(c => c.heart))) continue;
+        cells += fl
+          ? `<button class="tile" data-dex="${k}">${cardFace(ff, { heart: fl.some(c => c.heart) })}<div class="t">${esc(nm)}</div><div class="n">No. ${pad3(n)}</div></button>`
+          : `<button class="tile" data-dex="${k}"><span class="cd miss"><img class="art" loading="lazy" src="${artOf(n)}" alt="" onerror="this.remove()"></span><div class="t mute" style="font-weight:500">${esc(nm)}</div><div class="n">No. ${pad3(n)}</div></button>`;
+      }
     }
     if (!cells) continue;
     h += `<div class="band" data-band="${esc(name)}"><span class="mono">${name}<b>${fr} of ${Math.min(b, total) - a + 1}</b></span></div><div class="grid g4 dex">${cells}</div>`;
@@ -537,12 +556,12 @@ let dq = '';
 
 /* ---------- one creature ---------- */
 async function dexView(arg) {
-  const n = +arg; let dex = [];
+  const { n, form } = splitKey(arg), key = form ? n + '-' + form : n; let dex = [];
   try { dex = await dexList(); } catch (e) {}
-  const name = dex[n - 1] || 'No. ' + pad3(n);
-  const mine = sortCards(owned().filter(c => (c.dex || []).includes(n)), 'set');
-  const dexMine = mine.filter(dexCard), fav = dexMine.length && favOf(n, dexMine);
-  head(`<div class="hrow">${backBtn('‹ ' + W.dexTitle(st.owner))}<span class="sp"></span><span class="mono mute">No. ${pad3(n)} · ${regionOf(n)}</span></div>
+  const base = dex[n - 1] || 'No. ' + pad3(n), name = form ? W.formName(form) + ' ' + base : base;
+  const mine = sortCards(owned().filter(c => dexKeysOf(c).includes(key)), 'set');
+  const dexMine = mine.filter(dexCard), fav = dexMine.length && favOf(key, dexMine);
+  head(`<div class="hrow">${backBtn('‹ ' + W.dexTitle(st.owner))}<span class="sp"></span><span class="mono mute">No. ${pad3(n)} · ${form ? W.formName(form) : regionOf(n)}</span></div>
     <div class="monhead"><img class="monart" src="${artOf(n)}" alt="" onerror="this.remove()"><div><h1 style="font-size:34px">${esc(name)}</h1>
     <p class="mute" style="margin-top:6px">${mine.length ? [firstGot(mine) ? W.foundOn(fd(firstGot(mine))) : '', mine.length + (mine.length === 1 ? ' card' : ' cards'), (k => k + (k === 1 ? ' set' : ' sets'))(new Set(mine.map(c => c.setId)).size)].filter(Boolean).join(' · ') : W.noCardsYet}</p></div></div>`);
   let h = '';
@@ -556,15 +575,14 @@ async function dexView(arg) {
     for (const c of list || []) if (holdable(c) && !byId.has(c.id)) byId.set(c.id, { id: c.id, localId: c.localId, name: c.name, image: c.image, sid: cards.get(c.id)?.setId || setIdOf(c.id) });
     const every = [...byId.values()].sort((a, b) => bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
     // Regional forms (Alolan, Galarian…) share a Pokédex number: a switch shows one form at a time.
-    const forms = [...new Set(every.map(c => regionOfName(c.name)))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
-    st.dexForm = st.dexForm || {}; const fk = forms.length > 1 && forms.includes(st.dexForm[n]) ? st.dexForm[n] : 'all';
-    const all = fk === 'all' ? every : every.filter(c => regionOfName(c.name) === fk);
-    const formSeg = forms.length > 1 ? `<div class="seg" style="display:flex;margin:6px 0 10px">${[['all', W.allForms], ...forms.map(f => [f, f ? W.formName(f) : name])].map(([k, l]) => `<button style="flex:1" data-dexform="${esc(k)}" data-n="${n}" aria-pressed="${fk === k}">${esc(l)}</button>`).join('')}</div>` : '';
+    const forms = ['', ...formsOf(n)];
+    const all = every.filter(c => { const f = formOfName(c.name); return (formsOf(n).includes(f) ? f : '') === form; });
+    const formSeg = forms.length > 1 ? `<div class="seg" style="display:flex;margin:6px 0 10px">${forms.map(f => `<button style="flex:1" data-go="dex/${f ? n + '-' + f : n}" aria-pressed="${form === f}">${esc(f ? W.formName(f) : base)}</button>`).join('')}</div>` : '';
     const bands = new Map(); for (const c of all) { const e = setEraOf(c.sid); if (!bands.has(e)) bands.set(e, []); bands.get(e).push(c); }
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
     $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${formSeg}${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
-      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${regionOfName(c.name) ? esc(W.formName(regionOfName(c.name))) + ' · ' : ''}${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
   };
   h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
@@ -580,11 +598,11 @@ async function dexView(arg) {
     if (FIND) for (const sid in FIND) if (!POCKET.test(sid) && !FOLDED[sid]) for (const g of gapEntries(sid)) if (own.test(g.name)) list.push({ id: g.id, localId: g.localId, name: g.name, image: g.image });
     list = [...new Map(list.map(c => [c.id, c])).values()];
     await withPictures(list);
-    if (route().v !== 'dex' || +route().arg !== n) return;
+    if (route().v !== 'dex' || route().arg !== String(arg)) return;
     if (!SETS) { try { await allSets(); } catch (e) {} }
     await setInfoP;
     drawAll(list);
-    dexView.redraw = () => { if (route().v === 'dex' && +route().arg === n) drawAll(list); };
+    dexView.redraw = () => { if (route().v === 'dex' && route().arg === String(arg)) drawAll(list); };
   } catch (e) { if (mine.length) drawAll([], W.offline); else { const m = $('#dexall'); if (m) m.innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span><p class="hint">${W.offline}</p>`; } }
 }
 
@@ -2145,7 +2163,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'hold') { const c = cards.get(d.id); if (!c) return; if (c.hold) { const was = c.hold; delete c.hold; putCard(c); afterTradeChange(c); toastUndo(W.unheld(was.name), () => { c.hold = was; putCard(c); afterTradeChange(c); }); } else holdSheet(c); return; }
   if (d.holdname != null) { const i = $('#holdname'); if (i) i.value = d.holdname; return; }
   if (d.act === 'holdsave') { const c = cards.get(d.id), v = $('#holdname')?.value; if (c && v?.trim()) holdIt(c, v); else $('#holdname')?.focus(); return; }
-  if (d.act === 'pkface') { const c = cards.get(peekId); if (c?.dex?.[0]) { st.fav[c.dex[0]] = c.id; prefs(); toast(W.faceSet); peekRedraw(c); } return; }
+  if (d.act === 'pkface') { const c = cards.get(peekId); if (c?.dex?.[0]) { st.fav[dexKeysOf(c)[0]] = c.id; prefs(); toast(W.faceSet); peekRedraw(c); } return; }
   if (d.act === 'tjprev') { tjStep(-1); return; }
   if (d.act === 'tjclear') { const i = $('#q') || $('#insetq') || $('#dexq'); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } const b = $('#qbar'); if (b) { b.innerHTML = ''; b.classList.remove('float'); } document.body.classList.remove('qfloat'); tj.q = ''; tj.hits = []; return; }
   if (d.act === 'tjnext') { tjStep(1); return; }
@@ -2177,7 +2195,6 @@ document.addEventListener('click', async e => {
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
   if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); return pullsSheet(); }
-  if (d.dexform != null) { st.dexForm = Object.assign({}, st.dexForm, { [d.n]: d.dexform }); prefs(); if (dexView.redraw) keepScroll(() => dexView.redraw()); return; }
   if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; st.pulls = (st.pulls || []).slice(); prefs(); pullSheet(pl); } return; }
   if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
   if (d.pull !== undefined) { const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id))); return pullSheet(ps[+d.pull]); }
