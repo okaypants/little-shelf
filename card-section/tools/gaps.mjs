@@ -140,9 +140,10 @@ export async function findGaps(io = { get, log: console.log }) {
       let full = String(p.name || '').trim(); const tags = [];
       if (!printed) {
         // The plain booster pack's picture, for the app's pack log (the shortest "… Booster Pack" name wins).
-        if (/\bbooster pack\b/i.test(full) && !/sleeved|art bundle|code|case|display|blister|\bbox\b|bundle|\d+\s*x\b|lot|set of/i.test(full)) {
-          const PI = (globalThis.__packimg = globalThis.__packimg || {}), cur = PI[d.id];
-          if (!cur || full.length < cur.len) PI[d.id] = { p: p.productId, len: full.length };
+        // Every pack art the set has (plain and sleeved boosters), plain first, so the app can offer a choice.
+        if (/\bbooster pack\b/i.test(full) && !/art bundle|code|case|display|blister|\bbox\b|bundle|\d+\s*x\b|lot|set of/i.test(full)) {
+          const PI = (globalThis.__packimg = globalThis.__packimg || {}), L = (PI[d.id] = PI[d.id] || []);
+          if (!L.some(x => x.p === p.productId)) L.push({ p: p.productId, k: (/sleeved/i.test(full) ? 1000 : 0) + full.length });
         }
         // Basic Energy cards carry no number; special foil ones still belong to the set. Sealed products are skipped.
         if (!ext(p, 'Rarity') || /^none$/i.test(ext(p, 'Rarity')) || !/\benergy\b/i.test(full) || /\b(box|bundle|pack|tin|deck|collection|code|sleeve|binder|case|display)\b/i.test(full)) continue;
@@ -308,7 +309,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
   await writeFile(new URL('../data/folded.json', import.meta.url), JSON.stringify(folded) + '\n');
-  await writeFile(new URL('../data/packimg.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.entries(globalThis.__packimg || {}).map(([k, v]) => [k, v.p]))) + '\n');
+  await writeFile(new URL('../data/packimg.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.entries(globalThis.__packimg || {}).map(([k, v]) => [k, v.sort((a, b) => a.k - b.k).slice(0, 8).map(x => x.p)]))) + '\n');
   await writeFile(new URL('../data/setinfo.json', import.meta.url), JSON.stringify(globalThis.__setinfo || {}) + '\n');
   const parents = {}; for (const [sid, list] of Object.entries(related)) for (const r of list) parents[r.s + '-' + r.n] = sid;
   await writeFile(new URL('../data/promo-parents.json', import.meta.url), JSON.stringify(parents) + '\n');

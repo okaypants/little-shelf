@@ -326,7 +326,12 @@ body.typing .packbar{display:none}
 #tnres .lr{padding-left:0;padding-right:0}
 .upnote{margin:4px 18px 8px;padding:10px 12px;border-left:3px solid var(--coral);background:var(--card);display:grid;gap:4px;font-size:13.5px}
 .setrow{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 2px;border-bottom:1px solid var(--rule);font:500 16px var(--sans);color:var(--ink);cursor:pointer}
-.packgrid{padding:0 18px calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,minmax(0,1fr))}
+.packgrid{padding:0 18px calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.packtile .t{font-size:13px}.packtile .n{font-size:10.5px}
+.packpicks{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.packpick{box-shadow:none!important;flex:0 0 64px;height:90px;padding:2px;border:1px solid var(--rule);background:var(--soft);min-height:0}
+.packpick img{width:100%;height:100%;object-fit:contain;display:block}
+.packpick[aria-pressed=true]{border:2px solid var(--acc);padding:1px}
 .packpic{display:grid;place-items:center;aspect-ratio:3/4.4;background:var(--soft);border:1px solid var(--rule);overflow:hidden}
 .packpic img{width:100%;height:100%;object-fit:contain}.packpic.logo img{width:80%;height:auto}
 .upchip{font:500 11px var(--mono);color:#2d8a4e}

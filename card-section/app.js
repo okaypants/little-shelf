@@ -2019,9 +2019,9 @@ function backup() {
   st.lastBackup = Date.now(); prefs(); toast('Copy saved.');
 }
 /* Your own picture of a card: from Photos, the camera, a file or the clipboard. Kept small, on this phone and in backups. */
-function pickPic(id) {
+function pickPic(id, after) {
   const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
-  i.onchange = () => i.files[0] && savePic(id, i.files[0]);
+  i.onchange = () => i.files[0] && savePic(id, i.files[0], after);
   i.click();
 }
 async function pastePic(id) {
@@ -2030,14 +2030,14 @@ async function pastePic(id) {
     toast(W.picNone);
   } catch (e) { toast(W.picNone); }
 }
-async function savePic(id, blob) {
+async function savePic(id, blob, after) {
   try {
     const url = URL.createObjectURL(blob);
     const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
     const k = Math.min(1, 700 / im.naturalHeight, 500 / im.naturalWidth);
     const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
     cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-    putPic(id, cv.toDataURL('image/jpeg', 0.85)); toast(W.picSaved); render();
+    putPic(id, cv.toDataURL('image/jpeg', 0.85)); toast(W.picSaved); if (after) after(); else render();
   } catch (e) { toast(W.picNone); }
 }
 document.addEventListener('paste', e => {
@@ -2212,6 +2212,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
   if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; savePulls(); pullSheet(pl); } return; }
   if (d.pkzoom) { const ids = [...new Set($$('#sheet [data-pkzoom]').map(x => x.dataset.pkzoom))]; zoomList = ids; zoomAt = Math.max(0, ids.indexOf(d.pkzoom)); drawZoom(); return; }
+  if (d.pkimg) { const pl = pullSheet.cur; if (pl) { pl.img = +d.pkimg; if (pl.at0) putPic(packPicId(pl), ''); savePulls(); pullSheet(pl, true); } return; }
+  if (d.act === 'pkphoto') { const pl = pullSheet.cur; if (pl) { if (!pl.at0) { pl.at0 = Date.now(); savePulls(); } pickPic(packPicId(pl), () => pullSheet(pl, true)); } return; }
+  if (d.act === 'pkphotorm') { const pl = pullSheet.cur; if (pl && pl.at0) { putPic(packPicId(pl), ''); pullSheet(pl, true); } return; }
   if (d.act === 'pkedit') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.act === 'pkeditdone') { const i = $('#pwhere'); if (pullSheet.cur && i) setPackWhere(pullSheet.cur, i.value); if (pullSheet.cur) pullSheet(pullSheet.cur, false); return; }
   if (d.pkrm != null) { const pl = pullSheet.cur; if (pl) { const [x] = pl.items.splice(+d.pkrm, 1); savePulls(); pullSheet(pl, true); toastUndo(W.packRemoved, () => { pl.items.splice(+d.pkrm, 0, x); savePulls(); if ($('#sheet').open && pullSheet.cur === pl) pullSheet(pl, true); }); } return; }
@@ -2391,6 +2394,7 @@ function pullSheet(pl, edit) {
   $('#sheet').innerHTML = `<div class="dh"><h2>${edit ? W.editPack : W.youPulled(items.length)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
    <div class="db">${edit ? `
    <label class="f">${W.packDate}<input id="pdate" type="date" value="${day}" max="${today()}"></label>
+   ${packPicRow(pl, items.map(x => x.c))}
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packKind}</span><div class="chips" style="flex-wrap:wrap;margin-top:8px;overflow:visible">${W.packKinds.map(k => `<button class="chip" data-pkind="${esc(k)}" aria-pressed="${pl.kind === k}">${esc(k)}</button>`).join('')}</div></div>
    <div class="pk-row" style="display:block"><span class="mono mute">${W.packWhere}</span><label class="search" style="margin:8px 0 0"><input id="pwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
    ${(st.places || []).length ? `<div class="chips" style="margin-top:8px">${st.places.slice(0, 6).map(w => `<button class="chip" data-pwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
@@ -2406,6 +2410,12 @@ function pullSheet(pl, edit) {
     const i = $('#pwhere'); i.onchange = () => setPackWhere(pl, i.value); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } };
     $('#pdate').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v)) { pl.at = new Date(v + 'T12:00:00').getTime(); savePulls(); } };
   }
+}
+function packPicRow(pl, list) {
+  const sid = packSet(list), ch = packChoices(sid), own = pl.at0 && PICS.has(packPicId(pl)), cur = own ? 'own' : (pl.img || ch[0] || '');
+  return `<div class="pk-row" style="display:block"><span class="mono mute">${W.packPicture}</span>
+   <div class="packpicks">${ch.map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
+   <p class="picrow" style="margin-top:6px"><button class="lnk" data-act="pkphoto">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphotorm">${W.picRemove}</button>` : ''}</p>${ch.length ? '' : `<p class="hint">${W.packNoPics}</p>`}</div>`;
 }
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
 /* Add a card you forgot to a pack: your cards, newest first, with a search box. */
@@ -2431,8 +2441,12 @@ function setPackWhere(pl, w) {
 let PACKIMG = {};
 getJSON(new URL('data/packimg.json', location.href).href, 8000).then(j => { if (j) PACKIMG = j; }).catch(() => {});
 const packSet = items => { const n = new Map(); for (const c of items) n.set(c.setId, (n.get(c.setId) || 0) + 1); return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
-function packPic(sid, items) {
-  const p = PACKIMG[sid] || PACKIMG[setParent(sid)];
+const packChoices = sid => { const v = PACKIMG[sid] || PACKIMG[setParent(sid)]; return v == null ? [] : [].concat(v).map(Number).filter(Boolean); };
+const packThumb = p => `https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg`;
+const packPicId = pl => 'pack:' + pl.at0;
+function packPic(sid, items, pl) {
+  if (pl && pl.at0 && PICS.has(packPicId(pl))) return `<span class="packpic"><img src="${PICS.get(packPicId(pl))}" alt=""></span>`;
+  const p = (pl && pl.img) || packChoices(sid)[0];
   if (p) return `<span class="packpic"><img src="https://tcgplayer-cdn.tcgplayer.com/product/${+p}_200w.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"></span>`;
   const logo = imgOf(SETMETA[sid]?.logo || (SETS || []).find(x => x.id === sid)?.logo || '', '').replace(/\/\.webp$/, '.webp');
   if (logo) return `<span class="packpic logo"><img src="${logo}" alt="" loading="lazy" onerror="this.remove()"></span>`;
@@ -2443,7 +2457,7 @@ function pullsSheet() {
   const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.yourPacks}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
    <div class="db">${ps.length ? '' : `<p>${W.noPacks}</p>`}<div class="opts"><button class="pri" data-act="packstart">${W.logPack}</button></div></div>
-   <div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
+   <div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
 }
 
