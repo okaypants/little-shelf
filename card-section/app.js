@@ -508,8 +508,15 @@ function cardFace(c, o = {}) {
   const spare = o.stk && c.copies?.some(k => k.spare) ? `<span class="stk">${W.forTrade}</span>` : '';
   return `<span class="${cls}" ${o.miss && src ? `style="opacity:.32"` : ''}>${ph}${inner}${qty}${spare}${c.heart && o.heart !== false ? heartSVG() : ''}</span>`;
 }
+/* The small line under a card: what helps tell it apart in the list it's in. */
+function capOf(c, ctx) {
+  const set = c.setName || setName(c.setId) || '', num = c.num != null && c.num !== '' ? pad3(c.num) : '';
+  if (ctx === 'set') return [num, c.rarity && !/^(common|uncommon|none)$/i.test(c.rarity) ? c.rarity : ''].filter(Boolean).join(' · ');
+  if (ctx === 'artist') return [set, setDateOf(c.setId).slice(0, 4)].filter(Boolean).join(' · ');
+  return [set, num].filter(Boolean).join(' · ');
+}
 function tile(c, o = {}) {
-  return `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, Object.assign({ qty: true, stk: true }, o))}<div class="t">${esc(c.name)}</div><div class="n">${esc(o.sub || (pad3(c.num) + (c.official ? '/' + pad3(c.official) : '') + ' · ' + (c.setName || setName(c.setId))))}</div>${o.price && unitVal(c) != null ? `<div class="n tprice"><b>${money(unitVal(c))}</b></div>` : ''}</button>`;
+  return `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, Object.assign({ qty: true, stk: true }, o))}<div class="t">${esc(c.name)}</div><div class="n">${esc(o.sub || capOf(c))}</div>${o.price && unitVal(c) != null ? `<div class="n tprice"><b>${money(unitVal(c))}</b></div>` : ''}</button>`;
 }
 function row(c, right) {
   return `<button class="lr" data-card="${esc(c.id)}">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><span class="mono mute">${esc((c.setName || setName(c.setId)) + ' · ' + pad3(c.num))}</span></div><span class="r">${right ?? (qtyOf(c) ? `<span class="own">${W.have(qtyOf(c))}</span>` : c.want ? `<span class="nown">${W.wanted}</span>` : '')}</span></button>`;
@@ -612,7 +619,7 @@ async function dexView(arg) {
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
     $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${formSeg}${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
-      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc(c.localId)}${yr ? ' · ' + yr : ''}${!own && m?.want ? ' · want' : ''}</div></button>`;
+      return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc([norm(c.name) !== norm(name) ? c.name : '', c.localId, yr, !own && m?.want ? W.wantShort : ''].filter(Boolean).join(' · '))}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
   };
   h += `<div class="sec" id="dexall"><span class="mono">${W.everyCard(esc(name))}</span><p class="hint"><span class="spin"></span> ${W.searching}</p></div>`;
@@ -800,18 +807,18 @@ function layout(list, g, pkey) {
     const p = Math.min(st.page[pkey] || 0, pages - 1);
     const slice = s.slice(p * per, p * per + per);
     const label = g !== 'dex' && slice[0] ? groupKey(slice[0], g)[1] : '';
-    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}<div class="page">${slice.map(c => tile(c, showPrice() ? { price: true } : {})).join('')}${'<span></span>'.repeat(per - slice.length)}</div>${pnav(p, pages, pkey)}`;
+    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}<div class="page">${slice.map(c => tile(c, Object.assign(showPrice() ? { price: true } : {}, g === 'set' ? { sub: capOf(c, 'set') } : {}))).join('')}${'<span></span>'.repeat(per - slice.length)}</div>${pnav(p, pages, pkey)}`;
   }
   const groups = grouped(list, g);
   return groups.map(gr => (gr.label ? `<div class="band"><span class="mono">${esc(gr.label)}<b>${gr.items.length}</b></span></div>` : '') +
-    (st.look === 'list' ? `<div>${gr.items.map(c => row(c, `<span class="mono">${c.copies.map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>${showPrice() && unitVal(c) != null ? `<br><b class="price">${money(unitVal(c))}</b>` : ''}`)).join('')}</div>` : `<div class="grid">${gr.items.map(c => tile(c, showPrice() ? { price: true } : {})).join('')}</div>`)).join('');
+    (st.look === 'list' ? `<div>${gr.items.map(c => row(c, `<span class="mono">${esc((() => { const u = [...new Set(c.copies.map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).filter(Boolean))]; return u.slice(0, 2).join(' · ') + (u.length > 2 ? ' +' + (u.length - 2) : ''); })())}</span>${showPrice() && unitVal(c) != null ? `<br><b class="price">${money(unitVal(c))}</b>` : ''}`)).join('')}</div>` : `<div class="grid">${gr.items.map(c => tile(c, g === 'set' ? Object.assign({ sub: capOf(c, 'set') }, showPrice() ? { price: true } : {}) : showPrice() ? { price: true } : {})).join('')}</div>`)).join('');
 }
 const pnav = (p, pages, key) => pages > 1 ? `<div class="pnav"><button data-pg="${key}" data-to="${p - 1}" ${p ? '' : 'disabled'} aria-label="Previous page">‹</button><span class="mono">${W.page(p + 1, pages)}</span><button data-pg="${key}" data-to="${p + 1}" ${p < pages - 1 ? '' : 'disabled'} aria-label="Next page">›</button></div>` : '';
 
 function artistView(arg) {
   const list = owned().filter(c => c.illus === arg);
   head(`<div class="hrow">${backBtn()}</div><h1 style="margin-top:10px">${esc(arg)}</h1><p class="mute" style="margin-top:6px">${list.length} of your cards</p>`);
-  main(`<div class="grid" style="padding-top:16px">${sortCards(list, 'set').map(c => tile(c)).join('')}</div><div id="artmore" class="sec"></div>`);
+  main(`<div class="grid" style="padding-top:16px">${sortCards(list, 'set').map(c => tile(c, { sub: capOf(c, 'artist') })).join('')}</div><div id="artmore" class="sec"></div>`);
   api('cards?illustrator=eq:' + encodeURIComponent(arg)).then(withPictures).then(all => {
     if (!Array.isArray(all) || route().v !== 'artist') return;
     const miss = all.filter(c => holdable(c) && !cards.get(c.id)?.copies?.length);
@@ -2664,7 +2671,7 @@ function pullAddSheet(pl, pk) {
   const inPack = new Set(pl.items.map(x => x.kid));
   const draw = () => {
     const list = sortCards(owned(), 'added').filter(c => (!q.trim() || matchQ(c, q)) && c.copies.some(k => !inPack.has(k.id))).slice(0, 60);
-    $('#pkaddgrid').innerHTML = list.length ? `<div class="grid" style="padding:0">${list.map(c => `<button class="tile" data-pkpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(pad3(c.num))} · ${esc(c.setName || '')}</div></button>`).join('')}</div>` : `<p class="hint">${W.noFilterMatch}</p>`;
+    $('#pkaddgrid').innerHTML = list.length ? `<div class="grid" style="padding:0">${list.map(c => `<button class="tile" data-pkpick="${esc(c.id)}">${cardFace(c, { heart: false })}<div class="t">${esc(c.name)}</div><div class="n">${esc(capOf(c))}</div></button>`).join('')}</div>` : `<p class="hint">${W.noFilterMatch}</p>`;
   };
   const day = dayCopies(pl);
   $('#sheet').innerHTML = `<div class="dh"><h2>${(pl.n || 1) > 1 ? W.packAddTo(pk) : W.packAddCard}</h2><button class="menu" data-act="pkback" aria-label="${W.close}">✕</button></div>

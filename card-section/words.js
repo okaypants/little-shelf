@@ -106,7 +106,7 @@ const W = {
   detailsHint: 'Tap a copy to add its condition, grade, or location.',
   addCopy: '+ Copy',
   addWant: '+ Want',
-  wanted: 'On your wants',
+  wanted: 'On your wants', wantShort: 'Want',
   removeWant: 'Take off wants',
   noCopies: "You don't own this card yet.",
   forTrade: 'For trade',
