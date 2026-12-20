@@ -174,8 +174,12 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .own{background:var(--ink);color:var(--onink);padding:3px 7px;font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .nown{border:1.5px dashed var(--mute);color:var(--mute);padding:2px 6px;font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .lbl{display:inline-block;background:var(--coral);border:var(--bw) solid var(--line);font:500 10px var(--mono);letter-spacing:.08em;padding:2px 6px;text-transform:uppercase;transform:rotate(-2deg)}
-.setrow{grid-template-columns:42px 1fr auto}
-.setrow .logo{width:42px;height:42px;object-fit:contain}
+.lr.setrow{grid-template-columns:64px minmax(0,1fr) 52px;gap:14px;padding:12px 18px;text-align:left}
+.setrow .logo{width:64px;height:36px;display:grid;place-items:center}.setrow .logo img{max-width:64px;max-height:36px;object-fit:contain;display:block}
+.setrow .logo b{font:600 11px var(--mono);letter-spacing:.06em;color:var(--mute);border:1px solid var(--rule);padding:4px 6px;max-width:64px;overflow:hidden}
+.setrow .sr{min-width:0}.setrow h3{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.setrow .sbar{height:4px;background:var(--rule);margin-top:8px;border-radius:2px;overflow:hidden}.setrow .sbar i{display:block;height:100%;background:var(--acc)}
+.setrow .r{font:500 11px/1.3 var(--mono);text-align:right}.setrow .r b{font:600 15px var(--sans);color:var(--ink)}
 
 /* card page */
 .hero{display:flex;gap:18px;padding:18px;align-items:flex-start}
@@ -334,6 +338,7 @@ body.typing nav.bar,body.typing .totop{display:none}
 .packbar{position:fixed;left:10px;right:10px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));z-index:22;max-width:740px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;background:var(--acc);color:var(--onacc);box-shadow:var(--sh);font-size:14px}
 .packbar button.pri{background:var(--card);color:var(--ink);min-height:36px}.packbar .lnk{color:inherit}
 body.packing .totop,body.packing .qbar.float{display:none}
+body.packing main{padding-bottom:90px}
 body.typing .packbar{display:none}
 .tnsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 18px;border-bottom:1px solid var(--rule)}
 .tnsum div{display:grid;gap:2px}.tnsum b{font:600 20px var(--mono)}.tnsum b.up{color:#2d8a4e}.tnsum b.down{color:var(--coralt)}
@@ -342,7 +347,7 @@ body.typing .packbar{display:none}
 .tnx{min-height:32px;width:32px;padding:0;box-shadow:none;border-color:transparent;background:transparent}
 #tnres .lr{padding-left:0;padding-right:0}
 .upnote{margin:4px 18px 8px;padding:10px 12px;border-left:3px solid var(--coral);background:var(--card);display:grid;gap:4px;font-size:13.5px}
-.setrow{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 2px;border-bottom:1px solid var(--rule);font:500 16px var(--sans);color:var(--ink);cursor:pointer}
+.optrow{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 2px;border-bottom:1px solid var(--rule);font:500 16px var(--sans);color:var(--ink);cursor:pointer}
 .packgrid{padding:0 18px calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
 .packtile .t{font-size:13px}.packtile .n{font-size:10.5px}
 .packpicks{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding-bottom:2px}

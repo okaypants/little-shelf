@@ -114,8 +114,8 @@ function toPackSheet(c) {
   const ps = livePulls().slice(0, 8);
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.toPackTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
    <div class="db"><p class="mute">${esc(c.name)}</p>
-   <button class="setrow" data-topack="new" data-id="${esc(c.id)}"><span>${W.newHaul}</span><span class="mute">›</span></button>
-   ${ps.map(pl => `<button class="setrow" data-topack="${esc(String(haulId(pl)))}" data-id="${esc(c.id)}"><span>${esc(haulName(pl))}</span><span class="mute">${esc(fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)))} · ${W.nCards(haulCards(pl).length)}</span></button>`).join('')}</div>`;
+   <button class="optrow" data-topack="new" data-id="${esc(c.id)}"><span>${W.newHaul}</span><span class="mute">›</span></button>
+   ${ps.map(pl => `<button class="optrow" data-topack="${esc(String(haulId(pl)))}" data-id="${esc(c.id)}"><span>${esc(haulName(pl))}</span><span class="mute">${esc(fd(pl.got || new Date(pl.at).toISOString().slice(0, 10)))} · ${W.nCards(haulCards(pl).length)}</span></button>`).join('')}</div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
 }
 function putInPack(c, which) {
@@ -949,7 +949,7 @@ function setRow(s) {
   const meta = SETMETA[s.id] || {}, logo = imgOf(meta.logo || (SETS || []).find(x => x.id === s.id)?.logo || '', '').replace(/\/\.webp$/, '.webp');
   s.of = s.of || allOf(s.id, s.official);
   const done = s.of && s.n >= s.of;
-  return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.of ? ' / ' + s.of : ''}</span></button>`;
+  return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}"><span class="logo">${logo ? `<img src="${logo}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:${esc(JSON.stringify((SETINFO[s.id]?.a || '').split(' ')[0] || ''))}}))">` : `<b>${esc((SETINFO[s.id]?.a || '').split(' ')[0] || '')}</b>`}</span><div class="sr"><h3>${esc(s.name)}${done ? ` <span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="sbar"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r"><b>${s.n}</b>${s.of ? '<br>of ' + s.of : ''}</span></button>`;
 }
 function setsView() {
   head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('sets')}
@@ -2117,11 +2117,11 @@ function menuSheet() {
 function settingsSheet() {
   const skin = (W.skins.find(x => x[0] === (st.skin || 'classic')) || [])[1] || '';
   $('#sheet').innerHTML = `<div class="dh"><h2>${W.settings}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
-   <button class="setrow" data-act="owner"><span>${W.yourName}</span><span class="mute">${esc(st.owner || W.notSet)} ›</span></button>
-   <button class="setrow" data-act="looks"><span>${W.lookRow}</span><span class="mute">${esc(skin)} ›</span></button>
-   <button class="setrow" data-act="sethaptic"><span>${W.hapticRow}</span><span class="mute">${st.haptic === false ? W.off : W.on}</span></button>
-   <button class="setrow" data-act="setsound"><span>${W.soundRow}</span><span class="mute">${st.sound ? W.on : W.off}</span></button>
-   <button class="setrow" data-act="restore"><span>${W.restore}</span><span class="mute">›</span></button>
+   <button class="optrow" data-act="owner"><span>${W.yourName}</span><span class="mute">${esc(st.owner || W.notSet)} ›</span></button>
+   <button class="optrow" data-act="looks"><span>${W.lookRow}</span><span class="mute">${esc(skin)} ›</span></button>
+   <button class="optrow" data-act="sethaptic"><span>${W.hapticRow}</span><span class="mute">${st.haptic === false ? W.off : W.on}</span></button>
+   <button class="optrow" data-act="setsound"><span>${W.soundRow}</span><span class="mute">${st.sound ? W.on : W.off}</span></button>
+   <button class="optrow" data-act="restore"><span>${W.restore}</span><span class="mute">›</span></button>
    <p class="hint">${W.restoreHint}</p><input type="file" id="rf" accept=".json,application/json" hidden></div>`;
   if (!$('#sheet').open) $('#sheet').showModal();
   $('#rf').onchange = e => restore(e.target.files[0]);
