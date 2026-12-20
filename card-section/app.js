@@ -2321,7 +2321,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'missingtext') return shareMissingText();
   if (d.act === 'packstart') { return packStart(); }
   if (d.act === 'haulmore') { if (pullSheet.cur) packStart(pullSheet.cur); return; }
-  if (d.pkimg2) { const pl = pullSheet.cur; if (pl) { pl.imgs = Object.assign({}, pl.imgs, { [d.pk]: +d.pkimg2 }); savePulls(); pullSheet(pl, true); } return; }
+  if (d.act === 'pkphoto2') { const pl = pullSheet.cur; if (pl) pickPic(packPhotoId(pl, d.pk), () => pullSheet(pl, true)); return; }
+  if (d.act === 'pkphoto2rm') { const pl = pullSheet.cur; if (pl) { putPic(packPhotoId(pl, d.pk), ''); pullSheet(pl, true); } return; }
+  if (d.pkimg2) { const pl0 = pullSheet.cur; if (pl0) putPic(packPhotoId(pl0, d.pk), ''); const pl = pullSheet.cur; if (pl) { pl.imgs = Object.assign({}, pl.imgs, { [d.pk]: +d.pkimg2 }); savePulls(); pullSheet(pl, true); } return; }
   if (d.pkmove != null) { const pl = pullSheet.cur, x = pl && pl.items[+d.pkmove]; if (x) { x.pk = (x.pk || 0) % (pl.n || 1) + 1; savePulls(); pullSheet(pl, true); toast(W.movedTo(x.pk)); } return; }
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
@@ -2580,7 +2582,7 @@ function pullSheet(pl, edit) {
   if (N > 1) {
     for (let i = 1; i <= N; i++) {
       const l = items.filter(it => pkOf(pl, it.x) === i), v = l.reduce((a, it) => a + (it.v || 0), 0), sid = packSet(l.map(it => it.c)), img = (pl.imgs || {})[i];
-      packs += `<div class="packsec"><div class="packhd">${packPic(sid, l.map(it => it.c), img ? { img } : (pl.p ? { img: pl.p } : null))}<div><b>${W.packN(i)}</b><span class="mono mute">${W.nCards(l.length)}${v ? ` · <em class="${pl.paid ? (v >= pl.paid / N ? 'up' : 'dn') : ''}">≈ ${money(v)}</em>` : ''}${pl.paid ? ' · ' + W.paidEach(money(pl.paid / N)) : ''}</span>${edit ? packImgPicks(pl, i, sid) : ''}</div></div>
+      packs += `<div class="packsec"><div class="packhd">${packFace(pl, i, l.map(it => it.c), sid)}<div><b>${W.packN(i)}</b><span class="mono mute">${W.nCards(l.length)}${v ? ` · <em class="${pl.paid ? (v >= pl.paid / N ? 'up' : 'dn') : ''}">≈ ${money(v)}</em>` : ''}${pl.paid ? ' · ' + W.paidEach(money(pl.paid / N)) : ''}</span>${edit ? packImgPicks(pl, i, sid) : ''}</div></div>
         ${l.length ? grid(l) : `<p class="hint">${W.packNone}</p>`}${edit ? `<button class="lnk" data-act="pkadd" data-pk="${i}">${W.packAddTo(i)}</button>` : ''}</div>`;
     }
     const loose = items.filter(it => !pkOf(pl, it.x));
@@ -2603,11 +2605,13 @@ function pullSheet(pl, edit) {
   if (!$('#sheet').open) $('#sheet').showModal();
   if (edit) haulFormWire(pl);
 }
+const packPhotoId = (pl, i) => 'pack:' + haulId(pl) + ':' + i;
 function packImgPicks(pl, i, sid) {
-  const ch = [...new Set([pl.p, ...packChoices(sid)].filter(Boolean))]; if (ch.length < 2) return '';
-  const cur = (pl.imgs || {})[i] || ch[0];
-  return `<div class="packpicks sm">${ch.map(p => `<button class="packpick" data-pkimg2="${p}" data-pk="${i}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}</div>`;
+  const ch = [...new Set([...packChoices(sid), pl.p].filter(Boolean))], own = PICS.has(packPhotoId(pl, i)), cur = own ? 'own' : ((pl.imgs || {})[i] || ch[0]);
+  return `<div class="packpicks sm">${ch.map(p => `<button class="packpick" data-pkimg2="${p}" data-pk="${i}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPhotoId(pl, i))}" alt=""></button>` : ''}</div>
+   <p class="picrow" style="margin-top:4px"><button class="lnk" data-act="pkphoto2" data-pk="${i}">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphoto2rm" data-pk="${i}">${W.picRemove}</button>` : ''}</p>`;
 }
+const packFace = (pl, i, l, sid) => PICS.has(packPhotoId(pl, i)) ? `<span class="packpic"><img src="${PICS.get(packPhotoId(pl, i))}" alt=""></span>` : packPic(sid, l, (pl.imgs || {})[i] ? { img: pl.imgs[i] } : null);
 function haulForm(pl) {
   const places = haulPlaces(), opened = new Date(pl.at).toISOString().slice(0, 10);
   return `<label class="f">${W.haulName}<input id="hname" type="text" value="${esc(pl.name || '')}" placeholder="${esc(haulName(pl))}" autocomplete="off" enterkeyhint="done"></label>
@@ -2621,7 +2625,7 @@ function haulForm(pl) {
    <div><span class="mono mute">${W.boxWhere}</span><label class="search" style="margin:8px 0 0"><input id="hwhere" type="text" placeholder="${W.packWhereHint}" value="${esc(pl.where || '')}" autocomplete="off" enterkeyhint="done"></label>
    ${places.length ? `<div class="chips" style="margin-top:8px">${places.map(w => `<button class="chip" data-hwhere="${esc(w)}" aria-pressed="${pl.where === w}">${esc(w)}</button>`).join('')}</div>` : ''}</div>
    <label class="f">${W.haulOpened}<input id="pdate" type="date" value="${opened}" max="${today()}"></label>
-   ${(pl.n || 1) <= 1 ? packPicRow(pl, haulCards(pl)) : ''}
+   ${packPicRow(pl, haulCards(pl))}
    <label class="f">${W.boxNote}<textarea id="hnote" rows="2" placeholder="${W.boxNoteHint}">${esc(pl.note || '')}</textarea></label>`;
 }
 function haulFormWire(pl) {
@@ -2647,9 +2651,9 @@ function haulFormWire(pl) {
 let SEALED = null;
 const sealedP = () => SEALED ? Promise.resolve(SEALED) : getJSON(new URL('data/sealed.json', location.href).href, 15000).then(j => (SEALED = j || {})).catch(() => (SEALED = {}));
 function packPicRow(pl, list) {
-  const sid = packSet(list), ch = packChoices(sid), own = pl.at0 && PICS.has(packPicId(pl)), cur = own ? 'own' : (pl.img || ch[0] || '');
+  const sids = [...new Set(list.map(c => c.setId))], ch = [...new Set([pl.p, ...sids.flatMap(packChoices)].filter(Boolean))], own = pl.at0 && PICS.has(packPicId(pl)), cur = own ? 'own' : (pl.img || ch[0] || '');
   return `<div class="pk-row" style="display:block"><span class="mono mute">${W.packPicture}</span>
-   <div class="packpicks">${pl.p ? `<button class="packpick" data-pkimg="${pl.p}" aria-pressed="${cur === pl.p || (!own && !pl.img)}"><img src="${packThumb(pl.p)}" alt="" onerror="this.parentNode.remove()"></button>` : ''}${ch.filter(p => p !== pl.p).map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p && !pl.p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
+   <p class="hint" style="margin:4px 0 0">${W.haulPicHint}</p><div class="packpicks">${ch.map(p => `<button class="packpick" data-pkimg="${p}" aria-pressed="${cur === p}"><img src="${packThumb(p)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></button>`).join('')}${own ? `<button class="packpick" aria-pressed="true"><img src="${PICS.get(packPicId(pl))}" alt=""></button>` : ''}</div>
    <p class="picrow" style="margin-top:6px"><button class="lnk" data-act="pkphoto">${own ? W.picChange : W.packPhoto}</button>${own ? ` · <button class="lnk" data-act="pkphotorm">${W.picRemove}</button>` : ''}</p></div>`;
 }
 const savePulls = () => { st.pulls = (st.pulls || []).slice().sort((a, b) => b.at - a.at); prefs(); };
