@@ -504,12 +504,12 @@ function render() {
   const r = route();
   if (peekId && r.v !== peekRoute) closePeek();
   const key = r.v + '/' + r.arg;
-  if (r.v === 'cards') { location.replace('#' + (st.cardsSub === 'sets' ? 'sets' : 'binder')); return; }
-  if (r.v === 'binder' || r.v === 'sets') { if (st.cardsSub !== r.v) { st.cardsSub = r.v; prefs(); } }
-  const lt = lastTab(), tab = { find: 'find', index: 'index', dex: 'index', binder: 'cards', card: lt === 'binder' || lt === 'sets' ? 'cards' : lt, set: 'cards', sets: 'cards', trade: 'trade', artist: 'cards' }[r.v] || 'index';
+  if (r.v === 'cards') { location.replace('#' + (st.cardsSub === 'sets' || st.cardsSub === 'packs' ? st.cardsSub : 'binder')); return; }
+  if (r.v === 'binder' || r.v === 'sets' || r.v === 'packs') { if (st.cardsSub !== r.v) { st.cardsSub = r.v; prefs(); } }
+  const lt = lastTab(), tab = { find: 'find', index: 'index', dex: 'index', binder: 'cards', card: lt === 'binder' || lt === 'sets' || lt === 'packs' ? 'cards' : lt, set: 'cards', sets: 'cards', packs: 'cards', trade: 'trade', artist: 'cards' }[r.v] || 'index';
   $$('nav.bar [data-go]').forEach(a => a.toggleAttribute('aria-current', a.id === 'n-' + tab));
-  if (['index', 'binder', 'sets', 'trade', 'find'].includes(r.v)) sessionStorage.setItem('cs.tab', r.v);
-  const fn = { find: findView, index: indexView, dex: dexView, binder: binderView, card: cardView, sets: setsView, set: setView, trade: tradeView, artist: artistView }[r.v] || indexView;
+  if (['index', 'binder', 'sets', 'packs', 'trade', 'find'].includes(r.v)) sessionStorage.setItem('cs.tab', r.v);
+  const fn = { find: findView, index: indexView, dex: dexView, binder: binderView, card: cardView, sets: setsView, packs: packsView, set: setView, trade: tradeView, artist: artistView }[r.v] || indexView;
   fn(r.arg);
   drawPackBar();
   if (key !== lastRoute) { window.scrollTo(0, 0); lastRoute = key; }
@@ -644,7 +644,7 @@ function binderCards(b) {
     default: { const ids = new Set(b.ids || []); return all.filter(c => ids.has(c.id)); }
   }
 }
-const cardSeg = v => `<div class="seg cardseg" role="group">${[['binder', W.myCards], ['sets', W.sets]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+const cardSeg = v => `<div class="seg cardseg" role="group">${[['binder', W.myCards], ['sets', W.sets], ['packs', W.packsTab]].map(([k, l]) => `<button data-go="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
 const switcher = k => `<button class="switch" data-act="pickbinder"><span class="mono mute">${W.binderOpen}</span><b>${esc(binderName(k))}</b><span class="chev">▾</span></button>`;
 let picking = false;
 function binderView() {
@@ -2208,7 +2208,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'packstart') { $('#sheet').open && $('#sheet').close(); return packStart(); }
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
-  if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); return pullsSheet(); }
+  if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; return; }
   if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
   if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; savePulls(); pullSheet(pl); } return; }
   if (d.pkzoom) { const ids = [...new Set($$('#sheet [data-pkzoom]').map(x => x.dataset.pkzoom))]; zoomList = ids; zoomAt = Math.max(0, ids.indexOf(d.pkzoom)); drawZoom(); return; }
@@ -2221,9 +2221,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'pkadd') { if (pullSheet.cur) pullAddSheet(pullSheet.cur); return; }
   if (d.act === 'pkback') { if (pullSheet.cur) pullSheet(pullSheet.cur, true); return; }
   if (d.pkpick) { const pl = pullSheet.cur, c = cards.get(d.pkpick); if (pl && c) { const used = new Set(pl.items.map(x => x.kid)); const k = c.copies.slice().reverse().find(k => !used.has(k.id)); if (k) { pl.items.push({ id: c.id, kid: k.id }); savePulls(); toast(W.packAdded(c.name)); } pullSheet(pl, true); } return; }
-  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); pullsSheet(); toastUndo(W.packDeleted, () => { st.pulls = was; prefs(); if ($('#sheet').open) pullsSheet(); }); } return; }
+  if (d.act === 'pkdel') { const pl = pullSheet.cur; if (pl) { const was = (st.pulls || []).slice(); st.pulls = was.filter(x => x !== pl); prefs(); $('#sheet').close(); if (route().v === 'packs') render(); else location.hash = '#packs'; toastUndo(W.packDeleted, () => { st.pulls = was; prefs(); if (route().v === 'packs') keepScroll(render); }); } return; }
   if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
-  if (d.pull !== undefined) { const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id))); return pullSheet(ps[+d.pull]); }
+  if (d.pull !== undefined) { return pullSheet(livePulls()[+d.pull]); }
   if (d.act === 'tradenight') return tradeNight();
   if (d.act === 'tngive') return tnGivePicker();
   if (d.tngive) { const c = cards.get(d.tngive); if (c) tn.give.push({ id: c.id, name: c.name, setId: c.setId, setName: c.setName, num: c.num, print: (c.copies.find(k => k.spare) || c.copies[0])?.print }); $('#sheet').close(); return tradeNight(); }
@@ -2257,6 +2257,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'region') { st.region = e.target.value; prefs(); indexView(); }
 });
 $('#scan').addEventListener('close', () => { if (running) closeScan(); });
+$('#sheet').addEventListener('close', () => { if (route().v === 'packs') keepScroll(render); });
 window.addEventListener('hashchange', render);
 
 /* ---------- start ---------- */
@@ -2453,12 +2454,15 @@ function packPic(sid, items, pl) {
   const best = items.slice().sort((a, b) => (unitVal(b) || 0) - (unitVal(a) || 0))[0];
   return best ? cardFace(best, { heart: false }) : '<span class="packpic"></span>';
 }
-function pullsSheet() {
-  const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
-  $('#sheet').innerHTML = `<div class="dh"><h2>${W.yourPacks}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div>
-   <div class="db">${ps.length ? '' : `<p>${W.noPacks}</p>`}<div class="opts"><button class="pri" data-act="packstart">${W.logPack}</button></div></div>
-   <div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
-  if (!$('#sheet').open) $('#sheet').showModal();
+const livePulls = () => (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id)));
+function packGrid(ps) {
+  return `<div class="grid packgrid">${ps.map((pl, i) => { const items = pl.items.filter(x => cards.get(x.id)?.copies.some(k => k.id === x.kid)).map(x => cards.get(x.id)), sid = packSet(items), v = items.reduce((a, c) => a + (unitVal(c) || 0), 0); return `<button class="tile packtile" data-pull="${i}">${packPic(sid, items, pl)}<div class="t">${esc(setName(sid) || items[0]?.setName || '')}</div><div class="n">${[fd(new Date(pl.at).toISOString().slice(0, 10)), pl.kind].filter(Boolean).map(esc).join(' · ')}</div><div class="n">${[pl.where, W.nCards(items.length), v ? '≈ ' + money(v) : ''].filter(Boolean).map(esc).join(' · ')}</div></button>`; }).join('')}</div>`;
+}
+/* Packs: the third part of the Cards tab. */
+function packsView() {
+  const ps = livePulls();
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.packsN(ps.length)}</span></div>` : ''}`);
+  main(`<div class="opts" style="padding:14px 18px 18px">${ps.length ? '' : `<p>${W.noPacks}</p>`}<button class="pri" data-act="packstart">${W.logPack}</button></div>${packGrid(ps)}`);
 }
 
 /* ---------- Trade night: what you give, what you get, and both totals ---------- */

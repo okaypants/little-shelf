@@ -8,7 +8,7 @@ const W = {
   yourNameL: 'Your first name',
   yourNameHint: 'Shown at the top of the Pokédex.',
   yourNameNote: 'Saved only on this phone.',
-  binder: 'Binder', cards: 'Cards', searchTab: 'Search', myCards: 'My cards',
+  binder: 'Binder', cards: 'Cards', searchTab: 'Search', myCards: 'My cards', packsTab: 'Packs',
   sets: 'Sets',
   trade: 'Trade',
   found: (n, of) => `<b>${n.toLocaleString()}</b> <span class="mute">of ${of.toLocaleString()} found</span>`,
