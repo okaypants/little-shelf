@@ -541,7 +541,7 @@ const backBtn = (label = '‹ Back') => `<button class="back" data-act="back">${
 /* ---------- Index: every creature, found or not ---------- */
 async function indexView() {
   const fm = foundMap();
-  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div><label class="search"><span aria-hidden="true">⌕</span><input id="dexq" type="search" placeholder="${W.findMon}" value="${esc(dq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
+  head(`<div class="hrow"><h1><button class="tx" data-act="owner" style="font:inherit;letter-spacing:inherit">${esc(W.dexTitle(st.owner))}</button></h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${st.owner ? '' : `<button class="plain" data-act="owner" style="margin-top:4px">${W.addName}</button>`}<div id="dexcount"></div><label class="search"><span aria-hidden="true">⌕</span><input id="dexq" type="search" placeholder="${W.findMon}" value="${esc(dq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
   let dex;
   try { dex = await dexList(); } catch (e) { main(`<div class="empty"><p>${W.dexOffline}</p></div>`); return; }
   if (route().v !== 'index') return;
@@ -674,7 +674,7 @@ function binderView() {
   const b = k.startsWith('b:') ? binders.get(k.slice(2)) : null;
   const all = b ? binderCards(b) : owned();
   loadValues();
-  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${(() => { const n = all.reduce((n, c) => n + c.copies.length, 0); return n ? `${cardSeg('binder')}<div class="hsub"><span class="mute">${W.nCards(n)}</span>${worthLine(worthOf(all))}</div>` : cardSeg('binder'); })()}
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${(() => { const n = all.reduce((n, c) => n + c.copies.length, 0); return n ? `${cardSeg('binder')}<div class="hsub"><span class="mute">${W.nCards(n)}</span>${worthLine(worthOf(all))}</div>` : cardSeg('binder'); })()}
     ${switcher(k)}
     <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="${W.doIHave}" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></label><div id="qbar" class="qbar"></div>`);
   drawBinder();
@@ -952,7 +952,7 @@ function setRow(s) {
   return `<button class="lr setrow" data-go="set/${esc(encodeURIComponent(s.id))}">${logo ? `<img class="logo" src="${logo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span></span>'}<div><h3>${esc(s.name)} ${done ? `<span class="lbl">${W.complete}</span>` : ''}</h3>${s.of ? `<div class="prog"><i style="width:${Math.min(100, s.n / s.of * 100).toFixed(1)}%"></i></div>` : ''}</div><span class="r">${s.n}${s.of ? ' / ' + s.of : ''}</span></button>`;
 }
 function setsView() {
-  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('sets')}
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('sets')}
     <label class="search"><span aria-hidden="true">⌕</span><input id="setq" type="search" placeholder="${W.findSet}" autocomplete="off"></label>`);
   main('<div id="setlist"></div>');
   drawSets('');
@@ -1029,7 +1029,7 @@ function setSorted(list, sd) {
 }
 async function setView(id, inBinder) {
   const meta = SETMETA[id] || {};
-  head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
+  head(`<div class="hrow">${inBinder ? `<h1>${W.binder}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button>` : backBtn('‹ ' + W.sets)}</div>${inBinder ? switcher('set:' + id) : `<h1 style="margin-top:10px" id="setname">${esc(meta.name || setName(id) || id)}</h1>`}<div id="setcount"></div>
     <p class="hint" style="margin-top:12px">${W.peekHint}</p>`);
   main(`<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
   let s;
@@ -1147,7 +1147,7 @@ function tradeView() {
   const t = st.tradeTab || 'avail';
   const { avail, wants } = tradeLists();
   loadValues();
-  head(`<div class="hrow"><h1>${W.trade}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.trade}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
     <div class="seg" style="margin-top:14px;display:flex">${[['avail', W.forTradeTab, avail.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
   if (t === 'value') return valueTab();
   const list = t === 'wants' ? wants : avail;
@@ -1327,7 +1327,7 @@ function sealedSheet(id) {
 let sT = null, findQ = '';
 /* Search tab: the same search as the Add sheet, always one tap away. */
 function findView() {
-  head(`<div class="hrow"><h1>${W.searchTab}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
+  head(`<div class="hrow"><h1>${W.searchTab}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>
     <label class="search"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.searchHint}" value="${esc(findQ)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>`);
   main(`<p class="hint pad" id="shint"${findQ.trim() ? ' hidden' : ''}>${W.searchNum}</p><div id="sres"></div>`);
   const i = $('#sq');
@@ -2698,7 +2698,7 @@ const livePulls = () => (st.pulls || []).filter(pl => liveItems(pl).length);
 function packsView() {
   if ((st.pulls || []).some(pl => !pl.items.length && pl !== pullSheet.cur)) { st.pulls = st.pulls.filter(pl => pl.items.length || pl === pullSheet.cur); prefs(); }
   const ps = livePulls();
-  head(`<div class="hrow"><h1>${W.cards}</h1><button class="helpb" data-act="help">${W.helpBtn}</button><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.haulsN(ps.length)}</span></div>` : ''}`);
+  head(`<div class="hrow"><h1>${W.cards}</h1><button class="menu" data-act="menu" aria-label="Backup and settings">⋯</button></div>${cardSeg('packs')}${ps.length ? `<div class="hsub"><span class="mute">${W.haulsN(ps.length)}</span></div>` : ''}`);
   const month = pl => (pl.got || new Date(pl.at).toISOString()).slice(0, 7);
   const sum = l => { const paid = l.reduce((a, pl) => a + (pl.paid || 0), 0), got = l.reduce((a, pl) => a + haulValue(pl), 0); return { paid, got }; };
   const nowM = new Date().toISOString().slice(0, 7), mine = ps.filter(pl => month(pl) === nowM), all = sum(ps), cur = sum(mine);
