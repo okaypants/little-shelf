@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, dexForm: st.dexForm })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -418,12 +418,13 @@ function groupKey(c, g) {
     case 'era': { const e = eraOf(c); return [pad3(ERA_ORDER.indexOf(e) < 0 ? 99 : ERA_ORDER.indexOf(e)), e]; }
     case 'region': { const n = dexKey(c); const i = REGIONS.findIndex(r => n >= r[1] && n <= r[2]); return [pad3(i < 0 ? 99 : i), i < 0 ? 'Trainers and energy' : REGIONS[i][0]]; }
     case 'artist': return [norm(c.illus) || '~', c.illus || 'Unknown illustrator'];
+    case 'value': { const v = unitVal(c), i = v == null ? 5 : v >= 20 ? 0 : v >= 10 ? 1 : v >= 5 ? 2 : v >= 1 ? 3 : 4; return [String(i), W.valBands[i]]; }
     case 'added': { const d = new Date(c.added || 0); return [String(9e15 - d.getTime()).padStart(16, '0').slice(0, 9), SMN[d.getMonth()] + ' ' + d.getFullYear()]; }
     default: return ['', ''];
   }
 }
 function sortCards(list, g) {
-  const within = (a, b) => g === 'added' ? (b.added || 0) - (a.added || 0) : g === 'set' ? numKey(a) - numKey(b) : dexKey(a) - dexKey(b) || String(a.setDate).localeCompare(String(b.setDate)) || numKey(a) - numKey(b);
+  const within = (a, b) => g === 'value' ? (unitVal(b) ?? -1) - (unitVal(a) ?? -1) || dexKey(a) - dexKey(b) : g === 'added' ? (b.added || 0) - (a.added || 0) : g === 'set' ? numKey(a) - numKey(b) : dexKey(a) - dexKey(b) || String(a.setDate).localeCompare(String(b.setDate)) || numKey(a) - numKey(b);
   return list.slice().sort((a, b) => { const ka = groupKey(a, g)[0], kb = groupKey(b, g)[0]; return ka < kb ? -1 : ka > kb ? 1 : within(a, b); });
 }
 function grouped(list, g) {
@@ -480,7 +481,7 @@ function cardFace(c, o = {}) {
   return `<span class="${cls}" ${o.miss && src ? `style="opacity:.32"` : ''}>${ph}${inner}${qty}${spare}${c.heart && o.heart !== false ? heartSVG() : ''}</span>`;
 }
 function tile(c, o = {}) {
-  return `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, Object.assign({ qty: true, stk: true }, o))}<div class="t">${esc(c.name)}</div><div class="n">${esc(o.sub || (pad3(c.num) + (c.official ? '/' + pad3(c.official) : '') + ' · ' + (c.setName || setName(c.setId))))}</div></button>`;
+  return `<button class="tile" data-card="${esc(c.id)}">${cardFace(c, Object.assign({ qty: true, stk: true }, o))}<div class="t">${esc(c.name)}</div><div class="n">${esc(o.sub || (pad3(c.num) + (c.official ? '/' + pad3(c.official) : '') + ' · ' + (c.setName || setName(c.setId))))}</div>${o.price && unitVal(c) != null ? `<div class="n tprice"><b>${money(unitVal(c))}</b></div>` : ''}</button>`;
 }
 function row(c, right) {
   return `<button class="lr" data-card="${esc(c.id)}">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><span class="mono mute">${esc((c.setName || setName(c.setId)) + ' · ' + pad3(c.num))}</span></div><span class="r">${right ?? (qtyOf(c) ? `<span class="own">${W.have(qtyOf(c))}</span>` : c.want ? `<span class="nown">${W.wanted}</span>` : '')}</span></button>`;
@@ -687,7 +688,7 @@ function drawBinder() {
   const q = (st.q || '').trim(), res = q ? all.filter(c => matchQ(c, q)) : all;
   const qb = $('#qbar'); if (qb) { qb.classList.remove('float'); qb.innerHTML = q ? (res.length ? `<span class="mono mute">${W.nCards(res.length)} · ${esc(W.filteredBy(q))}</span>` : `<span class="mute">${W.noneHere(esc(q))}</span><span class="sp"></span><button class="lnk" data-act="search" data-q="${esc(q)}">${W.searchAll}</button>`) : ''; }
   const tools = binderTools(`<select id="group" aria-label="Order">${W.groups.map(([g, l]) => `<option value="${g}" ${st.group === g ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
-  main(edit + tools + layout(res, st.group, 'binder:' + k));
+  main(edit + tools + `<div class="chips" style="padding:0 18px 4px"><button class="chip" data-act="bprice" aria-pressed="${showPrice()}">${W.showPrices}</button></div>` + layout(res, st.group, 'binder:' + k));
   drawBinder.jump = null;
 }
 function binderPicker() {
@@ -761,17 +762,19 @@ async function ownCardSheet(setId) {
     setView.redraw?.(); toastUndo(W.fillAdded(name, c.copies.length), () => { c.copies.pop(); tidy(c); setView.redraw?.(); });
   };
 }
+/* Prices on My cards: when you turn them on, or when the order is by value. */
+const showPrice = () => !!st.bprice;
 function layout(list, g, pkey) {
   if (st.look === 'pages') {
     const s = sortCards(list, g), per = 6, pages = Math.max(1, Math.ceil(s.length / per));
     const p = Math.min(st.page[pkey] || 0, pages - 1);
     const slice = s.slice(p * per, p * per + per);
     const label = g !== 'dex' && slice[0] ? groupKey(slice[0], g)[1] : '';
-    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}<div class="page">${slice.map(c => tile(c)).join('')}${'<span></span>'.repeat(per - slice.length)}</div>${pnav(p, pages, pkey)}`;
+    return `${label ? `<div class="band"><span class="mono">${esc(label)}</span></div>` : '<div style="height:8px"></div>'}<div class="page">${slice.map(c => tile(c, showPrice() ? { price: true } : {})).join('')}${'<span></span>'.repeat(per - slice.length)}</div>${pnav(p, pages, pkey)}`;
   }
   const groups = grouped(list, g);
   return groups.map(gr => (gr.label ? `<div class="band"><span class="mono">${esc(gr.label)}<b>${gr.items.length}</b></span></div>` : '') +
-    (st.look === 'list' ? `<div>${gr.items.map(c => row(c, `<span class="mono">${c.copies.map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>`)).join('')}</div>` : `<div class="grid">${gr.items.map(c => tile(c)).join('')}</div>`)).join('');
+    (st.look === 'list' ? `<div>${gr.items.map(c => row(c, `<span class="mono">${c.copies.map(k => k.slab ? k.slab.co + ' ' + k.slab.grade : k.cond).join(' · ')}</span>${showPrice() && unitVal(c) != null ? `<br><b class="price">${money(unitVal(c))}</b>` : ''}`)).join('')}</div>` : `<div class="grid">${gr.items.map(c => tile(c, showPrice() ? { price: true } : {})).join('')}</div>`)).join('');
 }
 const pnav = (p, pages, key) => pages > 1 ? `<div class="pnav"><button data-pg="${key}" data-to="${p - 1}" ${p ? '' : 'disabled'} aria-label="Previous page">‹</button><span class="mono">${W.page(p + 1, pages)}</span><button data-pg="${key}" data-to="${p + 1}" ${p < pages - 1 ? '' : 'disabled'} aria-label="Next page">›</button></div>` : '';
 
@@ -2195,6 +2198,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'packdone') return packDone();
   if (d.act === 'packcancel') { st.pack = null; prefs(); drawPackBar(); return; }
   if (d.act === 'packs') { $('#sheet').open && $('#sheet').close(); return pullsSheet(); }
+  if (d.act === 'bprice') { st.bprice = !st.bprice; prefs(); keepScroll(() => drawBinder()); return; }
   if (d.pkind != null) { const pl = pullSheet.cur; if (pl) { pl.kind = pl.kind === d.pkind ? '' : d.pkind; st.pulls = (st.pulls || []).slice(); prefs(); pullSheet(pl); } return; }
   if (d.pwhere != null) { const pl = pullSheet.cur; if (pl) { setPackWhere(pl, d.pwhere); pullSheet(pl); } return; }
   if (d.pull !== undefined) { const ps = (st.pulls || []).filter(pl => pl.items.some(x => cards.get(x.id))); return pullSheet(ps[+d.pull]); }
@@ -2227,7 +2231,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'setsort') { st.setSort = e.target.value; prefs(); if (setView.redraw) keepScroll(() => setView.redraw()); return; }
   if (e.target.id === 'tsort') { st.tsort = e.target.value; prefs(); drawTradeList(); }
   if (e.target.id === 'tmin') { st.tf = Object.assign({}, st.tf, { min: +e.target.value, over1: false }); prefs(); drawTradeList(); }
-  if (e.target.id === 'group') { st.group = e.target.value; prefs(); drawBinder(); }
+  if (e.target.id === 'group') { st.group = e.target.value; if (st.group === 'value') st.bprice = true; prefs(); drawBinder(); }
   if (e.target.id === 'region') { st.region = e.target.value; prefs(); indexView(); }
 });
 $('#scan').addEventListener('close', () => { if (running) closeScan(); });
