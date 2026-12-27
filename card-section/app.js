@@ -270,7 +270,34 @@ function priceOf(d) {
   return Object.keys(o).length ? o : null;
 }
 /* Raw (ungraded) market price. The daily check's TCGplayer prices come first; the price saved with the card is the fallback. */
-const pricesOf = c => (!c.promo && SDC[c.setId]?.value?.[verKey(c)]) || c.price || null;
+const promoPrice = c => { if (!c.promo) return null; const r = (SDC[c.setId]?.related || []).find(x => x.s === c.promo && numK(x.n) === numK(c.num)); return r?.m || null; };
+/* A card's TCGplayer prices from the daily check. Second versions are matched loosely too ("&" vs "and"). */
+function valueOf(c) {
+  const v = SDC[c.setId]?.value; if (!v || c.promo) return null;
+  const k = verKey(c); if (v[k]) return v[k];
+  const i = k.indexOf('_'); if (i < 0) return null;
+  const base = k.slice(0, i + 1), loose = x => x.replace(/and/g, '').replace(/[^a-z0-9]/g, ''), suf = loose(k.slice(i + 1));
+  for (const kk in v) if (kk.startsWith(base) && loose(kk.slice(base.length)) === suf) return v[kk];
+  return null;
+}
+const pricesOf = c => valueOf(c) || promoPrice(c) || c.price || (c.myPrice ? { normal: c.myPrice } : null);
+/* The card's TCGplayer page (live listings), or a TCGplayer search when the app doesn't know the product. */
+function tcgUrl(c) {
+  const sd = SDC[c.setId], pid = (c.promo ? (sd?.related || []).find(x => x.s === c.promo && numK(x.n) === numK(c.num))?.p : sd?.img?.[numK(c.num)]) || (String(c.img || '').match(/product\/(\d+)_/) || [])[1];
+  return pid ? `https://www.tcgplayer.com/product/${+pid}` : `https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent([c.name, c.setName].filter(Boolean).join(' '))}`;
+}
+/* Check now: fetch the newest prices for this card's set and the card itself, then say whether anything changed. */
+async function priceNow(c, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = W.checking; }
+  const p0 = wantsOf(c)[0] || c.copies?.[0]?.print || printsOf(c)[0] || 'normal', before = priceFor(c, p0);
+  const url = new URL('data/sets/' + encodeURIComponent(c.setId) + '.json', location.href).href;
+  try { const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const j = await r.json(); SDC[c.setId] = j; mem.set(url, j); } } catch (e) {}
+  try { const r = await fetch(new URL('data/priced.json', location.href).href + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) PRICED = (await r.json()).at || PRICED; } catch (e) {}
+  if (!c.promo || !promoPrice(c)) try { mem.delete(API + 'cards/' + encodeURIComponent(c.id)); const d = await api('cards/' + encodeURIComponent(c.id)); const pr = d && priceOf(d); if (pr) { c.price = pr; c.priceAt = today(); if (cards.has(c.id)) putCard(c); } } catch (e) {}
+  const after = priceFor(c, p0);
+  render();
+  toast(after == null ? W.priceNone : before == null || Math.abs(after - before) >= 0.01 ? W.priceNew(money(after)) : W.priceSame(PRICED ? fd(PRICED.slice(0, 10)) : ''));
+}
 function priceFor(c, print) { const o = pricesOf(c); return o ? (o[print] ?? o.normal ?? o.holo ?? o.reverse ?? o.firstEdition ?? null) : null; }
 // What a pile of your cards is worth: every copy you own, slabs left out.
 function worthOf(list) { let t = 0, n = 0; for (const c of list) for (const k of c.copies || []) { const v = copyValue(c, k); if (v != null) { t += v; n++; } } return n ? t : null; }
@@ -892,7 +919,8 @@ async function cardView(id) {
       const have = c.copies?.some(k => k.print === p), w = wants.includes(p);
       const v = pricesOf(c)?.[p];
       return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}${v != null ? ` <span class="cv">${money(v)}</span>` : ''}</button>`;
-    }).join('')}</div>${pricesOf(c) ? `<p class="hint" style="margin-top:6px">${PRICED ? W.rawNoteAt(fd(PRICED.slice(0, 10))) : W.rawNote}</p>` : ''}<p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
+    }).join('')}</div>${pricesOf(c) && !(c.myPrice && pricesOf(c).normal === c.myPrice && !c.price) ? `<p class="hint" style="margin-top:6px">${PRICED ? W.rawNoteAt(fd(PRICED.slice(0, 10))) : W.rawNote}</p>` : c.myPrice ? `<p class="hint" style="margin-top:6px">${W.myPriceNote(money(c.myPrice))}</p>` : `<p class="hint" style="margin-top:6px">${W.noPriceYet}</p>`}
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button data-act="pricenow" data-id="${esc(c.id)}">${W.checkPriceNow}</button><button data-act="tcgopen" data-id="${esc(c.id)}">${W.seeTcg}</button>${c.copies?.length ? `<button class="lnk" data-act="myprice" data-id="${esc(c.id)}">${c.myPrice ? W.myPriceEdit : W.myPriceSet}</button>` : ''}</div><p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
     ${c.copies?.length ? `<div class="sec"><span class="mono">${W.inBinders}</span><div class="chips">${[...binders.values()].filter(b => b.rule.k === 'pick').map(b => `<button class="chip" data-inb="${esc(b.id)}" data-id="${esc(c.id)}" aria-pressed="${(b.ids || []).includes(c.id)}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="newbinder">${W.newBinder}</button></div></div>` : ''}
     <div class="sec"><span class="mono">${W.details}</span><dl class="dl">
       <dt>${W.set}</dt><dd><button class="lnk" data-go="set/${esc(encodeURIComponent(c.setId))}">${esc(c.setName)}</button></dd>
@@ -2426,6 +2454,10 @@ document.addEventListener('click', async e => {
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if ($('#dlg').open) $('#dlg').close(); findQ = d.q || ''; if (route().v === 'find') findView(); else location.hash = 'find'; return; }
   if (d.act === 'closescan') return closeScan();
+  if (d.act === 'pricenow') { const c = cards.get(d.id) || EXTRA.get(d.id) || await ensureCard(d.id).catch(() => null); if (c) await priceNow(c, t); return; }
+  if (d.act === 'tcgopen') { const c = cards.get(d.id) || EXTRA.get(d.id) || await ensureCard(d.id).catch(() => null); if (c) window.open(tcgUrl(c), '_blank', 'noopener'); return; }
+  if (d.act === 'myprice') { const c = cards.get(d.id); if (!c) return; const box = t.closest('.row'); box.insertAdjacentHTML('afterend', `<div class="tnew" style="margin-top:8px"><label class="search" style="margin:0"><input id="mypricein" type="text" inputmode="decimal" placeholder="$" value="${c.myPrice || ''}" autocomplete="off" enterkeyhint="done"></label><button class="pri" data-act="mypriceok" data-id="${esc(c.id)}">${W.save}</button></div><p class="hint" style="margin-top:4px">${W.myPriceHint}</p>`); t.remove(); $('#mypricein').focus(); $('#mypricein').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act=mypriceok]').click(); } }; return; }
+  if (d.act === 'mypriceok') { const c = cards.get(d.id); if (!c) return; const n = parseFloat(String($('#mypricein')?.value || '').replace(/[^0-9.]/g, '')); const was = c.myPrice; if (n > 0) c.myPrice = +n.toFixed(2); else delete c.myPrice; putCard(c); render(); toastUndo(c.myPrice ? W.myPriceSaved(money(c.myPrice)) : W.myPriceCleared, () => { if (was) c.myPrice = was; else delete c.myPrice; putCard(c); render(); }); return; }
   if (d.act === 'selmode') { if (selMode) { endSel(); keepScroll(render); } else { closePeek(); selMode = true; sel.clear(); keepScroll(render); } return; }
   if (d.act === 'seldone') { endSel(); keepScroll(render); return; }
   if (d.act === 'selall') { const shown = [...new Set($$('main [data-card]').map(el => el.dataset.card))]; if (shown.every(id => sel.has(id))) sel.clear(); else shown.forEach(id => sel.add(id)); markSel(); return; }
@@ -2929,7 +2961,7 @@ function repeatCopies(only) {
   const out = [];
   for (const c of owned()) {
     const ks = c.copies.filter(k => k.added && !k.slab).sort((a, b) => a.added - b.added);
-    for (let i = 1; i < ks.length; i++) if (!ks[i].real && ks[i].added - ks[i - 1].added < 20000 && (!only || only.has(ks[i].id))) out.push({ c, k: ks[i], gap: ks[i].added - ks[i - 1].added });
+    for (let i = 1; i < ks.length; i++) if (!ks[i].real && ks[i].src === 'scan' && ks[i].added - ks[i - 1].added < 20000 && (!only || only.has(ks[i].id))) out.push({ c, k: ks[i], gap: ks[i].added - ks[i - 1].added });
   }
   return out.sort((a, b) => b.k.added - a.k.added);
 }
