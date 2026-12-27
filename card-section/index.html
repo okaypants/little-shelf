@@ -271,6 +271,26 @@ dialog.sheet .dh{padding-top:16px}
 .shutter:active{transform:scale(.94);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
 .shutter[disabled]{opacity:.5}
 #freeze{z-index:1}
+#scan .tray{position:fixed;left:0;right:0;bottom:0;z-index:7;height:calc(76px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);border-top:var(--bw) solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.35);display:flex;flex-direction:column;transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+#scan .tray[hidden]{display:none}
+#scan .tray.open{height:86dvh}
+#scan.hastray .scanfoot{bottom:calc(76px + env(safe-area-inset-bottom))}
+#scan.hastray .scanfoot{padding-bottom:12px}
+.trayhd{touch-action:none;cursor:grab;padding:6px 16px 10px;flex:none;user-select:none;-webkit-user-select:none}
+.trayhd .grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--mute);opacity:.5;margin:0 auto 8px}
+.trayline{display:flex;align-items:center;gap:12px}.trayline>div:first-child{flex:1;min-width:0}.trayline b{display:block;font-size:16px}.trayline span{display:block;font-size:12.5px;color:var(--mute)}
+.traythumbs{display:flex;gap:4px}.traythumbs .cd{width:30px;flex:none}
+.traybody{flex:1;overflow:auto;padding:0 16px;display:none;overscroll-behavior:contain}
+.trayfoot{flex:none;display:none;padding:10px 16px 12px;border-top:1px solid var(--rule);gap:8px;flex-direction:column}
+.tray.open .traythumbs{display:none}.trayhd.bump b{animation:bump .5s ease-out}
+.tray.open .traybody{display:block}.tray.open .trayfoot{display:flex}
+.trayfoot .chips{margin:0}.trayfoot .hint{margin:0}.tnew{display:flex;gap:8px}.tnew[hidden]{display:none}.tnew label{flex:1}
+.trow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.tthumb{all:unset;cursor:pointer;width:52px}.tthumb .cd{width:52px}
+.tmid{min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}.tmid b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmid select{font-size:13px;padding:3px 6px;min-height:0}
+.trow .stepper{display:flex;align-items:center;gap:8px}.trow .stepper button{min-width:36px;min-height:36px;padding:0;font-size:17px}.trow .stepper b{min-width:18px;text-align:center}
+.tothers{padding:6px 0 10px;border-bottom:1px solid var(--rule)}.tothers[hidden]{display:none}
 .found{background:var(--bg);color:var(--ink);border:var(--bw) solid var(--line);box-shadow:3px 3px 0 #000;padding:12px;display:grid;grid-template-columns:70px 1fr;gap:12px}
 .found .cd{width:70px}
 .found h3{font-size:18px}

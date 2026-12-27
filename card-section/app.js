@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic, haulV: st.haulV, pullsGone: st.pullsGone })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic, haulV: st.haulV, pullsGone: st.pullsGone, scanTo: st.scanTo })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -1388,7 +1388,7 @@ function searchSheet(q = '') {
   const row = (act, t, sub) => `<button class="addrow" data-act="${act}"><span><b>${t}</b><span>${sub}</span></span><i aria-hidden="true">›</i></button>`;
   const seen = new Map(); for (const c of owned().sort((a, b) => (b.added || 0) - (a.added || 0))) if (!seen.has(c.setId) && seen.size < 4) seen.set(c.setId, c.setName);
   $('#dlg').innerHTML = `<div class="dh"><h2>${W.addTitle}</h2><button class="menu" data-act="close" aria-label="Close">✕</button></div>
-   <div class="pad"><button class="pri addscan" data-act="scan">${W.scanOne}</button>
+   <div class="pad"><button class="pri addscan" data-act="scan">${scanList.length ? W.scanFinish(listCount()) : W.scanOne}</button>
    <label class="search" style="margin:12px 0 0"><span aria-hidden="true">⌕</span><input id="sq" type="search" placeholder="${W.addSearch}" value="${esc(q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
    <div id="addmore"${q ? ' hidden' : ''}>
     <p class="mono mute addhd">${W.packsHead}</p>
@@ -1997,7 +1997,7 @@ function gotSign() {
   const cam = $('#scan .cam'); if (!cam) return;
   let el = $('#scan .gotit'); if (!el) { el = document.createElement('div'); el.className = 'gotit'; el.innerHTML = '<span>✓</span>'; cam.appendChild(el); }
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  const c = $('#scan .scount'); if (c) { c.textContent = W.scanAdded(scanCount); c.hidden = !scanCount; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+  const tr = $('#tray .trayhd'); if (tr) { tr.classList.remove('bump'); void tr.offsetWidth; tr.classList.add('bump'); }
 }
 let hapEl = null;
 function tap() {
@@ -2067,8 +2067,8 @@ async function openScan() {
   $('#scan').innerHTML = `<div class="cam">${TEST ? '<img class="feed" id="feed" alt="">' : '<video id="video" playsinline muted autoplay></video>'}<img class="feed" id="freeze" alt="" hidden><div class="guide"></div><div class="track" hidden></div></div>
    <div class="scantop"><div class="seg scanmode">${[['add', W.modeAdd], ['check', W.modeCheck]].map(([k, l]) => `<button data-scanmode="${k}" aria-pressed="${scanMode === k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="light" data-act="light" aria-pressed="false" hidden>${W.light}</button><button data-act="typeit">${W.typeInstead}</button><button data-act="closescan">${W.done}</button></div>
    <div class="scannote"><b>${W.protoTitle}</b> ${W.protoNote} <button class="lnk" data-act="scantosets">${W.protoSets}</button></div>
-   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="setb" data-act="scanset">${esc(scanSetLabel())}</button><span class="scount" hidden></span><button class="soundb" data-act="scansound" aria-pressed="${!!st.sound}" aria-label="${W.soundLabel}">${st.sound ? W.soundOn : W.soundOff}</button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div>`;
-  $('#scan').showModal();
+   <p class="scanmsg" id="scanmsg">${W.starting}</p><div class="scanfoot"><div id="scanfoot"></div><div class="shutrow"><button class="lensb" data-act="lens" hidden></button><button class="setb" data-act="scanset">${esc(scanSetLabel())}</button><span class="scount" hidden></span><button class="soundb" data-act="scansound" aria-pressed="${!!st.sound}" aria-label="${W.soundLabel}">${st.sound ? W.soundOn : W.soundOff}</button><button class="shutter" data-act="shutter" aria-label="${W.shutter}"><span></span></button><span class="mono">${W.shutter}</span></div></div><div class="tray" id="tray" hidden></div>`;
+  $('#scan').showModal(); closeScan.warned = false; drawTray();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
   try {
     if (!TEST) {
@@ -2080,7 +2080,9 @@ async function openScan() {
     running = true; scanMsg(W.pointCard); loop(scanSession); trackLoop(scanSession);
   } catch (e) { scanMsg(W.noCamera); }
 }
-function closeScan() { running = false; busy = false; scanSession++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if ($('#scan').open) $('#scan').close(); render(); }
+function closeScan(force) {
+  if (!force && scanList.length && !closeScan.warned && $('#scan').open) { closeScan.warned = true; trayOpen(true); toast(W.trayUnsaved); return; }
+  running = false; busy = false; scanSession++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if ($('#scan').open) $('#scan').close(); render(); }
 /* Found: add it straight away, with Undo, the print to change, and other versions to swap to. */
 let lastScan = null;
 let scanMode = 'add';
@@ -2093,14 +2095,12 @@ async function foundIt(d, others, auto) {
     const a = $('#scanfoot .found .acts'); if (a && !a.querySelector('[data-act=scanagain]')) a.insertAdjacentHTML('afterbegin', `<button data-act="scanagain" data-id="${esc(d.id)}">${W.addAnother}</button>`);
     return;
   }
-  const prev = cards.get(d.id) ? clone(cards.get(d.id)) : null;
-  const c = await quickAdd(d.id); if (!c) return;
-  lastScan = { id: c.id, prev, kid: c.copies[c.copies.length - 1].id };
-  lastAddAt = Date.now(); scanCount++; flash('hit'); buzz(true); scanMsg(''); gotSign();
-  const prints = printsOf(c).length ? printsOf(c) : ['normal'];
-  const k = c.copies[c.copies.length - 1];
-  $('#scanfoot').innerHTML = `<div class="found">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(c.setName)} · ${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}</p><p style="margin-top:6px"><span class="own">${W.addedHave(c.copies.length)}</span> <span class="mono mute">${W.scanCount(scanCount)}</span></p></div>
-   <div class="acts">${prints.length > 1 ? `<div class="picks" style="width:100%">${prints.map(p => `<label><input type="radio" name="sp" value="${p}" ${p === k.print ? 'checked' : ''} data-reprint="${esc(c.id)}"><span>${W.printNames[p]}</span></label>`).join('')}</div>` : ''}<button data-act="scanundo">${W.undo}</button>${others && others.length ? `<button class="lnk" data-act="showothers">${W.otherVersions(Math.min(5, others.length))}</button>` : ''}<span class="sp"></span><button class="x" data-act="scanhide" aria-label="${W.close}">✕</button></div>
+  const c = await ensureCard(d.id).catch(() => null); if (!c) { scanMsg(W.offline); return; }
+  const it = addToList(c, others);
+  lastAddAt = Date.now(); flash('hit'); buzz(true); scanMsg(''); gotSign();
+  const have = cards.get(c.id)?.copies?.length || 0;
+  $('#scanfoot').innerHTML = `<div class="found">${cardFace(c, { heart: false })}<div><h3>${esc(c.name)}</h3><p class="mono mute" style="margin-top:4px">${esc(c.setName)} · ${esc(pad3(c.num))}${c.official ? '/' + pad3(c.official) : ''}</p><p style="margin-top:6px"><span class="own">${W.inList}</span> <span class="mono mute">${have ? W.youHaveN(have) : W.newToYou}</span></p></div>
+   <div class="acts">${it.prints.length > 1 ? `<div class="picks" style="width:100%">${it.prints.map(p => `<label><input type="radio" name="sp" value="${p}" ${p === it.print ? 'checked' : ''} data-reprint="${esc(it.key)}"><span>${W.printNames[p]}</span></label>`).join('')}</div>` : ''}<button data-act="scanundo">${W.undo}</button>${others && others.length ? `<button class="lnk" data-act="showothers">${W.otherVersions(Math.min(5, others.length))}</button>` : ''}<span class="sp"></span><button class="x" data-act="scanhide" aria-label="${W.close}">✕</button></div>
    ${others && others.length ? `<div class="others" hidden style="grid-column:1/-1"><p class="hint" style="margin-bottom:6px">${W.otherVersion}</p><div class="grid g4" style="padding:0;grid-template-columns:repeat(5,minmax(0,1fr))">${others.slice(0, 5).map(o => `<button class="tile" data-swap="${esc(o.id)}">${cardFace(o, { heart: false })}<div class="n">${esc(setName(setIdOf(o.id)) || setIdOf(o.id))} ${esc(o.localId || '')}</div></button>`).join('')}</div></div>` : ''}</div>`;
 }
 /* Check mode: say whether you have it, without adding it. */
@@ -2118,9 +2118,79 @@ async function checkIt(d) {
 }
 function undoScan() {
   if (!lastScan) return;
-  const c = cards.get(lastScan.id);
-  if (lastScan.prev) putCard(lastScan.prev); else if (c) { c.copies = []; c.want = false; tidy(c); }
-  scanCount = Math.max(0, scanCount - 1); lastScan = null;
+  const it = scanList.find(x => x.key === lastScan.key);
+  if (it) { if (it.n > 1) it.n--; else scanList.splice(scanList.indexOf(it), 1); saveSL(); }
+  lastScan = null; drawTray();
+}
+/* ---------- the scan list: cards wait here until you save them ---------- */
+let scanList = (() => { try { const l = JSON.parse(localStorage.getItem(LK + '.scanlist') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } })();
+const saveSL = () => { try { localStorage.setItem(LK + '.scanlist', JSON.stringify(scanList)); } catch (e) {} };
+const listCount = () => scanList.reduce((a, x) => a + (x.n || 1), 0);
+function addToList(c, others) {
+  const prints = printsOf(c).length ? printsOf(c) : ['normal'];
+  const it = { key: mkid('s'), id: c.id, name: c.name, setName: c.setName || '', num: c.num || '', official: c.official || 0, img: c.img || '', prints, print: wantsOf(c)[0] || prints[0], n: 1, at: Date.now(),
+    others: (others || []).slice(0, 5).map(o => ({ id: o.id, name: o.name || '', localId: o.localId ?? o.num ?? '', image: o.image || o.img || '' })) };
+  scanList.push(it); saveSL(); lastScan = { id: c.id, key: it.key }; drawTray();
+  return it;
+}
+function trayOpen(on) {
+  const t = $('#tray'); if (!t) return;
+  t.classList.toggle('open', !!on); $('#scan').classList.toggle('trayup', on);
+  if (on) scanPaused = true; else if (!$('#scanfoot [data-scanpick]') && scanMode === 'add') { scanPaused = false; }
+}
+function drawTray() {
+  const t = $('#tray'); if (!t) return;
+  const n = listCount(), open = t.classList.contains('open'), y = t.querySelector('.traybody')?.scrollTop || 0;
+  $('#scan').classList.toggle('hastray', !!n);
+  const c = $('#scan .scount'); if (c) c.hidden = true;
+  if (!n) { t.hidden = true; t.classList.remove('open'); $('#scan').classList.remove('trayup'); return; }
+  t.hidden = false;
+  const pick = [...binders.values()].filter(b => (b.rule?.k || 'pick') === 'pick').sort((a, b) => a.name.localeCompare(b.name));
+  if (st.scanTo && !binders.has(st.scanTo)) st.scanTo = '';
+  const to = st.scanTo ? binders.get(st.scanTo) : null;
+  t.innerHTML = `<div class="trayhd"><span class="grab"></span><div class="trayline"><div><b>${W.trayTitle(n)}</b><span>${open ? W.trayDragDown : W.trayDragUp}</span></div><div class="traythumbs">${scanList.slice(-4).reverse().map(x => cardFace(x, { heart: false })).join('')}</div></div></div>
+   <div class="traybody">${scanList.slice().reverse().map(x => `<div class="trow"><button class="tthumb" data-tzoom="${esc(x.key)}">${cardFace(x, { heart: false })}</button><div class="tmid"><b>${esc(x.name)}</b><span class="mono mute">${esc(x.setName)} · ${esc(pad3(x.num))}${x.official ? '/' + pad3(x.official) : ''}</span>
+     ${x.prints.length > 1 ? `<select data-tprint="${esc(x.key)}" aria-label="${W.printL}">${x.prints.map(p => `<option value="${p}" ${p === x.print ? 'selected' : ''}>${W.printNames[p]}</option>`).join('')}</select>` : `<span class="mono mute">${W.printNames[x.print] || ''}</span>`}
+     ${x.others?.length ? `<button class="lnk" data-tother="${esc(x.key)}">${W.wrongCard}</button>` : ''}</div>
+     <div class="stepper"><button data-tn="-1" data-key="${esc(x.key)}" aria-label="${x.n > 1 ? W.oneLess : W.remove}">${x.n > 1 ? '−' : '✕'}</button><b>${x.n}</b><button data-tn="1" data-key="${esc(x.key)}" aria-label="${W.oneMore}">+</button></div></div>
+     ${x.others?.length ? `<div class="tothers" data-for="${esc(x.key)}" hidden><p class="hint">${W.otherVersion}</p><div class="grid g4" style="padding:0">${x.others.map(o => `<button class="tile" data-tswap="${esc(x.key)}" data-id="${esc(o.id)}">${cardFace(o, { heart: false })}<div class="n">${esc(setName(setIdOf(o.id)) || setIdOf(o.id))} ${esc(o.localId)}</div></button>`).join('')}</div></div>` : ''}`).join('')}</div>
+   <div class="trayfoot"><span class="mono mute">${W.saveTo}</span>
+    <div class="chips"><button class="chip" data-scanto="" aria-pressed="${!to}">${W.saveToAll}</button>${pick.map(b => `<button class="chip" data-scanto="${esc(b.id)}" aria-pressed="${to === b}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="scantonew">${W.newBinderChip}</button></div>
+    <div class="tnew" hidden><label class="search" style="margin:0"><input id="tnewname" type="text" maxlength="40" placeholder="${W.binderNameHint}" autocomplete="off" enterkeyhint="done"></label><button data-act="scantonewok">${W.add}</button></div>
+    <p class="hint">${to ? W.saveToHintB(esc(to.name)) : W.saveToHint}</p>
+    <div class="row"><button class="lnk" data-act="trayclear">${W.trayClear}</button><span class="sp"></span><button class="pri" data-act="traysave">${W.traySave(n)}</button></div></div>`;
+  t.querySelector('.traybody').scrollTop = y;
+  const hd = t.querySelector('.trayhd'); let y0 = null, h0 = 0, moved = false;
+  hd.onpointerdown = e => { y0 = e.clientY; h0 = t.getBoundingClientRect().height; moved = false; try { hd.setPointerCapture(e.pointerId); } catch (x) {} t.style.transition = 'none'; };
+  hd.onpointermove = e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 6) moved = true; if (moved) t.style.height = Math.max(76, Math.min(innerHeight * 0.88, h0 - dy)) + 'px'; };
+  const end = e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; t.style.transition = ''; t.style.height = ''; trayOpen(moved ? dy < 0 : !t.classList.contains('open')); drawTray(); };
+  hd.onpointerup = end; hd.onpointercancel = end;
+  const nm = $('#tnewname'); if (nm) nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); newScanBinder(); } };
+}
+function newScanBinder() {
+  const v = ($('#tnewname')?.value || '').trim(); if (!v) return;
+  const b = { id: mkid('b'), name: v, rule: { k: 'pick' }, ids: [] }; putBinder(b); st.scanTo = b.id; prefs(); drawTray();
+}
+/* Save: every card goes into the collection; with a binder picked, it also goes into that binder. */
+async function commitScanList() {
+  const list = scanList.slice(); if (!list.length) return;
+  const b = st.scanTo ? binders.get(st.scanTo) : null, made = [], left = [];
+  const btn = $('[data-act=traysave]'); if (btn) { btn.disabled = true; btn.textContent = W.saving; }
+  for (const it of list) {
+    let ok = 0;
+    for (let i = 0; i < (it.n || 1); i++) { const c = await quickAdd(it.id, it.print).catch(() => null); if (!c) break; ok++; made.push([c.id, c.copies[c.copies.length - 1].id]); }
+    if (ok < (it.n || 1)) left.push({ ...it, n: (it.n || 1) - ok });
+  }
+  const bIds = b ? (b.ids || []).slice() : null;
+  if (b) { b.ids = [...new Set([...(b.ids || []), ...list.filter(x => !left.some(l => l.key === x.key && l.n === x.n)).map(x => x.id)])]; putBinder(b); }
+  scanList = left; saveSL(); lastScan = null; trayOpen(false); drawTray(); buzz(true);
+  if (left.length) toast(W.offline);
+  toastUndo(b ? W.savedToB(made.length, b.name) : W.savedN(made.length), () => {
+    for (const [cid, kid] of made) { const c = cards.get(cid); if (c) { c.copies = c.copies.filter(k => k.id !== kid); tidy(c); } }
+    if (b) { b.ids = bIds; putBinder(b); }
+    scanList = list; saveSL(); drawTray(); if (!$('#scan').open) keepScroll(render);
+  });
+  if (!$('#scan').open) keepScroll(render);
 }
 /* Look-alike choices: say what makes each one different (Reverse Holo, Holo Rare, a stamp...). */
 function pickLabel(c, name) {
@@ -2326,15 +2396,26 @@ document.addEventListener('click', async e => {
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if ($('#dlg').open) $('#dlg').close(); findQ = d.q || ''; if (route().v === 'find') findView(); else location.hash = 'find'; return; }
   if (d.act === 'closescan') return closeScan();
-  if (d.act === 'scantosets') { closeScan(); location.hash = 'sets'; return; }
+  if (d.tn) { const it = scanList.find(x => x.key === d.key); if (it) { it.n = (it.n || 1) + +d.tn; if (it.n < 1) { const i = scanList.indexOf(it); scanList.splice(i, 1); saveSL(); drawTray(); toastUndo(W.trayRemoved(it.name), () => { it.n = 1; scanList.splice(i, 0, it); saveSL(); drawTray(); }); return; } saveSL(); drawTray(); } return; }
+  if (d.tother) { const o = $(`.tothers[data-for="${d.tother}"]`); if (o) o.hidden = !o.hidden; return; }
+  if (d.tswap) { const it = scanList.find(x => x.key === d.tswap); const c = it && await ensureCard(d.id).catch(() => null); if (it && c) { const old = { id: it.id, name: it.name }; const ps = printsOf(c).length ? printsOf(c) : ['normal']; Object.assign(it, { id: c.id, name: c.name, setName: c.setName || '', num: c.num || '', official: c.official || 0, img: c.img || '', prints: ps, print: ps.includes(it.print) ? it.print : ps[0] }); it.others = it.others.filter(o => o.id !== c.id).concat([{ id: old.id, name: old.name, localId: '', image: '' }]).slice(0, 5); saveSL(); drawTray(); } return; }
+  if (d.tzoom) { const o = $(`.tothers[data-for="${d.tzoom}"]`); if (o) o.hidden = !o.hidden; return; }
+  if (d.scanto != null) { st.scanTo = d.scanto; prefs(); drawTray(); return; }
+  if (d.act === 'scantonew') { const n = $('#tray .tnew'); if (n) { n.hidden = false; $('#tnewname').focus(); } return; }
+  if (d.act === 'scantonewok') { newScanBinder(); return; }
+  if (d.act === 'traysave') { await commitScanList(); return; }
+  if (d.act === 'trayclear') { t.outerHTML = `<span class="row" style="gap:8px"><button data-act="trayclearno">${W.keepIt}</button><button class="danger" data-act="trayclearyes">${W.trayClearYes}</button></span>`; return; }
+  if (d.act === 'trayclearno') { drawTray(); return; }
+  if (d.act === 'trayclearyes') { const was = scanList; scanList = []; saveSL(); drawTray(); toastUndo(W.trayCleared, () => { scanList = was; saveSL(); drawTray(); }); return; }
+  if (d.act === 'scantosets') { closeScan(true); location.hash = 'sets'; return; }
   if (d.act === 'lens') { nextLens(); return; }
   if (d.act === 'light') { const on = t.getAttribute('aria-pressed') !== 'true'; try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); t.setAttribute('aria-pressed', on); } catch (e) {} return; }
-  if (d.act === 'typeit') { closeScan(); return searchSheet(); }
+  if (d.act === 'typeit') { closeScan(true); return searchSheet(); }
   if (d.act === 'scannext') return resumeScan();
   if (d.act === 'shutter') return shutter();
   if (d.act === 'scanundo') { undoScan(); $('#scanfoot').innerHTML = ''; flash(''); scanMsg(W.undone); return; }
   if (d.act === 'showothers') { const o = $('#scanfoot .others'); if (o) { o.hidden = !o.hidden; t.setAttribute('aria-expanded', !o.hidden); } return; }
-  if (d.act === 'scanagain') { await foundIt({ id: d.id }, []); return; }
+  if (d.act === 'scanagain') { const it = lastScan && scanList.find(x => x.key === lastScan.key); if (it) { it.n++; saveSL(); drawTray(); flash('hit'); buzz(true); gotSign(); t.remove(); } else await foundIt({ id: d.id }, []); return; }
   if (d.act === 'scanhide') { $('#scanfoot').innerHTML = ''; scanMsg(W.pointCard); return; }
   if (d.swap) { undoScan(); const x = await api('cards/' + encodeURIComponent(d.swap)).catch(() => null); if (x) await foundIt(x, []); return; }
   if (d.scanpick) {
@@ -2453,7 +2534,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'scansetclose') { $('#scan .setpick')?.remove(); scanPaused = false; resumeScan(); return; }
   if (d.scanseton != null) { setScanSet(d.scanseton); return; }
   if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); resumeScan(); return; }
-  if (d.act === 'chkadd') { const c = await quickAdd(d.id); if (c) { buzz(true); toast(W.added(c.name)); } resumeScan(); return; }
+  if (d.act === 'chkadd') { const c = await ensureCard(d.id).catch(() => null); if (c) { addToList(c, []); buzz(true); toast(W.addedToList(c.name)); } resumeScan(); return; }
   if (d.act === 'savephoto') return savePhoto();
   if (d.tpick) { tpick.has(d.tpick) ? tpick.delete(d.tpick) : tpick.add(d.tpick); return drawPickGrid(); }
   if (d.act === 'tpickall' || d.act === 'tpicknone') { const l = tradeShown().filter(c => !tpq.trim() || matchQ(c, tpq)); for (const c of l) d.act === 'tpickall' ? tpick.add(c.id) : tpick.delete(c.id); return drawPickGrid(); }
@@ -2469,7 +2550,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'setq') drawSets(e.target.value);
 });
 document.addEventListener('change', e => {
-  if (e.target.dataset.reprint && lastScan) { const c = cards.get(lastScan.id), k = c?.copies.find(x => x.id === lastScan.kid); if (k) { k.print = e.target.value; putCard(c); } }
+  if (e.target.dataset.reprint) { const it = scanList.find(x => x.key === e.target.dataset.reprint); if (it) { it.print = e.target.value; saveSL(); drawTray(); } }
+  if (e.target.dataset.tprint) { const it = scanList.find(x => x.key === e.target.dataset.tprint); if (it) { it.print = e.target.value; saveSL(); } }
   if (e.target.id === 'setsort') { st.setSort = e.target.value; prefs(); if (setView.redraw) keepScroll(() => setView.redraw()); return; }
   if (e.target.id === 'tsort') { st.tsort = e.target.value; prefs(); drawTradeList(); }
   if (e.target.id === 'tmin') { st.tf = Object.assign({}, st.tf, { min: +e.target.value, over1: false }); prefs(); drawTradeList(); }
