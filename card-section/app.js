@@ -286,6 +286,15 @@ const gapsData = () => getJSON(new URL('data/gaps.json', location.href).href, 80
 /* What the daily check knows about one set: missing cards, promos, which prints each card comes in, and the full count. */
 const SDC = {};
 const setData = id => getJSON(new URL('data/sets/' + encodeURIComponent(id) + '.json', location.href).href, 8000).catch(() => null).then(j => (SDC[id] = j));
+/* When the prices were last refreshed. Coming back to the app after a few hours fetches the newest prices again. */
+let PRICED = '', dataAt = Date.now();
+const pricedP = () => getJSON(new URL('data/priced.json', location.href).href, 8000).then(j => { PRICED = j?.at || ''; }).catch(() => {});
+pricedP();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || Date.now() - dataAt < 3 * 36e5) return;
+  dataAt = Date.now(); for (const k of [...mem.keys()]) if (k.includes('/data/sets/') || k.includes('/data/priced')) mem.delete(k);
+  for (const k in SDC) delete SDC[k]; pricedP().then(() => { if (!document.querySelector('dialog[open]')) keepScroll(render); });
+});
 let COUNTS = {};
 // Promos you added before they were kept with their set: move them now.
 const movePromos = () => getJSON(new URL('data/promo-parents.json', location.href).href, 8000).then(j => {
@@ -857,7 +866,7 @@ async function cardView(id) {
       const have = c.copies?.some(k => k.print === p), w = wants.includes(p);
       const v = pricesOf(c)?.[p];
       return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}${v != null ? ` <span class="cv">${money(v)}</span>` : ''}</button>`;
-    }).join('')}</div>${pricesOf(c) ? `<p class="hint" style="margin-top:6px">${W.rawNote}</p>` : ''}<p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
+    }).join('')}</div>${pricesOf(c) ? `<p class="hint" style="margin-top:6px">${PRICED ? W.rawNoteAt(fd(PRICED.slice(0, 10))) : W.rawNote}</p>` : ''}<p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
     ${c.copies?.length ? `<div class="sec"><span class="mono">${W.inBinders}</span><div class="chips">${[...binders.values()].filter(b => b.rule.k === 'pick').map(b => `<button class="chip" data-inb="${esc(b.id)}" data-id="${esc(c.id)}" aria-pressed="${(b.ids || []).includes(c.id)}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="newbinder">${W.newBinder}</button></div></div>` : ''}
     <div class="sec"><span class="mono">${W.details}</span><dl class="dl">
       <dt>${W.set}</dt><dd><button class="lnk" data-go="set/${esc(encodeURIComponent(c.setId))}">${esc(c.setName)}</button></dd>

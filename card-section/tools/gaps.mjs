@@ -313,6 +313,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await mkdir(new URL('../data/sets/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify({ gaps, related }) + '\n');
   await writeFile(new URL('../data/counts.json', import.meta.url), JSON.stringify(counts) + '\n');
+  // When TCGplayer prices were last refreshed, so the app can say how fresh they are.
+  try { const r = await fetch('https://tcgcsv.com/last-updated.txt'); const t = r.ok ? (await r.text()).trim() : ''; if (t && !isNaN(Date.parse(t))) await writeFile(new URL('../data/priced.json', import.meta.url), JSON.stringify({ at: new Date(t).toISOString() }) + '\n'); } catch (e) {}
   await writeFile(new URL('../data/folded.json', import.meta.url), JSON.stringify(folded) + '\n');
   await writeFile(new URL('../data/sealed.json', import.meta.url), JSON.stringify(globalThis.__sealed || {}) + '\n');
   await writeFile(new URL('../data/packimg.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.entries(globalThis.__packimg || {}).map(([k, v]) => [k, v.sort((a, b) => a.k - b.k).slice(0, 8).map(x => x.p)]))) + '\n');

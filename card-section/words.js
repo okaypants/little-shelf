@@ -118,7 +118,7 @@ const W = {
   seeArtist: n => `More by ${n} ›`,
   heartOn: 'Favorite', heartOff: 'Not a favorite',
   worth: v => `≈${v}`, mineWorth: v => `yours ≈${v}`, wholeWorth: v => `whole set ≈${v}`, rawPrice: (v, print) => `≈${v}${print ? ' · ' + print.toLowerCase() : ''}`,
-  rawNote: 'Ungraded TCGplayer price, updated daily.',
+  rawNote: 'Ungraded TCGplayer price, updated daily.', rawNoteAt: d => `Ungraded TCGplayer price, updated daily. Last update ${d}.`,
   findInSet: 'Find a card by name, number, HP, or attack', setNoMatch: q => `Nothing in this set matches “${q}”.`,
   setBinderEmpty: 'No cards from this set yet.', openSetPage: 'See the whole set',
   prev: 'Previous card', next: 'Next card',

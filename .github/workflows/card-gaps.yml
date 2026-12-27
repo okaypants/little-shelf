@@ -2,6 +2,8 @@ name: Fill in missing Pokémon cards
 on:
   schedule:
     - cron: '17 9 * * *'
+    # TCGplayer prices on tcgcsv refresh once a day around 20:00 UTC: pick them up soon after
+    - cron: '40 21 * * *'
   workflow_dispatch:
   push:
     branches: [main]
