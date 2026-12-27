@@ -32,7 +32,7 @@ function applySkin(k) {
   if (SKINFONT[k] && !document.getElementById('font-' + k)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'font-' + k; l.href = 'https://fonts.googleapis.com/css2?family=' + SKINFONT[k] + '&display=swap'; document.head.appendChild(l); }
 }
 applySkin(st.skin);
-const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic, haulV: st.haulV, pullsGone: st.pullsGone, scanTo: st.scanTo })); } catch (e) {} };
+const prefs = () => { try { localStorage.setItem(LK + '.prefs', JSON.stringify({ lookV: st.lookV, promosV: st.promosV, owner: st.owner, tapAdd: st.tapAdd, setMine: st.setMine, master: st.master, binder: st.binder, look: st.look, group: st.group, region: st.region, dexf: st.dexf, page: st.page, tradeTab: st.tradeTab, priceAt: st.priceAt, fav: st.fav, lastBackup: st.lastBackup, introV: st.introV, skin: st.skin, cardsSub: st.cardsSub, tsort: st.tsort, tf: st.tf, pack: st.pack, pulls: st.pulls, seenVal: st.seenVal, places: st.places, holdNames: st.holdNames, tprice: st.tprice, setSort: st.setSort, bprice: st.bprice, dexForm: st.dexForm, boxes: st.boxes, sound: st.sound, haptic: st.haptic, haulV: st.haulV, pullsGone: st.pullsGone, scanTo: st.scanTo, scanTrade: st.scanTrade })); } catch (e) {} };
 
 let dbp = null;
 function idb() { return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cardsection', 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
@@ -127,7 +127,7 @@ function putInPack(c, which) {
 }
 function toggleForTrade(c) {
   if (isForTrade(c)) c.copies.forEach(k => { delete k.spare; });
-  else { const k = c.copies.slice().reverse().find(k => !k.slab) || c.copies[c.copies.length - 1]; k.spare = true; }
+  else { const ks = c.copies.filter(k => !k.slab); (ks.length ? ks : c.copies).forEach(k => { k.spare = true; }); }
   putCard(c); toast(isForTrade(c) ? W.markedForTrade : W.unmarkedForTrade);
 }
 function holdSheet(c) {
@@ -537,6 +537,7 @@ let lastRoute = '';
 function render() {
   migrateHauls();
   const r = route();
+  if (selMode && r.v !== 'binder') endSel();
   if (peekId && r.v !== peekRoute) closePeek();
   const key = r.v + '/' + r.arg;
   if (r.v === 'cards') { location.replace('#' + (st.cardsSub === 'sets' || st.cardsSub === 'packs' ? st.cardsSub : 'binder')); return; }
@@ -733,8 +734,33 @@ function drawBinder() {
   const q = (st.q || '').trim(), res = q ? all.filter(c => matchQ(c, q)) : all;
   const qb = $('#qbar'); if (qb) { qb.classList.remove('float'); qb.innerHTML = q ? (res.length ? `<span class="mono mute">${W.nCards(res.length)} · ${esc(W.filteredBy(q))}</span>` : `<span class="mute">${W.noneHere(esc(q))}</span><span class="sp"></span><button class="lnk" data-act="search" data-q="${esc(q)}">${W.searchAll}</button>`) : ''; }
   const tools = binderTools(`<select id="group" aria-label="Order">${W.groups.map(([g, l]) => `<option value="${g}" ${st.group === g ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
-  main(edit + tools + `<div class="chips" style="padding:0 18px 4px"><button class="chip" data-act="bprice" aria-pressed="${showPrice()}">${W.showPrices}</button></div>` + layout(res, st.group, 'binder:' + k));
-  drawBinder.jump = null;
+  main(edit + tools + `<div class="chips" style="padding:0 18px 4px"><button class="chip" data-act="bprice" aria-pressed="${showPrice()}">${W.showPrices}</button><button class="chip" data-act="selmode" aria-pressed="${selMode}">${W.selectChip}</button></div>` + layout(res, st.group, 'binder:' + k));
+  drawBinder.jump = null; markSel();
+}
+/* Select mode on My cards: tap cards to pick them, then act on all of them at once. */
+let selMode = false; const sel = new Set();
+function endSel() { selMode = false; sel.clear(); document.body.classList.remove('selecting'); $('#selbar')?.remove(); }
+function markSel() {
+  if (!selMode) return;
+  document.body.classList.add('selecting');
+  $$('main [data-card]').forEach(el => el.classList.toggle('sel', sel.has(el.dataset.card)));
+  let bar = $('#selbar'); if (!bar) { bar = document.createElement('div'); bar.id = 'selbar'; bar.className = 'selbar'; document.body.appendChild(bar); }
+  const shown = [...new Set($$('main [data-card]').map(el => el.dataset.card))], all = shown.length && shown.every(id => sel.has(id)), n = sel.size;
+  bar.innerHTML = `<div class="row"><b>${W.selN(n)}</b><span class="sp"></span><button class="lnk" data-act="selall">${all ? W.selNone : W.selAll(shown.length)}</button><button data-act="seldone">${W.done}</button></div>
+   <div class="selacts"><button data-act="seltrade" ${n ? '' : 'disabled'}>${W.selTrade}</button><button data-act="selnotrade" ${n ? '' : 'disabled'}>${W.selNoTrade}</button><button data-act="selbinder" ${n ? '' : 'disabled'}>${W.selBinder}</button><button data-act="selrm" ${n ? '' : 'disabled'}>${W.selRemove}</button></div>`;
+}
+function selBinderSheet() {
+  const pick = [...binders.values()].filter(b => (b.rule?.k || 'pick') === 'pick').sort((a, b) => a.name.localeCompare(b.name));
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.selBinderTitle(sel.size)}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
+   ${pick.map(b => `<button class="addrow" data-selto="${esc(b.id)}"><span><b>${esc(b.name)}</b><span>${W.nCards(binderCards(b).length)}</span></span><i aria-hidden="true">›</i></button>`).join('')}
+   <div class="tnew" style="margin-top:10px"><label class="search" style="margin:0"><input id="selnew" type="text" maxlength="40" placeholder="${W.binderNameHint}" autocomplete="off" enterkeyhint="done"></label><button class="pri" data-act="selnewok">${W.newBinderShort}</button></div></div>`;
+  $('#sheet').showModal();
+  $('#selnew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act=selnewok]').click(); } };
+}
+function selIntoBinder(b) {
+  const before = (b.ids || []).slice(); b.ids = [...new Set([...before, ...sel])]; putBinder(b);
+  const n = sel.size; $('#sheet').close(); endSel(); keepScroll(render);
+  toastUndo(W.selToBinder(n, b.name), () => { b.ids = before; putBinder(b); keepScroll(render); });
 }
 function binderPicker() {
   const sets = setStats().sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -1166,7 +1192,7 @@ function tradeView() {
     <div class="seg" style="margin-top:14px;display:flex">${[['avail', W.forTradeTab, avail.length], ['wants', W.wants, wants.length], ['value', W.value, '']].map(([k, l, n]) => `<button style="flex:1" data-trade="${k}" aria-pressed="${t === k}">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>`);
   if (t === 'value') return valueTab();
   const list = t === 'wants' ? wants : avail;
-  if (!list.length) { main(`<div class="empty"><p>${t === 'wants' ? W.noWants : W.noSpares}</p></div>`); return; }
+  if (!list.length) { const n = t === 'avail' ? owned().reduce((a, c) => a + c.copies.filter(k => !k.spare && !k.slab).length, 0) : 0; main(`<div class="empty"><p>${t === 'wants' ? W.noWants : W.noSpares}</p>${n ? `<div class="row"><button class="pri" data-act="tradeall">${W.tradeAll(n, false)}</button></div>` : ''}</div>`); return; }
   main(`<p class="hint pad" style="padding-bottom:4px">${t === 'wants' ? W.wantsNote : W.availNote}</p>
     <div class="tools"><label class="search tfilter"><span aria-hidden="true">⌕</span><input id="tq" type="search" placeholder="${W.filterHint}" value="${esc(tq)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label></div>
     <div class="chips" style="padding:8px 18px 0">${[['art', W.fullArtOnly], ['special', W.specialOnly], ...(t === 'avail' ? [['held', W.heldChip]] : [])].map(([k, l]) => `<button class="chip" data-tf="${k}" aria-pressed="${!!(st.tf || {})[k]}">${l}</button>`).join('')}</div>
@@ -1185,12 +1211,14 @@ function tradeView() {
 function drawTradeList() {
   const box = $('#tlist'); if (!box) return;
   const t = st.tradeTab, list = tradeShown();
-  box.innerHTML = list.length ? `<p class="mono mute" style="padding:4px 18px 6px">${W.nCards(list.length)}${tq.trim() ? ' · ' + esc(W.filteredBy(tq.trim())) : ''}</p>` + list.map(c => {
+  const notYet = t === 'avail' ? owned().filter(c => c.copies.some(k => !k.spare && !k.slab)) : [];
+  const allBtn = notYet.length ? `<div style="padding:6px 18px 10px"><button data-act="tradeall">${W.tradeAll(notYet.reduce((a, c) => a + c.copies.filter(k => !k.spare && !k.slab).length, 0), owned().some(c => c.copies.some(k => k.spare)))}</button></div>` : '';
+  box.innerHTML = allBtn + (list.length ? `<p class="mono mute" style="padding:4px 18px 6px">${W.nCards(list.length)}${tq.trim() ? ' · ' + esc(W.filteredBy(tq.trim())) : ''}</p>` : '') + (list.length ? list.map(c => {
     const v = unitVal(c);
     const right = t === 'wants' ? `<span class="mono">${wantsOf(c).map(p => W.printNames[p]).join(' · ')}</span>${v != null ? `<br><span class="price">${money(v)}</span>` : ''}`
       : `${c.hold ? `<span class="heldtag">${W.heldFor(esc(c.hold.name))}</span><br>` : ''}<b class="price">×${Math.max(availOf(c), 1)}</b>${v != null ? `<br><span class="price mute">${money(v)}</span>` : ''}${st.seenVal && st.seenVal[c.id] != null && v != null && v >= st.seenVal[c.id] * 1.2 && v - st.seenVal[c.id] >= 0.5 ? `<br><span class="upchip">↑ ${W.upFrom(money(st.seenVal[c.id]))}</span>` : ''}`;
     return row(c, right);
-  }).join('') : `<p class="hint pad">${W.noFilterMatch}</p>`;
+  }).join('') : `<p class="hint pad">${W.noFilterMatch}</p>`);
 }
 /* Share: every card shown starts picked. Tap a card to leave it out (or back in). */
 let tpick = null;
@@ -2157,7 +2185,8 @@ function drawTray() {
    <div class="trayfoot"><span class="mono mute">${W.saveTo}</span>
     <div class="chips"><button class="chip" data-scanto="" aria-pressed="${!to}">${W.saveToAll}</button>${pick.map(b => `<button class="chip" data-scanto="${esc(b.id)}" aria-pressed="${to === b}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="scantonew">${W.newBinderChip}</button></div>
     <div class="tnew" hidden><label class="search" style="margin:0"><input id="tnewname" type="text" maxlength="40" placeholder="${W.binderNameHint}" autocomplete="off" enterkeyhint="done"></label><button data-act="scantonewok">${W.add}</button></div>
-    <p class="hint">${to ? W.saveToHintB(esc(to.name)) : W.saveToHint}</p>
+    <button class="chip" data-act="traytrade" aria-pressed="${!!st.scanTrade}" style="align-self:flex-start">${st.scanTrade ? '✓ ' : ''}${W.alsoForTrade}</button>
+    <p class="hint">${to ? W.saveToHintB(esc(to.name)) : W.saveToHint}${st.scanTrade ? ' ' + W.forTradeHint : ''}</p>
     <div class="row"><button class="lnk" data-act="trayclear">${W.trayClear}</button><span class="sp"></span><button class="pri" data-act="traysave">${W.traySave(n)}</button></div></div>`;
   t.querySelector('.traybody').scrollTop = y;
   const hd = t.querySelector('.trayhd'); let y0 = null, h0 = 0, moved = false;
@@ -2178,7 +2207,7 @@ async function commitScanList() {
   const btn = $('[data-act=traysave]'); if (btn) { btn.disabled = true; btn.textContent = W.saving; }
   for (const it of list) {
     let ok = 0;
-    for (let i = 0; i < (it.n || 1); i++) { const c = await quickAdd(it.id, it.print).catch(() => null); if (!c) break; ok++; made.push([c.id, c.copies[c.copies.length - 1].id]); }
+    for (let i = 0; i < (it.n || 1); i++) { const c = await quickAdd(it.id, it.print).catch(() => null); if (!c) break; ok++; if (st.scanTrade) { c.copies[c.copies.length - 1].spare = true; putCard(c); } made.push([c.id, c.copies[c.copies.length - 1].id]); }
     if (ok < (it.n || 1)) left.push({ ...it, n: (it.n || 1) - ok });
   }
   const bIds = b ? (b.ids || []).slice() : null;
@@ -2324,6 +2353,7 @@ document.addEventListener('touchend', e => {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a,[data-card],[data-dex]'); if (!t) return;
   const d = t.dataset;
+  if (selMode && d.card && route().v === 'binder' && t.closest('main')) { sel.has(d.card) ? sel.delete(d.card) : sel.add(d.card); markSel(); return; }
   if (d.act === 'undo') { $('#toast').hidden = true; if (undoFn) { const f = undoFn; undoFn = null; f(); } return; }
   if (d.act === 'openadded') { $('#toast').hidden = true; undoFn = null; location.hash = 'card/' + encodeURIComponent(d.id); return; }
   if (d.act === 'back') { history.length > 1 ? history.back() : (location.hash = lastTab()); return; }
@@ -2396,6 +2426,29 @@ document.addEventListener('click', async e => {
   }
   if (d.act === 'search') { $('#sheet').open && $('#sheet').close(); if ($('#dlg').open) $('#dlg').close(); findQ = d.q || ''; if (route().v === 'find') findView(); else location.hash = 'find'; return; }
   if (d.act === 'closescan') return closeScan();
+  if (d.act === 'selmode') { if (selMode) { endSel(); keepScroll(render); } else { closePeek(); selMode = true; sel.clear(); keepScroll(render); } return; }
+  if (d.act === 'seldone') { endSel(); keepScroll(render); return; }
+  if (d.act === 'selall') { const shown = [...new Set($$('main [data-card]').map(el => el.dataset.card))]; if (shown.every(id => sel.has(id))) sel.clear(); else shown.forEach(id => sel.add(id)); markSel(); return; }
+  if (d.act === 'seltrade' || d.act === 'selnotrade') {
+    const on = d.act === 'seltrade', list = [...sel].map(id => cards.get(id)).filter(Boolean), was = list.map(c => clone(c));
+    for (const c of list) { for (const k of c.copies) { if (on && !k.slab) k.spare = true; if (!on) delete k.spare; } putCard(c); }
+    endSel(); buzz(true); keepScroll(render);
+    toastUndo(on ? W.selTraded(list.length) : W.selUntraded(list.length), () => { for (const c of was) putCard(c); keepScroll(render); });
+    return;
+  }
+  if (d.act === 'selbinder') { selBinderSheet(); return; }
+  if (d.selto) { const b = binders.get(d.selto); if (b) selIntoBinder(b); return; }
+  if (d.act === 'selnewok') { const v = ($('#selnew')?.value || '').trim(); if (!v) return $('#selnew')?.focus(); const b = { id: mkid('b'), name: v, rule: { k: 'pick' }, ids: [] }; putBinder(b); selIntoBinder(b); return; }
+  if (d.act === 'selrm') { t.outerHTML = `<button class="danger" data-act="selrmyes">${W.selRemoveSure(sel.size)}</button>`; return; }
+  if (d.act === 'selrmyes') {
+    const list = [...sel].map(id => cards.get(id)).filter(Boolean), was = list.map(c => clone(c)), n = list.reduce((a, c) => a + c.copies.length, 0);
+    for (const c of list) { c.copies = []; tidy(c); }
+    endSel(); keepScroll(render);
+    toastUndo(W.selRemoved(n), () => { for (const c of was) putCard(c); keepScroll(render); });
+    return;
+  }
+  if (d.act === 'tradeall') { const was = owned().map(c => clone(c)); let n = 0; for (const c of owned()) { let ch = false; for (const k of c.copies) if (!k.spare && !k.slab) { k.spare = true; n++; ch = true; } if (ch) putCard(c); } buzz(true); keepScroll(render); toastUndo(W.tradeAllDone(n), () => { for (const c of was) putCard(c); keepScroll(render); }); return; }
+  if (d.act === 'traytrade') { st.scanTrade = !st.scanTrade; prefs(); drawTray(); return; }
   if (d.tn) { const it = scanList.find(x => x.key === d.key); if (it) { it.n = (it.n || 1) + +d.tn; if (it.n < 1) { const i = scanList.indexOf(it); scanList.splice(i, 1); saveSL(); drawTray(); toastUndo(W.trayRemoved(it.name), () => { it.n = 1; scanList.splice(i, 0, it); saveSL(); drawTray(); }); return; } saveSL(); drawTray(); } return; }
   if (d.tother) { const o = $(`.tothers[data-for="${d.tother}"]`); if (o) o.hidden = !o.hidden; return; }
   if (d.tswap) { const it = scanList.find(x => x.key === d.tswap); const c = it && await ensureCard(d.id).catch(() => null); if (it && c) { const old = { id: it.id, name: it.name }; const ps = printsOf(c).length ? printsOf(c) : ['normal']; Object.assign(it, { id: c.id, name: c.name, setName: c.setName || '', num: c.num || '', official: c.official || 0, img: c.img || '', prints: ps, print: ps.includes(it.print) ? it.print : ps[0] }); it.others = it.others.filter(o => o.id !== c.id).concat([{ id: old.id, name: old.name, localId: '', image: '' }]).slice(0, 5); saveSL(); drawTray(); } return; }
