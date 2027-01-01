@@ -346,6 +346,8 @@ const setEraOf = id => ERAS[SETINFO[id]?.s || SETMETA[id]?.serie] || SETINFO[id]
 // The years a series ran, e.g. "2023–2026", from the release dates of its sets.
 function seriesYears(name) { const ys = Object.keys(SETINFO).filter(id => setEraOf(id) === name).map(id => +setDateOf(id).slice(0, 4)).filter(Boolean); if (!ys.length) return ''; const a = Math.min(...ys), b = Math.max(...ys); return a === b ? String(a) : a + '–' + b; }
 // Oldest first; cards without a known date go last, in the order of the set list.
+/* Mixed bags (misc promos, blister exclusives) carry the date of their latest card, not a release date: they go after real sets. */
+const realDate = sid => String(sid).startsWith('tp-') && setEraOf(sid) === W.otherCards ? '' : setDateOf(sid) || '';
 const bySetDate = (a, b) => (setDateOf(a) || '9999').localeCompare(setDateOf(b) || '9999') || (SETS || []).findIndex(x => x.id === a) - (SETS || []).findIndex(x => x.id === b);
 getJSON(new URL('data/folded.json', location.href).href, 8000).then(j => { if (j) { FOLDED = j; if (route().v === 'sets') render(); } }).catch(() => {});
 getJSON(new URL('data/counts.json', location.href).href, 8000).then(j => { if (j) { COUNTS = j; if (route().v === 'sets' || route().v === 'binder') render(); } }).catch(() => {});
@@ -485,9 +487,9 @@ const numKey = c => (parseInt(c.num) || 0) * 1000 + (String(c.num).replace(/\d+/
 const dexKey = c => (c.dex || [])[0] || 99999;
 function groupKey(c, g) {
   switch (g) {
-    case 'set': return [c.setDate || '9999', c.setName || setName(c.setId) || c.setId];
+    case 'set': { const d = parseInt(String(c.setDate || '').replace(/-/g, '').padEnd(8, '0')) || 0; return [d ? String(99999999 - d).padStart(8, '0') : 'z', c.setName || setName(c.setId) || c.setId]; } // newest sets first
     case 'type': { const t = colorOf(c); const i = TYPES.indexOf(t); return [pad3(i < 0 ? (t === 'Trainer' ? 90 : 95) : i), t]; }
-    case 'era': { const e = eraOf(c); return [pad3(ERA_ORDER.indexOf(e) < 0 ? 99 : ERA_ORDER.indexOf(e)), e]; }
+    case 'era': { const e = eraOf(c), i = ERA_ORDER.indexOf(e); return [i < 0 ? '999' : pad3(98 - i), e]; } // newest series first
     case 'region': { const n = dexKey(c); const i = REGIONS.findIndex(r => n >= r[1] && n <= r[2]); return [pad3(i < 0 ? 99 : i), i < 0 ? 'Trainers and energy' : REGIONS[i][0]]; }
     case 'artist': return [norm(c.illus) || '~', c.illus || 'Unknown illustrator'];
     case 'value': { const v = unitVal(c), i = v == null ? 5 : v >= 20 ? 0 : v >= 10 ? 1 : v >= 5 ? 2 : v >= 1 ? 3 : 4; return [String(i), W.valBands[i]]; }
@@ -655,14 +657,14 @@ async function dexView(arg) {
   const drawAll = (list, note) => {
     const byId = new Map(); for (const c of mine) byId.set(c.id, { id: c.id, localId: c.num, name: c.name, image: c.img, sid: c.setId });
     for (const c of list || []) if (holdable(c) && !byId.has(c.id)) byId.set(c.id, { id: c.id, localId: c.localId, name: c.name, image: c.image, sid: cards.get(c.id)?.setId || setIdOf(c.id) });
-    const every = [...byId.values()].sort((a, b) => bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
+    const every = [...byId.values()].sort((a, b) => (realDate(b.sid) || '0').localeCompare(realDate(a.sid) || '0') || bySetDate(a.sid, b.sid) || String(a.localId).localeCompare(String(b.localId), 'en', { numeric: true }));
     // Regional forms (Alolan, Galarian…) share a Pokédex number: a switch shows one form at a time.
     const forms = ['', ...formsOf(n)];
     const all = every.filter(c => { const f = formOfName(c.name); return (formsOf(n).includes(f) ? f : '') === form; });
     const formSeg = forms.length > 1 ? `<div class="seg" style="display:flex;margin:6px 0 10px">${forms.map(f => `<button style="flex:1" data-go="dex/${f ? n + '-' + f : n}" aria-pressed="${form === f}">${esc(f ? W.formName(f) : base)}</button>`).join('')}</div>` : '';
     const bands = new Map(); for (const c of all) { const e = setEraOf(c.sid); if (!bands.has(e)) bands.set(e, []); bands.get(e).push(c); }
     const have = all.filter(c => cards.get(c.id)?.copies?.length).length;
-    $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${formSeg}${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
+    $('#dexall').innerHTML = `<span class="mono">${W.everyCard(esc(name))}</span>${formSeg}${all.length ? `<p class="hint" style="margin:2px 0 4px">${W.haveOfEvery(have, all.length)}</p>${tapRow()}${[...bands.entries()].sort((x, y) => (x[0] === W.otherCards) - (y[0] === W.otherCards)).map(([e, cs]) => `<div class="band" style="margin:16px 0 8px"><span class="mono">${esc(e)}${seriesYears(e) ? ` <span class="mute">${seriesYears(e)}</span>` : ''}<b>${cs.filter(c => cards.get(c.id)?.copies?.length).length} of ${cs.length}</b></span></div><div class="grid g4" style="padding:0">${cs.map(c => {
       const m = cards.get(c.id), own = m?.copies?.length, yr = setDateOf(c.sid).slice(0, 4);
       return `<button class="tile ${peekId === c.id ? 'peeked' : ''}" data-peek="${esc(c.id)}">${own ? cardFace(m, { qty: true }) : cardFace({ id: c.id, img: c.image, num: c.localId, name: c.name, dex: [n] }, { miss: true, wanted: !!m?.want })}<div class="t ${own ? '' : 'mute'}" style="${own ? '' : 'font-weight:500'}">${esc(setName(c.sid) || m?.setName || c.sid)}</div><div class="n">${esc([norm(c.name) !== norm(name) ? c.name : '', c.localId, yr, !own && m?.want ? W.wantShort : ''].filter(Boolean).join(' · '))}</div></button>`;
     }).join('')}</div>`).join('')}` : `<p class="hint">${note || ''}</p>`}`;
@@ -1633,12 +1635,12 @@ function searchIndex(o) {
       const e = findEntry(sid, num);
       if (!cardMatches(o, { setId: sid, num, name: e.name })) continue;
       const nm = ' ' + norm(e.name) + ' ';
-      out.push({ id: e.id, localId: num, name: e.name, image: e.image, _n: o.words.filter(w => nm.includes(' ' + w)).length, _d: setDateOf(sid) || '', _m: e.moves });
+      out.push({ id: e.id, localId: num, name: e.name, image: e.image, _n: o.words.filter(w => nm.includes(' ' + w)).length, _d: realDate(sid), _m: e.moves });
     }
     for (const g of gapEntries(sid)) {
       if (!cardMatches(o, { setId: sid, num: g.localId, name: g.name, gap: true, extra: [g.rarity] })) continue;
       const nm = ' ' + norm(g.name) + ' ';
-      out.push(Object.assign(g, { _n: o.words.filter(w => nm.includes(' ' + w)).length, _d: setDateOf(sid) || '', _m: [] }));
+      out.push(Object.assign(g, { _n: o.words.filter(w => nm.includes(' ' + w)).length, _d: realDate(sid), _m: [] }));
     }
   }
   return out.sort((a, b) => b._n - a._n || a._d.localeCompare(b._d) * -1 || (parseInt(a.localId) || 0) - (parseInt(b.localId) || 0));
