@@ -41,16 +41,14 @@ async function volume(v) {
 }
 
 if (PROBE) {
-  const W = 'https://bulbapedia.bulbagarden.net/w/api.php?format=json&';
-  for (const v of [1, 7]) {
-    const t = `Gem_Pack_Vol._${v}_(ATCG)`;
-    const r = await get(`https://bulbapedia.bulbagarden.net/w/index.php?title=${t}&action=raw`);
-    const i = r.text.indexOf('== Card list');
-    console.log('RAW', v, r.status, r.text.slice(i, i + 5000).replace(/\n/g, ' | '));
-    const f = await get(W + `action=query&generator=categorymembers&gcmtitle=Category:Gem_Pack_Vol._${v}&gcmtype=file&gcmlimit=500&prop=imageinfo&iiprop=url&iiurlwidth=300`);
-    console.log('FILES', v, f.status, f.text.slice(0, 2500));
+  for (const v of [1, 7, 8]) {
+    const r = await get(`https://pokecottage.com/chinese-sets/gem-pack-vol-${v}-card-list`);
+    console.log('PC', v, r.status, r.text.length);
+    if (r.status !== 200) continue;
+    const imgs = [...r.text.matchAll(/<img[^>]+>/g)].map(m => m[0]).filter(x => /squarespace-cdn|static1/.test(x));
+    console.log('IMGS', imgs.length); imgs.slice(0, 6).concat(imgs.slice(60, 63)).forEach(x => console.log('IMG', x.slice(0, 700)));
+    const i = r.text.search(/#?0?1\/|001|Sprigatito|Pikachu/); console.log('TEXT', r.text.slice(i - 1500, i + 2500).replace(/\s+/g, ' '));
   }
-  const r8 = await get('https://bulbapedia.bulbagarden.net/w/index.php?title=Gem_Pack_Vol._8_(ATCG)&action=raw'); console.log('VOL8', r8.status, r8.text.slice(0, 600).replace(/\n/g, ' | '));
   process.exit(0);
 }
 const sets = [];
