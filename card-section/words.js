@@ -159,6 +159,17 @@ const W = {
   notListedTitle: 'A card that isn\'t listed',
   notListedNote: set => `New cards can take a while to appear. Add this card to ${set} manually.`,
   numberL: 'Number',
+  gemSeries: 'Chinese Gem Packs',
+  gemName: v => `Gem Pack Vol. ${v}`,
+  gemAdd: '+ Add a card',
+  gemEmpty: 'No cards yet. Scan one or add it here. You add each card once, then the scanner knows it.',
+  gemNote: 'Gem Pack cards are not in the card lists yet. Add this card once, and the scanner will know it next time.',
+  gemNew: 'New card for this set',
+  gemReadAs: zh => `Read as ${zh}`,
+  gemAddIt: 'Add this card',
+  gemSkip: 'Not now',
+  hpL: 'HP',
+  gemNoRead: 'Could not read it. You can still add it.',
   nameL: 'Name',
   photoL: 'Picture',
   takePhoto: 'Take or pick a photo',
@@ -281,7 +292,7 @@ const W = {
 const ERAS = {
   base: 'WOTC era', gym: 'WOTC era', neo: 'WOTC era', lc: 'WOTC era', ecard: 'WOTC era', ex: 'EX era', pop: 'EX era', tk: 'Trainer kits',
   dp: 'Diamond & Pearl Series', pl: 'Platinum Series', hgss: 'HeartGold & SoulSilver Series', col: 'HeartGold & SoulSilver Series', bw: 'Black & White Series', xy: 'XY Series',
-  sm: 'Sun & Moon Series', swsh: 'Sword & Shield Series', sv: 'Scarlet & Violet Series', me: 'Mega Evolution Series', misc: 'Other', mc: 'Other', tcgp: 'Pocket',
+  sm: 'Sun & Moon Series', swsh: 'Sword & Shield Series', sv: 'Scarlet & Violet Series', me: 'Mega Evolution Series', misc: 'Other', mc: 'Other', tcgp: 'Pocket', cbb: 'Chinese Gem Packs',
 };
 /* Regions by national number. */
 const REGIONS = [['Kanto', 1, 151], ['Johto', 152, 251], ['Hoenn', 252, 386], ['Sinnoh', 387, 493], ['Unova', 494, 649], ['Kalos', 650, 721], ['Alola', 722, 809], ['Galar', 810, 905], ['Paldea', 906, 1025]];

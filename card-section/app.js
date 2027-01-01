@@ -224,8 +224,10 @@ const setIdOf = id => String(id).slice(0, String(id).lastIndexOf('-'));
 let SETS = null;
 /* Sets only TCGplayer has (a brand-new set before the card list catches up, trainer kits, McDonald's…), from the daily check. */
 let TPSETS = [];
+const GEMS = [[1, '2025-01-17'], [2, '2025-05-16'], [3, '2025-09-26'], [4, '2026-02-06'], [5, '2026-04-24'], [6, '2026-08-07'], [7, '2026-11-06'], [8, '2027']].map(([v, d]) => ({ id: 'gem' + v, name: W.gemName(v), date: d, code: 'CBB' + v + 'C' }));
+const isGem = id => /^gem\d+$/.test(String(id));
 const tpSetsP = getJSON(new URL('data/tpsets.json', location.href).href, 8000).then(j => { if (Array.isArray(j)) TPSETS = j; }).catch(() => {});
-const withTp = list => list.concat(TPSETS.filter(t => !list.some(s => s.id === t.id) && !list.some(s => norm(s.name) === norm(t.name))).map(t => ({ id: t.id, name: t.name, logo: '', symbol: '', official: 0, total: t.n || 0, tp: true })));
+const withTp = list => list.concat(TPSETS.filter(t => !list.some(s => s.id === t.id) && !list.some(s => norm(s.name) === norm(t.name))).map(t => ({ id: t.id, name: t.name, logo: '', symbol: '', official: 0, total: t.n || 0, tp: true })), GEMS.map(g => ({ id: g.id, name: g.name, logo: '', symbol: '', official: 0, total: 0, tp: true, releaseDate: g.date })));
 async function allSets(force) {
   if (SETS && !force) return SETS;
   await tpSetsP;
@@ -241,7 +243,10 @@ const setName = id => (SETS || []).find(s => s.id === id)?.name || '';
 const SETMETA = (() => { try { return JSON.parse(localStorage.getItem(LK + '.setmeta') || '{}'); } catch (e) { return {}; } })();
 async function setDetail(id) {
   let s;
-  if (String(id).startsWith('tp-')) {
+  if (isGem(id)) {
+    const g = GEMS.find(x => x.id === id);
+    s = g ? { id, name: g.name, releaseDate: g.date, serie: { id: 'cbb', name: W.gemSeries }, cardCount: { official: 0, total: 0 }, cards: [] } : null;
+  } else if (String(id).startsWith('tp-')) {
     await tpSetsP; const t = TPSETS.find(x => x.id === id);
     s = t ? { id, name: t.name, releaseDate: t.date || '', serie: { id: t.s || '', name: t.sn || '' }, cardCount: { official: 0, total: t.n || 0 }, cards: [] } : null;
   } else s = await api('sets/' + encodeURIComponent(id));
@@ -332,8 +337,9 @@ const movePromos = () => getJSON(new URL('data/promo-parents.json', location.hre
 // Sets whose cards already live inside another set's page (e.g. 30th Classic Collection inside 30th Celebration).
 let FOLDED = {};
 // Era + release date per set (from the daily check), for putting cards from many sets in order.
-let SETINFO = {};
-const setInfoP = getJSON(new URL('data/setinfo.json', location.href).href, 8000).then(j => { if (j) SETINFO = j; }).catch(() => {});
+const gemInfo = () => { for (const g of GEMS) SETINFO[g.id] = SETINFO[g.id] || { s: 'cbb', sn: W.gemSeries, d: g.date, a: g.code }; };
+let SETINFO = {}; gemInfo();
+const setInfoP = getJSON(new URL('data/setinfo.json', location.href).href, 8000).then(j => { if (j) SETINFO = j; gemInfo(); }).catch(() => {});
 const setDateOf = id => SETINFO[id]?.d || SETMETA[id]?.date || '';
 const setEraOf = id => ERAS[SETINFO[id]?.s || SETMETA[id]?.serie] || SETINFO[id]?.sn || SETMETA[id]?.serieName || W.otherCards;
 // The years a series ran, e.g. "2023–2026", from the release dates of its sets.
@@ -376,6 +382,7 @@ async function relatedOf(id) {
 const EXTRA = new Map();
 const PTCG = 'https://api.pokemontcg.io/v2/';
 async function fillGaps(id, s, have) {
+  if (isGem(id)) return [];
   const key = LK + '.gap.' + id;
   let got = null;
   try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < 3 * 864e5) got = c.list; } catch (e) {}
@@ -820,20 +827,22 @@ function binderSheet(id) {
   };
 }
 /* A card the card lists don't have yet: type its number and name, add your own photo. */
-async function ownCardSheet(setId) {
-  const m = SETMETA[setId] || {};
+async function ownCardSheet(setId, pre = {}) {
+  const m = SETMETA[setId] || {}, gem = isGem(setId);
+  const dexN = DEX || await dexList().catch(() => []);
   const PR = ['normal', 'reverse', 'holo'];
   $('#sheet').innerHTML = `<form id="ocf"><div class="dh"><h2>${W.notListedTitle}</h2><button type="button" class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
-   <p class="hint">${W.notListedNote(esc(m.name || setName(setId) || setId))}</p>
-   <div class="row" style="gap:12px;align-items:flex-start"><label class="f" style="width:96px">${W.numberL}<input name="num" required maxlength="8" inputmode="text" autocomplete="off" placeholder="145"></label>
-   <label class="f" style="flex:1">${W.nameL}<input name="name" required maxlength="60" autocomplete="off" placeholder="Pikachu ex"></label></div>
+   <p class="hint">${gem ? W.gemNote : W.notListedNote(esc(m.name || setName(setId) || setId))}</p>${pre.zh ? `<p class="mono mute">${esc(W.gemReadAs(pre.zh))}</p>` : ''}
+   <div class="row" style="gap:12px;align-items:flex-start"><label class="f" style="width:96px">${W.numberL}<input name="num" required maxlength="12" inputmode="text" autocomplete="off" placeholder="${gem ? '001' : '145'}" value="${esc(pre.num || '')}"></label>
+   <label class="f" style="flex:1">${W.nameL}<input name="name" required maxlength="60" autocomplete="off" placeholder="Pikachu ex" list="dexnames" value="${esc(pre.name || '')}"></label>${gem ? `<label class="f" style="width:64px">${W.hpL}<input name="hp" maxlength="3" inputmode="numeric" autocomplete="off" value="${pre.hp || ''}"></label>` : ''}</div><datalist id="dexnames">${dexN.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
    <div><span class="mono mute">${W.photoL}</span><div class="row" style="margin-top:6px;gap:12px"><span class="pk-face" id="ocpic" style="width:64px">${cardFace({ name: '' }, { heart: false })}</span><label class="plain" style="cursor:pointer;border:1.5px solid var(--ink);padding:8px 12px;background:var(--card)">${W.takePhoto}<input type="file" accept="image/*" name="pic" hidden></label></div></div>
    <div><span class="mono mute">${W.print}</span><div class="chips" style="margin-top:6px">${PR.map((p, i) => `<label class="chip"><input type="radio" name="print" value="${p}" ${i ? '' : 'checked'} hidden><span>${W.printNames[p]}</span></label>`).join('')}</div></div>
    <div><span class="mono mute">${W.condition}</span><div class="chips" style="margin-top:6px">${W.conds.map(([v, l]) => `<label class="chip"><input type="radio" name="cond" value="${v}" ${v === 'NM' ? 'checked' : ''} hidden><span>${v}</span></label>`).join('')}</div></div>
    </div><div class="foot"><button type="button" data-act="close">${W.cancel}</button><button class="pri" type="submit">${W.addToCollection}</button></div></form>`;
   $('#sheet').showModal();
-  let pic = '';
+  let pic = pre.pic || '';
   const f = $('#ocf');
+  if (pic) $('#ocpic').innerHTML = cardFace({ img: pic, name: '' }, { heart: false });
   const mark = () => f.querySelectorAll('label.chip').forEach(l => l.setAttribute('aria-pressed', l.querySelector('input').checked));
   f.onchange = async e => {
     mark();
@@ -850,12 +859,13 @@ async function ownCardSheet(setId) {
     e.preventDefault(); const fm = new FormData(f);
     const raw = String(fm.get('num') || '').trim().toUpperCase().replace(/\s+/g, ''), name = String(fm.get('name') || '').trim();
     if (!raw || !name) return;
-    const num = /^\d+$/.test(raw) ? raw.padStart(3, '0') : raw;
-    const id = setId + '-' + num;
+    const num = gem ? String(fm.get('num') || '').trim().replace(/\s+/g, ' ') : /^\d+$/.test(raw) ? raw.padStart(3, '0') : raw;
+    const id = setId + '-' + (gem ? num.toUpperCase().replace(/[^0-9A-Z]/g, '') : num);
     const dex = DEX || await dexList().catch(() => []);
     let n = 0, bs = 0; for (let i = 0; i < dex.length; i++) { const sc = nameScore(dex[i], name); if (sc > bs) { bs = sc; n = i + 1; } }
     const c = cards.get(id) || { id, name, num, setId, setName: m.name || setName(setId) || '', official: m.official || 0, serie: m.serie || '', serieName: m.serieName || '', setDate: m.date || '', img: '', dex: bs >= 0.85 ? [n] : [], types: [], cat: bs >= 0.85 ? 'Pokemon' : '', rarity: '', illus: '', variants: { normal: true, reverse: true, holo: true }, price: null, priceAt: today(), copies: [], want: false, heart: false, added: Date.now(), custom: true };
     c.name = name; if (pic) c.img = pic;
+    if (gem) { c.hp = +fm.get('hp') || c.hp || 0; scanSetCache.delete(setId); }
     c.copies.push({ id: mkid('k'), print: fm.get('print') || 'normal', cond: fm.get('cond') || 'NM', got: today(), added: Date.now() });
     putCard(c); buzz(true); $('#sheet').close();
     setView.redraw?.(); toastUndo(W.fillAdded(name, c.copies.length), () => { c.copies.pop(); tidy(c); setView.redraw?.(); });
@@ -1121,8 +1131,8 @@ async function setView(id, inBinder) {
   const tcgImg = (c, sid) => c.image || tcgPic(sid, c.localId);
   const mainCards = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgImg(c, id) }));
   const mine0 = new Set(mainCards.map(c => c.id));
-  for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img });
-  masterSort(mainCards);
+  const addOwn = () => { for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) { mine0.add(c.id); mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img }); } masterSort(mainCards); };
+  addOwn();
   let full, list;
   if (setQ.id !== id) setQ = { id, q: '' };
   if (setGroup.id !== id) setGroup = { id, by: '', to: '' };
@@ -1168,6 +1178,7 @@ async function setView(id, inBinder) {
     else if (st.look === 'list') $('#setbody').innerHTML = `<div style="padding-top:8px">${list.map(c => { const m = cards.get(c.id), have = m?.copies?.length; return `<button class="lr ${peekId === c.id ? 'peeked' : ''}" ${act(c)}>${have ? cardFace(m, { heart: false }) : cardFace({ id: c.id, img: c.image, num: c.localId }, { miss: true })}<div><h3 class="${have ? '' : 'mute'}" style="${have ? '' : 'font-weight:500'}">${esc(c.name)}</h3><span class="mono mute">${pad3(c.localId)}</span></div><span class="r">${have ? `<span class="own">${W.have(have)}</span>` : m?.want ? `<span class="nown">${W.wanted}</span>` : ''}</span></button>`; }).join('')}</div>`;
     else $('#setbody').innerHTML = `<div class="grid">${list.map(pocket).join('')}</div>`;
     if (!list.length && inBinder && !setQ.q.trim()) $('#setbody').innerHTML = `<div class="empty"><p>${W.setBinderEmpty}</p><button data-go="set/${esc(encodeURIComponent(id))}">${W.openSetPage} ›</button></div>`;
+    if (isGem(id) && !inBinder) $('#setbody').insertAdjacentHTML('beforeend', `<div class="empty" style="padding-top:18px">${full.length ? '' : `<p>${W.gemEmpty}</p>`}<button data-act="owncard" data-id="${esc(id)}">${W.gemAdd}</button></div>`);
     typeJump({ q: setQ.q, list, match: inSetMatch, within: '#setbody', attr: 'data-peek', pageKey: key, redraw: draw });
   };
   main(binderTools(inBinder ? '' : `<div class="seg" role="group" aria-label="${W.show}">${[[false, W.wholeSet], [true, W.onlyMine]].map(([v, l]) => `<button data-setmine="${v}" aria-pressed="${!!st.setMine === v}">${l}</button>`).join('')}</div>`) + `<div class="tools" style="padding-top:0"><select id="setsort" aria-label="${W.sortBy}">${W.setSorts.map(([k, l]) => `<option value="${k}" ${(st.setSort || 'master') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div id="jump" class="jump"></div><label class="search setq"><span aria-hidden="true">⌕</span><input id="insetq" type="search" placeholder="${W.findInSet}" value="${esc(setQ.q)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label><div id="qbar" class="qbar"></div><div id="setbody"></div>`);
@@ -1182,7 +1193,7 @@ async function setView(id, inBinder) {
     t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
   };
   $("#insetq").oninput = e => { setQ.q = e.target.value; typeJump({ q: setQ.q, list, match: inSetMatch, within: '#setbody', attr: 'data-peek', pageKey: key, redraw: draw }); if (!FIND) findIndex().then(j => { if (j && here() && setQ.q.trim()) { lists(); draw(); } }); };
-  setView.redraw = () => { if (!here()) return; lists(); count(); draw(); }; setView.redraw();
+  setView.redraw = () => { if (!here()) return; addOwn(); lists(); count(); draw(); }; setView.redraw();
   // Then fill in any cards the main list doesn't have yet.
   const gaps = await fillGaps(id, s, mainCards).catch(() => []);
   const fresh = gaps.filter(g => !mainCards.some(c => c.id === g.id));
@@ -1814,7 +1825,8 @@ async function scanSetList(id) {
   const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id) && !FOLDED[x.id]);
   const more = [];
   for (const x of partners.slice(0, 4)) { const d = await setDetail(x.id).catch(() => null); if (d) more.push(...(d.cards || []).map(c => c.image ? c : Object.assign({}, c, { image: tcgPic(x.id, c.localId) }))); }
-  const list = main.concat(gaps, more).filter(c => c.image);
+  const own = [...cards.values()].filter(c => c.custom && c.setId === id).map(c => ({ id: c.id, localId: c.num, name: c.name, image: c.img, custom: true }));
+  const list = main.concat(gaps, more).filter(c => c.image).concat(own);
   scanSetCache.set(id, list);
   return list;
 }
@@ -1966,9 +1978,74 @@ async function tick() {
     else scanMsg(W.unsure);
   }
 }
+let zhWorker = null, ZH = null;
+async function zhReader() {
+  if (!zhWorker) { await reader(); zhWorker = await Tesseract.createWorker('chi_sim', 1, { workerPath: 'vendor/tesseract/worker.min.js', corePath: 'vendor/tesseract', langPath: 'vendor/tesseract', gzip: true, workerBlobURL: false }); }
+  return zhWorker;
+}
+const ZHFORMS = [['阿罗拉', 'Alolan'], ['伽勒尔', 'Galarian'], ['洗翠', 'Hisuian'], ['帕底亚', 'Paldean'], ['超级', 'Mega']];
+/* A Chinese name on the card, turned into the English Pokémon name. */
+async function zhName(t) {
+  if (!ZH) ZH = await getJSON(new URL('data/zhnames.json', location.href).href, 8000).catch(() => null);
+  const dex = DEX || await dexList().catch(() => []);
+  const txt = String(t).replace(/\s+/g, ''), han = txt.replace(/[^\u4e00-\u9fff]/g, '');
+  if (!ZH || han.length < 2) return null;
+  let bi = -1, bs = 0;
+  ZH.forEach((z, i) => {
+    let sc = han.includes(z) ? 1 + z.length / 10 : 0;
+    if (!sc && z.length >= 2) { const a = [...z]; const hit = a.filter(ch => han.includes(ch)).length; sc = hit / a.length >= 0.67 && hit >= 2 ? hit / a.length : 0; }
+    if (sc > bs) { bs = sc; bi = i; }
+  });
+  if (bi < 0 || !dex[bi]) return null;
+  const form = ZHFORMS.find(f => han.includes(f[0]));
+  const lat = String(t).replace(/[\u4e00-\u9fff]/g, ' '), ex = /(^|[^a-z])ex(?![a-z])/i.test(lat) ? ' ex' : /V\s*MAX/i.test(lat) ? ' VMAX' : /V\s*STAR/i.test(lat) ? ' VSTAR' : '';
+  return { en: (form ? form[1] + ' ' : '') + dex[bi] + ex, zh: ZH[bi], n: bi + 1 };
+}
+function cropPic(box) {
+  const k = Math.min(1, 360 / box.w), c = document.createElement('canvas'); c.width = Math.round(box.w * k); c.height = Math.round(box.h * k);
+  c.getContext('2d').drawImage(box.src, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+const gemDigits = v => String(v || '').split('/')[0].replace(/\D/g, '');
+async function gemRead(box, still) {
+  const zw = await zhReader();
+  await zw.setParameters({ tessedit_pageseg_mode: '6' });
+  const top = (await zw.recognize(strip(box, -0.04, -0.04, 1.08, 0.22, 280))).data.text;
+  const bot = await readBottom(box, true);
+  const nm = await zhName(top), hp = readHP(top + ' ' + bot), n = readNumber(bot);
+  const list = await scanSetList(scanSet);
+  let hits = [];
+  if (n?.num) hits = list.filter(c => { const d = gemDigits(c.localId); return d && (+d === +n.num || +d.slice(-2) === +n.num); });
+  if (nm) { const named = (hits.length ? hits : list).filter(c => nameScore(c.name, nm.en) >= 0.8); if (named.length || !hits.length) hits = named; }
+  if (hits.length) {
+    const pic = await byPicture(hits, box);
+    if (hits.length === 1 || pic.clear) { const d = cards.get(pic.list[0].id) || await ensureCard(pic.list[0].id).catch(() => null); if (d) return { best: d, others: pic.list.slice(1, 6) }; }
+    return { pick: pic.list.slice(0, 24), name: nm?.en || '', hp: 0, total: hits.length, num: '' };
+  }
+  if (!nm && !n?.num && !still) return null;
+  return { fresh: { num: n?.num ? n.num + (n.total ? '/' + n.total : '') : '', hp, name: nm?.en || '', zh: nm?.zh || '', pic: cropPic(box), none: !nm && !n?.num } };
+}
+let gemFresh = null;
+function showFresh(f) {
+  gemFresh = f; scanPaused = true; flash('unsure'); buzz(false); scanMsg('');
+  const bits = [f.name, f.num && W.numberL + ' ' + f.num, f.hp && 'HP ' + f.hp].filter(Boolean).join(' · ');
+  $('#scanfoot').innerHTML = `<div class="found">${cardFace({ img: f.pic, name: '' }, { heart: false })}<div><h3>${W.gemNew}</h3><p class="mono mute" style="margin-top:4px">${esc(f.none ? W.gemNoRead : bits)}</p>
+   <div class="acts" style="margin-top:8px"><button class="pri" data-act="gemfresh">${W.gemAddIt}</button><button data-act="gemskip">${W.gemSkip}</button></div></div></div>`;
+}
+async function gemTick() {
+  if (Date.now() - lastCareful < 2500) return;
+  const box = guideBox();
+  if (!box.w || (!feedImg && !$('#video').videoWidth)) return;
+  lastCareful = Date.now(); scanMsg(W.reading);
+  const r = await gemRead(box);
+  if (!running || busy || scanPaused || !r) return;
+  if (r.best) { if (r.best.id === carefulId) return; carefulId = r.best.id; await foundIt(r.best, r.others, true); }
+  else if (r.pick) { flash('unsure'); buzz(false); showPick(r.pick, r.name, r); }
+  else if (r.fresh) showFresh(r.fresh);
+}
 async function loop(sess) {
   while (running && sess === scanSession) {
-    if (!scanPaused && !busy) { try { await tick(); if (!scanPaused && !busy && !$('.guide.hit')) scanMsg(W.pointCard); } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.pointCard); } }
+    if (!scanPaused && !busy) { try { await (isGem(scanSet) ? gemTick() : tick()); if (!scanPaused && !busy && !$('.guide.hit')) scanMsg(W.pointCard); } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.pointCard); } }
     await new Promise(r => setTimeout(r, 280));
   }
 }
@@ -1985,9 +2062,10 @@ async function shutter() {
     const still = { src: c, x: box.x, y: box.y, w: box.w, h: box.h };
     fr.src = c.toDataURL('image/jpeg', 0.85); fr.hidden = false;
     btn.disabled = true; scanMsg(W.readingSlow); $('#scanfoot').innerHTML = '';
-    const res = await readAndFind(still, true);
+    const res = isGem(scanSet) ? await gemRead(still, true) : await readAndFind(still, true);
     if (res?.best) await foundIt(res.best, res.others);
     else if (res?.pick) { buzz(false); showPick(res.pick, res.name, res); }
+    else if (res?.fresh) showFresh(res.fresh);
     else { buzz(false); flash('unsure'); scanMsg(W.unsureStill); }
   } catch (e) { scanMsg(navigator.onLine === false ? W.offline : W.unsureStill); }
   finally { if (fr) fr.hidden = true; if (btn) btn.disabled = false; busy = false; present = lastKey; }
@@ -2501,6 +2579,12 @@ document.addEventListener('click', async e => {
   if (d.act === 'scanundo') { undoScan(); $('#scanfoot').innerHTML = ''; flash(''); scanMsg(W.undone); return; }
   if (d.act === 'showothers') { const o = $('#scanfoot .others'); if (o) { o.hidden = !o.hidden; t.setAttribute('aria-expanded', !o.hidden); } return; }
   if (d.act === 'scanagain') { const it = lastScan && scanList.find(x => x.key === lastScan.key); if (it) { it.n++; saveSL(); drawTray(); flash('hit'); buzz(true); gotSign(); t.remove(); } else await foundIt({ id: d.id }, []); return; }
+  if (d.act === 'gemskip') { $('#scanfoot').innerHTML = ''; gemFresh = null; scanPaused = false; flash(''); lastCareful = Date.now(); scanMsg(W.pointCard); return; }
+  if (d.act === 'gemfresh' && gemFresh) {
+    await ownCardSheet(scanSet, gemFresh);
+    $('#sheet').addEventListener('close', () => { $('#scanfoot').innerHTML = ''; gemFresh = null; scanPaused = false; flash(''); lastCareful = Date.now(); scanMsg(W.pointCard); }, { once: true });
+    return;
+  }
   if (d.act === 'scanhide') { $('#scanfoot').innerHTML = ''; scanMsg(W.pointCard); return; }
   if (d.swap) { undoScan(); const x = await api('cards/' + encodeURIComponent(d.swap)).catch(() => null); if (x) await foundIt(x, []); return; }
   if (d.scanpick) {
