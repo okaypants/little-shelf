@@ -41,13 +41,12 @@ async function volume(v) {
 }
 
 if (PROBE) {
-  for (const v of [1, 7, 8]) {
+  for (const v of [1, 4, 7]) {
     const r = await get(`https://pokecottage.com/chinese-sets/gem-pack-vol-${v}-card-list`);
     console.log('PC', v, r.status, r.text.length);
-    if (r.status !== 200) continue;
-    const imgs = [...r.text.matchAll(/<img[^>]+>/g)].map(m => m[0]).filter(x => /squarespace-cdn|static1/.test(x));
-    console.log('IMGS', imgs.length); imgs.slice(0, 6).concat(imgs.slice(60, 63)).forEach(x => console.log('IMG', x.slice(0, 700)));
-    const i = r.text.search(/#?0?1\/|001|Sprigatito|Pikachu/); console.log('TEXT', r.text.slice(i - 1500, i + 2500).replace(/\s+/g, ' '));
+    const t = r.text; const ws = [...t.matchAll(/Gem[+ %20]*Pack[^"'\s<>]{0,80}?(?:webp|png|jpg)/gi)].map(m => m[0]);
+    console.log('N', ws.length, JSON.stringify(ws.slice(0, 12)));
+    for (const k of ['Psyduck', 'Eevee', 'Pikachu', 'Sprigatito']) { const i = t.indexOf(k); if (i > 0) { console.log('AT', k, t.slice(i - 700, i + 700).replace(/\s+/g, ' ')); break; } }
   }
   process.exit(0);
 }
