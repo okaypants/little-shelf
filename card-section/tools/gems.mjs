@@ -41,10 +41,16 @@ async function volume(v) {
 }
 
 if (PROBE) {
-  for (const u of ['https://bulbapedia.bulbagarden.net/w/index.php?title=Gem_Pack_Vol._1_(ATCG)&action=raw', 'https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=Gem_Pack_Vol._1_(ATCG)&prop=wikitext&format=json', 'https://pokecottage.com/chinese-sets/gem-pack-vol-7-card-list', 'https://www.pokipair.com/wp-json/wp/v2/posts?search=gem%20pack%20vol%207%20card%20list&per_page=2', 'https://krystalkollectz.com/blogs/news/simplified-chinese-gem-pack-vol-7-pokemon-card-list']) {
-    const r = await get(u).catch(e => ({ status: e.message, text: '' }));
-    console.log('PROBE', r.status, r.text.length, u); console.log(r.text.slice(0, 1800).replace(/\s+/g, ' '));
+  const W = 'https://bulbapedia.bulbagarden.net/w/api.php?format=json&';
+  for (const v of [1, 7]) {
+    const t = `Gem_Pack_Vol._${v}_(ATCG)`;
+    const r = await get(`https://bulbapedia.bulbagarden.net/w/index.php?title=${t}&action=raw`);
+    const i = r.text.indexOf('== Card list');
+    console.log('RAW', v, r.status, r.text.slice(i, i + 5000).replace(/\n/g, ' | '));
+    const f = await get(W + `action=query&generator=categorymembers&gcmtitle=Category:Gem_Pack_Vol._${v}&gcmtype=file&gcmlimit=500&prop=imageinfo&iiprop=url&iiurlwidth=300`);
+    console.log('FILES', v, f.status, f.text.slice(0, 2500));
   }
+  const r8 = await get('https://bulbapedia.bulbagarden.net/w/index.php?title=Gem_Pack_Vol._8_(ATCG)&action=raw'); console.log('VOL8', r8.status, r8.text.slice(0, 600).replace(/\n/g, ' | '));
   process.exit(0);
 }
 const sets = [];
