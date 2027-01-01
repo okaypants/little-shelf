@@ -198,10 +198,10 @@ button.chip small{font-size:10px;opacity:.65;margin-left:2px}
 .hero>.tile{width:46%;max-width:260px;flex:none}.hero .cd{box-shadow:3px 3px 0 var(--ink)}
 .hero h2{font-size:28px;overflow-wrap:anywhere}
 .hero p{margin-top:6px}
-.dl{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:14px}
+.dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font-size:14px}
 .dl dt{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:3px}
-.dl dd{margin:0}
-.copy{border:var(--bw) solid var(--line);background:var(--card);padding:12px;margin-top:10px;box-shadow:var(--sh);display:block;width:100%;text-align:left;font:inherit;cursor:pointer}
+.dl dd{margin:0;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.copy{white-space:normal;border:var(--bw) solid var(--line);background:var(--card);padding:12px;margin-top:10px;box-shadow:var(--sh);display:block;width:100%;text-align:left;font:inherit;cursor:pointer}
 .copy .row b{font-size:15px}
 .slabl{background:var(--ink);color:var(--onink);font:500 10px var(--mono);letter-spacing:.08em;padding:4px 7px;display:flex;justify-content:space-between;margin:-12px -12px 10px}
 .price{font:500 13px var(--mono);text-align:right}
@@ -401,7 +401,7 @@ button.danger{background:#c2453a!important;color:#fff!important;border-color:#8f
 .packhd{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;margin-bottom:10px}.packhd>div:only-child{grid-column:1/-1}.packhd .packpic,.packhd .cd{width:44px}.packhd b{display:block;font-size:15px;font-weight:600}.packhd .mono{display:block;font-size:11px}
 .packhd em{font-style:normal}
 .packpicks.sm .packpick{flex-basis:40px;height:56px}
-.hrowf{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}.hrowf .mono{font-size:10px;padding-top:3px}
+.hrowf{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}.hrowf .mono{font-size:10px;padding-top:3px}.hrowf>span+span{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .boxsub{margin:-4px 18px 6px;font-size:11px}
 .boxprod{all:unset;box-sizing:border-box;display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);width:100%}
 .boxprod img{width:56px;height:56px;object-fit:contain;background:var(--soft)}.boxprod b{display:block;font-size:14px;font-weight:500}.boxprod .mono{font-size:11px;display:block}.boxprod.pick{cursor:pointer}
