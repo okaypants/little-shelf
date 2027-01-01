@@ -285,7 +285,8 @@ function valueOf(c) {
   for (const kk in v) if (kk.startsWith(base) && loose(kk.slice(base.length)) === suf) return v[kk];
   return null;
 }
-const pricesOf = c => valueOf(c) || promoPrice(c) || c.price || (c.myPrice ? { normal: c.myPrice } : null);
+const pricesOf = c => valueOf(c) || promoPrice(c) || c.price || (c.myPrice ? { normal: c.myPrice } : null) || (c.twin?.v && Object.keys(c.twin.v).length ? c.twin.v : null);
+const isEst = c => !!(c.twin?.v && !valueOf(c) && !promoPrice(c) && !c.price && !c.myPrice && Object.keys(c.twin.v).length);
 /* The card's TCGplayer page (live listings), or a TCGplayer search when the app doesn't know the product. */
 function tcgUrl(c) {
   const sd = SDC[c.setId], pid = (c.promo ? (sd?.related || []).find(x => x.s === c.promo && numK(x.n) === numK(c.num))?.p : sd?.img?.[numK(c.num)]) || (String(c.img || '').match(/product\/(\d+)_/) || [])[1];
@@ -875,6 +876,82 @@ async function ownCardSheet(setId, pre = {}) {
     setView.redraw?.(); toastUndo(W.fillAdded(name, c.copies.length), () => { c.copies.pop(); tidy(c); setView.redraw?.(); });
   };
 }
+/* Link a card (say, a Chinese one) to the same card in English; its price becomes an estimate. */
+async function twinPrice(id) {
+  await setData(setIdOf(id)).catch(() => null);
+  const t = cards.get(id) || EXTRA.get(id) || await fullCard(id).catch(() => null);
+  if (!t) return null;
+  const v = pricesOf(t) && !t.twin ? Object.assign({}, pricesOf(t)) : {}, any = Object.values(v).find(x => x > 0);
+  // A print the English card doesn't list gets its closest price, so every copy has an estimate.
+  if (any) for (const p of ['normal', 'holo', 'reverse']) if (!(v[p] > 0)) v[p] = any;
+  return { t, v };
+}
+function twinSheet(cid) {
+  const c = cards.get(cid); if (!c) return;
+  $('#sheet').innerHTML = `<div class="dh"><h2>${W.twinTitle}</h2><button class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
+   <p class="hint">${W.twinHint}</p><label class="search" style="margin:0"><span aria-hidden="true">⌕</span><input id="twq" type="search" value="${esc(c.twin?.name || '')}" autocomplete="off" autocorrect="off" spellcheck="false"></label><div id="twres" class="grid" style="padding:10px 0 0"></div></div>`;
+  $('#sheet').showModal();
+  let seq = 0;
+  const go = async () => {
+    const q = $('#twq').value.trim(), my = ++seq;
+    if (q.length < 2) { $('#twres').innerHTML = ''; return; }
+    await Promise.all([allSets().catch(() => {}), setInfoP, findIndex().catch(() => null)]);
+    if (my !== seq || !FIND) return;
+    const o = parseQuery(q); let list = searchIndex(o);
+    if (!list.length && o.words.length) { o.fuzzy = true; list = searchIndex(o); }
+    list = list.filter(x => x.id !== cid && !isGem(setIdOf(x.id))).slice(0, 30);
+    $('#twres').innerHTML = list.length ? list.map(x => `<button class="tile" data-twinon="${esc(x.id)}" data-for="${esc(cid)}">${cardFace({ id: x.id, img: x.image || x.img, num: x.localId ?? x.num, name: x.name }, { heart: false })}<div class="n">${esc(x.name)}</div><div class="n mute">${esc(setName(setIdOf(x.id)) || '')} · ${esc(String(x.localId ?? x.num ?? ''))}</div></button>`).join('') : `<p class="hint">${W.noResults}</p>`;
+  };
+  let tm; $('#twq').oninput = () => { clearTimeout(tm); tm = setTimeout(go, 250); };
+  go(); setTimeout(() => $('#twq')?.focus(), 50);
+}
+async function twinOn(cid, tid) {
+  const c = cards.get(cid); if (!c) return;
+  const r = await twinPrice(tid); if (!r) { toast(W.offline); return; }
+  const was = c.twin;
+  c.twin = { id: tid, name: r.t.name, setName: r.t.setName || setName(setIdOf(tid)) || '', v: r.v, at: Date.now() };
+  putCard(c); $('#sheet').close(); render();
+  toastUndo(W.twinSaved(c.twin.name), () => { if (was) c.twin = was; else delete c.twin; putCard(c); render(); });
+}
+/* Keep the estimate fresh: look again once a day when the card page opens. */
+async function twinRefresh(c) {
+  if (!c.twin || Date.now() - (c.twin.at || 0) < 864e5) return;
+  const r = await twinPrice(c.twin.id); if (!r) return;
+  const changed = JSON.stringify(r.v) !== JSON.stringify(c.twin.v);
+  c.twin.v = r.v; c.twin.at = Date.now(); putCard(c);
+  if (changed && route().v === 'card' && route().arg === c.id) render();
+}
+/* Change any card's details, including which set it's in. */
+async function editCardSheet(cid) {
+  const c = cards.get(cid); if (!c) return;
+  const sets = (await allSets().catch(() => [])).filter(x => !POCKET.test(x.id) && !FOLDED[x.id]);
+  const label = x => x.name + (SETINFO[x.id]?.a ? ' (' + SETINFO[x.id].a + ')' : '');
+  const cur = sets.find(x => x.id === c.setId);
+  $('#sheet').innerHTML = `<form id="ecf"><div class="dh"><h2>${W.editTitle}</h2><button type="button" class="menu" data-act="close" aria-label="${W.close}">✕</button></div><div class="db">
+   <label class="f">${W.nameL}<input name="name" required maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
+   <div class="row" style="gap:12px"><label class="f" style="flex:1">${W.numberL}<input name="num" maxlength="12" autocomplete="off" value="${esc(String(c.num ?? ''))}"></label><label class="f" style="width:72px">${W.hpL}<input name="hp" maxlength="3" inputmode="numeric" autocomplete="off" value="${c.hp || ''}"></label></div>
+   <label class="f">${W.setL}<input name="set" list="ecsets" autocomplete="off" value="${esc(cur ? label(cur) : c.setName || '')}"></label><datalist id="ecsets">${sets.map(x => `<option value="${esc(label(x))}">`).join('')}</datalist>
+   <label class="f">${W.rarityL}<input name="rarity" maxlength="40" autocomplete="off" value="${esc(c.rarity || '')}"></label>
+   </div><div class="foot"><button type="button" data-act="close">${W.cancel}</button><button class="pri" type="submit">${W.save}</button></div></form>`;
+  $('#sheet').showModal();
+  $('#ecf').onsubmit = e => {
+    e.preventDefault(); const fm = new FormData($('#ecf'));
+    const typed = String(fm.get('set') || '').trim();
+    const to = sets.find(x => label(x) === typed) || sets.find(x => norm(x.name) === norm(typed));
+    if (!to) { toast(W.setUnknown); return; }
+    const was = { name: c.name, num: c.num, hp: c.hp, rarity: c.rarity, setId: c.setId, setName: c.setName, official: c.official, serie: c.serie, serieName: c.serieName, setDate: c.setDate, moved: c.moved };
+    c.name = String(fm.get('name') || '').trim() || c.name;
+    c.num = String(fm.get('num') || '').trim();
+    c.hp = +fm.get('hp') || 0; c.rarity = String(fm.get('rarity') || '').trim();
+    if (to.id !== c.setId) {
+      const m = SETMETA[to.id] || {};
+      c.setId = to.id; c.setName = to.name; c.official = m.official || to.official || 0; c.serie = m.serie || SETINFO[to.id]?.s || ''; c.serieName = m.serieName || SETINFO[to.id]?.sn || ''; c.setDate = m.date || setDateOf(to.id) || '';
+      c.moved = setIdOf(c.id) !== to.id; scanSetCache.clear();
+    }
+    putCard(c); $('#sheet').close(); render();
+    toastUndo(W.detailsSaved, () => { Object.assign(c, was); if (!was.moved) delete c.moved; putCard(c); render(); });
+  };
+}
 /* Prices on My cards: when you turn them on, or when the order is by value. */
 const showPrice = () => !!st.bprice;
 function layout(list, g, pkey) {
@@ -909,6 +986,7 @@ const wantsOf = c => Array.isArray(c.want) ? c.want : c.want ? [printsOf(c)[0] |
 let shown = null; // a card not yet in the collection, shown from the list
 async function cardView(id) {
   let c = cards.get(id);
+  if (c?.twin) twinRefresh(c);
   head(`<div class="hrow">${backBtn()}<span class="sp"></span></div>`);
   if (!c) {
     main(`<p class="hint pad"><span class="spin"></span> ${W.searching}</p>`);
@@ -932,8 +1010,8 @@ async function cardView(id) {
     <div class="sec"><span class="mono">${W.prints}</span><div class="chips">${prints.map(p => {
       const have = c.copies?.some(k => k.print === p), w = wants.includes(p);
       const v = pricesOf(c)?.[p];
-      return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}${v != null ? ` <span class="cv">${money(v)}</span>` : ''}</button>`;
-    }).join('')}</div>${pricesOf(c) && !(c.myPrice && pricesOf(c).normal === c.myPrice && !c.price) ? `<p class="hint" style="margin-top:6px">${PRICED ? W.rawNoteAt(fd(PRICED.slice(0, 10))) : W.rawNote}</p>` : c.myPrice ? `<p class="hint" style="margin-top:6px">${W.myPriceNote(money(c.myPrice))}</p>` : `<p class="hint" style="margin-top:6px">${W.noPriceYet}</p>`}
+      return `<button class="chip ${w && !have ? 'want' : ''}" data-print="${p}" data-id="${esc(c.id)}" aria-pressed="${have}">${W.printNames[p]}${have ? ' ✓' : w ? ' · want' : ''}${v != null ? ` <span class="cv">${isEst(c) ? '≈ ' : ''}${money(v)}</span>` : ''}</button>`;
+    }).join('')}</div>${isEst(c) ? `<p class="hint" style="margin-top:6px">${W.estNote(esc(c.twin.name + (c.twin.setName ? ', ' + c.twin.setName : '')))}</p>` : pricesOf(c) && !(c.myPrice && pricesOf(c).normal === c.myPrice && !c.price) ? `<p class="hint" style="margin-top:6px">${PRICED ? W.rawNoteAt(fd(PRICED.slice(0, 10))) : W.rawNote}</p>` : c.myPrice ? `<p class="hint" style="margin-top:6px">${W.myPriceNote(money(c.myPrice))}</p>` : `<p class="hint" style="margin-top:6px">${W.noPriceYet}</p>`}
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button data-act="pricenow" data-id="${esc(c.id)}">${W.checkPriceNow}</button><button data-act="tcgopen" data-id="${esc(c.id)}">${W.seeTcg}</button>${c.copies?.length ? `<button class="lnk" data-act="myprice" data-id="${esc(c.id)}">${c.myPrice ? W.myPriceEdit : W.myPriceSet}</button>` : ''}</div><p class="hint" style="margin-top:8px">Tap a print you don't own to add it to Wants.</p></div>
     ${c.copies?.length ? `<div class="sec"><span class="mono">${W.inBinders}</span><div class="chips">${[...binders.values()].filter(b => b.rule.k === 'pick').map(b => `<button class="chip" data-inb="${esc(b.id)}" data-id="${esc(c.id)}" aria-pressed="${(b.ids || []).includes(c.id)}">${esc(b.name)}</button>`).join('')}<button class="chip" data-act="newbinder">${W.newBinder}</button></div></div>` : ''}
     <div class="sec"><span class="mono">${W.details}</span><dl class="dl">
@@ -941,7 +1019,8 @@ async function cardView(id) {
       <dt>${W.era}</dt><dd>${esc(eraOf(c))}${c.setDate ? ' · ' + c.setDate.slice(0, 4) : ''}</dd>
       <dt>${W.color}</dt><dd>${esc(colorOf(c))}</dd>
       ${n ? `<dt>${W.region}</dt><dd>${esc(reg)} · No. ${pad3(n)}</dd>` : ''}
-    </dl>${n ? `<p style="margin-top:12px"><button class="lnk acc" data-go="dex/${n}">${W.seeCreature(esc(dex[n - 1] || c.name))}</button></p>` : ''}</div>`);
+      ${c.twin ? `<dt>${W.twinL}</dt><dd><button class="lnk" data-go="card/${esc(encodeURIComponent(c.twin.id))}">${esc(c.twin.name)}</button> <span class="mute">${esc(c.twin.setName || '')}</span></dd>` : ''}
+    </dl>${cards.has(c.id) ? `<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button data-act="editcard" data-id="${esc(c.id)}">${W.editDetails}</button>${c.twin ? `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinChange}</button><button class="lnk" data-act="twinrm" data-id="${esc(c.id)}">${W.twinRemove}</button>` : `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinLink}</button>`}</div>` : ''}${n ? `<p style="margin-top:12px"><button class="lnk acc" data-go="dex/${n}">${W.seeCreature(esc(dex[n - 1] || c.name))}</button></p>` : ''}</div>`);
 }
 function copyCard(c, k) {
   const facts = [[W.where, k.where], [W.got, [fd(k.got), k.from].filter(Boolean).join(' · ')], [W.note, k.note]].filter(x => x[1]);
@@ -1135,7 +1214,7 @@ async function setView(id, inBinder) {
   const tcgImg = (c, sid) => c.image || tcgPic(sid, c.localId);
   const mainCards = (s.cards || []).filter(c => c && !POCKET.test(setIdOf(c.id))).map(c => c.image ? c : Object.assign({}, c, { image: tcgImg(c, id) }));
   const mine0 = new Set(mainCards.map(c => c.id));
-  const addOwn = () => { for (const c of cards.values()) if (c.custom && c.setId === id && !mine0.has(c.id)) { mine0.add(c.id); mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img }); } masterSort(mainCards); };
+  const addOwn = () => { for (let i = mainCards.length - 1; i >= 0; i--) { const o = cards.get(mainCards[i].id); if (o?.moved && o.setId !== id) { mainCards.splice(i, 1); mine0.delete(o.id); } } for (const c of cards.values()) if ((c.custom || c.moved) && c.setId === id && !mine0.has(c.id)) { mine0.add(c.id); mainCards.push({ id: c.id, localId: c.num, name: c.name, image: c.img }); } masterSort(mainCards); };
   addOwn();
   let full, list;
   if (setQ.id !== id) setQ = { id, q: '' };
@@ -1829,7 +1908,7 @@ async function scanSetList(id) {
   const partners = (await allSets().catch(() => [])).filter(x => x.id !== id && base(x.name) && base(x.name) === base(s.name) && !POCKET.test(x.id) && !FOLDED[x.id]);
   const more = [];
   for (const x of partners.slice(0, 4)) { const d = await setDetail(x.id).catch(() => null); if (d) more.push(...(d.cards || []).map(c => c.image ? c : Object.assign({}, c, { image: tcgPic(x.id, c.localId) }))); }
-  const own = [...cards.values()].filter(c => c.custom && c.setId === id).map(c => ({ id: c.id, localId: c.num, name: c.name, image: c.img, custom: true }));
+  const own = [...cards.values()].filter(c => (c.custom || c.moved) && c.setId === id).map(c => ({ id: c.id, localId: c.num, name: c.name, image: c.img, custom: true }));
   const list = main.concat(gaps, more).filter(c => c.image).concat(own);
   scanSetCache.set(id, list);
   return list;
@@ -2538,6 +2617,9 @@ document.addEventListener('click', async e => {
   if (d.act === 'closescan') return closeScan();
   if (d.act === 'pricenow') { const c = cards.get(d.id) || EXTRA.get(d.id) || await ensureCard(d.id).catch(() => null); if (c) await priceNow(c, t); return; }
   if (d.act === 'tcgopen') { const c = cards.get(d.id) || EXTRA.get(d.id) || await ensureCard(d.id).catch(() => null); if (c) window.open(tcgUrl(c), '_blank', 'noopener'); return; }
+  if (d.act === 'editcard') { editCardSheet(d.id); return; }
+  if (d.act === 'twinpick') { twinSheet(d.id); return; }
+  if (d.act === 'twinrm') { const c = cards.get(d.id); if (!c?.twin) return; const was = c.twin; delete c.twin; putCard(c); render(); toastUndo(W.twinGone, () => { c.twin = was; putCard(c); render(); }); return; }
   if (d.act === 'myprice') { const c = cards.get(d.id); if (!c) return; const box = t.closest('.row'); box.insertAdjacentHTML('afterend', `<div class="tnew" style="margin-top:8px"><label class="search" style="margin:0"><input id="mypricein" type="text" inputmode="decimal" placeholder="$" value="${c.myPrice || ''}" autocomplete="off" enterkeyhint="done"></label><button class="pri" data-act="mypriceok" data-id="${esc(c.id)}">${W.save}</button></div><p class="hint" style="margin-top:4px">${W.myPriceHint}</p>`); t.remove(); $('#mypricein').focus(); $('#mypricein').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act=mypriceok]').click(); } }; return; }
   if (d.act === 'mypriceok') { const c = cards.get(d.id); if (!c) return; const n = parseFloat(String($('#mypricein')?.value || '').replace(/[^0-9.]/g, '')); const was = c.myPrice; if (n > 0) c.myPrice = +n.toFixed(2); else delete c.myPrice; putCard(c); render(); toastUndo(c.myPrice ? W.myPriceSaved(money(c.myPrice)) : W.myPriceCleared, () => { if (was) c.myPrice = was; else delete c.myPrice; putCard(c); render(); }); return; }
   if (d.act === 'selmode') { if (selMode) { endSel(); keepScroll(render); } else { closePeek(); selMode = true; sel.clear(); keepScroll(render); } return; }
@@ -2706,6 +2788,7 @@ document.addEventListener('click', async e => {
   if (d.act === 'scanset') { scanSetSheet(); return; }
   if (d.act === 'scansetclose') { $('#scan .setpick')?.remove(); scanPaused = false; resumeScan(); return; }
   if (d.scanseton != null) { setScanSet(d.scanseton); return; }
+  if (d.twinon) { twinOn(d.for, d.twinon); return; }
   if (d.scanmode) { scanMode = d.scanmode; $$('[data-scanmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scanmode === scanMode)); resumeScan(); return; }
   if (d.act === 'chkadd') { const c = await ensureCard(d.id).catch(() => null); if (c) { addToList(c, []); buzz(true); toast(W.addedToList(c.name)); } resumeScan(); return; }
   if (d.act === 'savephoto') return savePhoto();
