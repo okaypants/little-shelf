@@ -835,7 +835,7 @@ async function ownCardSheet(setId, pre = {}) {
    <p class="hint">${gem ? W.gemNote : W.notListedNote(esc(m.name || setName(setId) || setId))}</p>${pre.zh ? `<p class="mono mute">${esc(W.gemReadAs(pre.zh))}</p>` : ''}
    <div class="row" style="gap:12px;align-items:flex-start"><label class="f" style="width:96px">${W.numberL}<input name="num" required maxlength="12" inputmode="text" autocomplete="off" placeholder="${gem ? '001' : '145'}" value="${esc(pre.num || '')}"></label>
    <label class="f" style="flex:1">${W.nameL}<input name="name" required maxlength="60" autocomplete="off" placeholder="Pikachu ex" list="dexnames" value="${esc(pre.name || '')}"></label>${gem ? `<label class="f" style="width:64px">${W.hpL}<input name="hp" maxlength="3" inputmode="numeric" autocomplete="off" value="${pre.hp || ''}"></label>` : ''}</div><datalist id="dexnames">${dexN.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-   <div><span class="mono mute">${W.photoL}</span><div class="row" style="margin-top:6px;gap:12px"><span class="pk-face" id="ocpic" style="width:64px">${cardFace({ name: '' }, { heart: false })}</span><label class="plain" style="cursor:pointer;border:1.5px solid var(--ink);padding:8px 12px;background:var(--card)">${W.takePhoto}<input type="file" accept="image/*" name="pic" hidden></label></div></div>
+   <div><span class="mono mute">${W.photoL}</span><div class="row" style="margin-top:6px;gap:12px"><span class="pk-face" id="ocpic" style="width:64px">${cardFace({ name: '' }, { heart: false })}</span><label class="plain" style="cursor:pointer;border:1.5px solid var(--ink);padding:8px 12px;background:var(--card)">${W.takePhoto}<input type="file" accept="image/*" name="pic" hidden></label><button type="button" id="ocpaste">${W.picPaste}</button></div></div>
    <div><span class="mono mute">${W.print}</span><div class="chips" style="margin-top:6px">${PR.map((p, i) => `<label class="chip"><input type="radio" name="print" value="${p}" ${i ? '' : 'checked'} hidden><span>${W.printNames[p]}</span></label>`).join('')}</div></div>
    <div><span class="mono mute">${W.condition}</span><div class="chips" style="margin-top:6px">${W.conds.map(([v, l]) => `<label class="chip"><input type="radio" name="cond" value="${v}" ${v === 'NM' ? 'checked' : ''} hidden><span>${v}</span></label>`).join('')}</div></div>
    </div><div class="foot"><button type="button" data-act="close">${W.cancel}</button><button class="pri" type="submit">${W.addToCollection}</button></div></form>`;
@@ -844,16 +844,20 @@ async function ownCardSheet(setId, pre = {}) {
   const f = $('#ocf');
   if (pic) $('#ocpic').innerHTML = cardFace({ img: pic, name: '' }, { heart: false });
   const mark = () => f.querySelectorAll('label.chip').forEach(l => l.setAttribute('aria-pressed', l.querySelector('input').checked));
-  f.onchange = async e => {
-    mark();
-    if (e.target.name !== 'pic' || !e.target.files?.[0]) return;
+  const usePic = async blob => {
     try {
-      const bmp = await createImageBitmap(e.target.files[0]);
+      const bmp = await createImageBitmap(blob);
       const k = Math.min(1, 360 / bmp.width), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); pic = c.toDataURL('image/jpeg', 0.82);
       $('#ocpic').innerHTML = cardFace({ img: pic, name: '' }, { heart: false });
     } catch (err) { toast(W.photoFail); }
   };
+  f.onchange = e => { mark(); if (e.target.name === 'pic' && e.target.files?.[0]) usePic(e.target.files[0]); };
+  // A picture copied from a web page or another app.
+  $('#ocpaste').onclick = async () => {
+    try { for (const it of await navigator.clipboard.read()) { const t = it.types.find(x => x.startsWith('image/')); if (t) return usePic(await it.getType(t)); } toast(W.picNone); } catch (e) { toast(W.picNone); }
+  };
+  f.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(x => x.type.startsWith('image/')); if (it) { e.preventDefault(); usePic(it.getAsFile()); } });
   mark();
   f.onsubmit = async e => {
     e.preventDefault(); const fm = new FormData(f);
