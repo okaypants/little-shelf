@@ -40,6 +40,13 @@ async function volume(v) {
   return { url, all };
 }
 
+if (PROBE) {
+  for (const u of ['https://bulbapedia.bulbagarden.net/w/index.php?title=Gem_Pack_Vol._1_(ATCG)&action=raw', 'https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=Gem_Pack_Vol._1_(ATCG)&prop=wikitext&format=json', 'https://pokecottage.com/chinese-sets/gem-pack-vol-7-card-list', 'https://www.pokipair.com/wp-json/wp/v2/posts?search=gem%20pack%20vol%207%20card%20list&per_page=2', 'https://krystalkollectz.com/blogs/news/simplified-chinese-gem-pack-vol-7-pokemon-card-list']) {
+    const r = await get(u).catch(e => ({ status: e.message, text: '' }));
+    console.log('PROBE', r.status, r.text.length, u); console.log(r.text.slice(0, 1800).replace(/\s+/g, ' '));
+  }
+  process.exit(0);
+}
 const sets = [];
 for (let v = 1; v <= 12; v++) {
   const r = await volume(v).catch(e => { console.log('vol', v, e.message); return null; });
