@@ -45,7 +45,7 @@ const W = {
     ['Cards', 'Switch between My cards and Sets at the top. My cards shows the cards you own and your own binders. Type in its box to show only cards that match. Sets shows every set. Your sets come first, most complete at the top. Faded cards are ones you don’t have.'],
     ['Prices', 'Ungraded TCGplayer prices, updated daily. Totals include duplicates.'],
   ],
-  inYourDex: 'In your Pokédex', yoursN: n => `Yours · ${n}`, yoursHint: 'Tap a card to show it in your Pokédex or edit it.',
+  inYourDex: 'In your Pokédex', yoursN: n => `Yours · ${n}`, yoursHint: 'Tap a card to show it in your Pokédex. Tap the big card to edit it.',
   makeFace: 'Show this one in my Pokédex', isFace: '✓ Shown in your Pokédex', faceSet: 'Now showing in your Pokédex.',
   pickFavorite: 'Make this the favorite',
   allYour: n => `All your ${n} cards`,
