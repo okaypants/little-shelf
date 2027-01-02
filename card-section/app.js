@@ -1037,7 +1037,7 @@ async function cardView(id) {
       <dt>${W.color}</dt><dd>${esc(colorOf(c))}</dd>
       ${n ? `<dt>${W.region}</dt><dd>${esc(reg)} · No. ${pad3(n)}</dd>` : ''}
       ${c.twin ? `<dt>${W.twinL}</dt><dd><button class="lnk" data-go="card/${esc(encodeURIComponent(c.twin.id))}">${esc(c.twin.name)}</button> <span class="mute">${esc(c.twin.setName || '')}</span></dd>` : ''}
-    </dl>${cards.has(c.id) ? `<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button data-act="editcard" data-id="${esc(c.id)}">${W.editDetails}</button>${c.twin ? `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinChange}</button><button class="lnk" data-act="twinrm" data-id="${esc(c.id)}">${W.twinRemove}</button>` : `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinLink}</button>`}</div>` : ''}${n ? `<p style="margin-top:12px"><button class="lnk acc" data-go="dex/${n}">${W.seeCreature(esc(dex[n - 1] || c.name))}</button></p>` : ''}</div>`);
+    </dl>${cards.has(c.id) ? `<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button data-act="editcard" data-id="${esc(c.id)}">${W.editDetails}</button>${c.twin ? `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinChange}</button><button class="lnk" data-act="twinrm" data-id="${esc(c.id)}">${W.twinRemove}</button>` : isGem(c.setId) ? `<button data-act="twinpick" data-id="${esc(c.id)}">${W.twinLink}</button>` : ''}</div>` : ''}${n ? `<p style="margin-top:12px"><button class="lnk acc" data-go="dex/${n}">${W.seeCreature(esc(dex[n - 1] || c.name))}</button></p>` : ''}</div>`);
 }
 function copyCard(c, k) {
   const facts = [[W.where, k.where], [W.got, [fd(k.got), k.from].filter(Boolean).join(' · ')], [W.note, k.note]].filter(x => x[1]);
